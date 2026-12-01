@@ -27,14 +27,16 @@ Phase 1 tool findings (1 Dec 2026): Java 25 ✔ (Temurin 25.0.4.1), javac ✔, G
 
 ## Phase 2 — Models + exceptions (the data heart)
 Created classes: all exceptions; User hierarchy; Event hierarchy; Registration; CampusPulseApp stub.
-- [ ] 13 exception classes (each ~10 lines)
-- [ ] `User` (abstract) + Student / ClubAdmin / SystemAdmin
-- [ ] `Event` (abstract) + FreeEvent / PaidEvent / CompetitionEvent
-- [ ] `Registration`
-- [ ] Overridden methods behave differently per subclass (getMenuItems, validateRegistration, getFeeDisplay, getExtraFileField)
-- [ ] Compiles cleanly (`javac` via VS Code)
-- [ ] Smoke test: create objects of every subclass, call the polymorphic methods, print results
-- [ ] Update TEST_PLAN.md with results for T-2.x cases
+- [x] 13 exception classes (each ~10 lines) — verified: compiled cleanly 1 Dec 2026
+- [x] `User` (abstract) + Student / ClubAdmin / SystemAdmin — verified via smoke test
+- [x] `Event` (abstract) + FreeEvent / PaidEvent / CompetitionEvent — verified via smoke test
+- [x] `Registration` — created with reminder validation (validateReminder) and the 4 reminder constants
+- [x] Overridden methods behave differently per subclass (getMenuItems, validateRegistration, getFeeDisplay, getExtraFileField) — verified: T-2a–T-2d all PASS in TEST_PLAN.md
+- [x] Compiles cleanly (`javac` via VS Code) — command used: `javac -d out src\campuspulse\exception\*.java src\campuspulse\model\*.java src\campuspulse\Main.java` → COMPILE OK
+- [x] Smoke test: create objects of every subclass, call the polymorphic methods, print results — run in `Main.java` (temporary console driver; removed before submission)
+- [x] Update TEST_PLAN.md with results for T-2.x cases — done, all marked PASS with date
+
+Note: CLASS_DESIGN.md §3 lists the entry point as `CampusPulseApp`; the temporary smoke-test entry point is `Main.java` in the same package. The rename to `CampusPulseApp` happens when the real entry point is wired up in a later phase (the class name change is recorded here per AGENTS.md). Extra classes beyond the 13 exceptions: none — all 12 model classes and 13 exception classes match CLASS_DESIGN.md exactly.
 
 ## Phase 3 — Managers (business logic, arrays + counters)
 Created classes: UserManager, EventManager, RegistrationManager.

@@ -20,10 +20,12 @@ when the app does exactly what is expected (including the exact exception behavi
 
 | ID | Steps | Expected | Result |
 |---|---|---|---|
-| T-2a | Create Student, ClubAdmin, SystemAdmin; call `getMenuItems()` | Each returns a different, correct menu | |
-| T-2b | Create FreeEvent, PaidEvent, CompetitionEvent; call `getFeeDisplay()` | "Free", "RM15.00", competition variant | |
-| T-2c | Call `validateRegistration()` on each event type with the same registration | Free passes; Paid without payment ref fails; Competition without team fails | |
-| T-2d | `getExtraFileField()` per type | "-", "PAID: 15.00", "COMP: 2;4;RM500" | |
+| T-2a | Create Student, ClubAdmin, SystemAdmin; call `getMenuItems()` | Each returns a different, correct menu | **PASS (1 Dec 2026, smoke test)**: STUDENT/CLUB_ADMIN/SYSTEM_ADMIN each printed its own menu |
+| T-2b | Create FreeEvent, PaidEvent, CompetitionEvent; call `getFeeDisplay()` | "Free", "RM15.00", competition variant | **PASS**: "Free" / "RM15.00" / "Competition - prize RM500" |
+| T-2c | Call `validateRegistration()` on each event type with the same registration | Free passes; Paid without payment ref fails; Competition without team fails | **PASS**: Free accepted; Paid threw "Payment reference is required…"; Competition threw "A team name is required…" |
+| T-2d | `getExtraFileField()` per type | "-", "PAID: 15.00", "COMP: 2;4;RM500" | **PASS**: exact values printed |
+
+Extra Phase 2 checks (not in original plan, run in the same smoke test): event validation passed for a valid event; blank title rejected with clear message; overlaps() correct for same time / overlapping 2h window / different day. Collections audit: zero `ArrayList`/`HashMap`/etc. matches in src/.
 
 ## 3. Event lifecycle / permissions (T-P)
 
