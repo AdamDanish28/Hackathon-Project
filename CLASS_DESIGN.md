@@ -214,14 +214,14 @@ All storage is **plain arrays + counters**; all loops are plain `for`.
 
 ## 7. Entry point (Phase 2 stub, wired up later)
 
-### CampusPulseApp (package `campuspulse`)
+### CampusPulseApp (package `campuspulse`) — created in Phase 4
 - `main(String[] args)`:
-  1. read config → build `AIAssistant`
+  1. read config → build `AIAssistant` (Phase 5)
   2. build managers → `FileManager.load...`
   3. (from Phase 6) start the chosen frontend with the managers
-  4. (before the frontend exists) a temporary console "smoke test" driver lets us test
-     Phases 2–5 end to end; it is removed before submission (a console-only program is
-     not accepted — the GUI replaces it).
+  4. (currently) a temporary console login + role menu drives the backend for
+     testing and saves after every change; the GUI replaces it in Phase 6
+     (a console-only program is not accepted — the GUI replaces it).
 
 ## 8. Frontend classes (Phase 6+, package `campuspulse.ui`)
 
@@ -238,8 +238,9 @@ No business rules live in the UI.
 
 | Phase | Classes created |
 |---|---|
-| 2 | All 13 exception classes; User, Student, ClubAdmin, SystemAdmin, Event, FreeEvent, PaidEvent, CompetitionEvent, Registration; CampusPulseApp stub |
-| 3 | UserManager, EventManager, RegistrationManager (`register` takes the caller's User + event ID + registration details; `getUpcomingReminders` takes the EventManager) |
+| 2 | All 13 exception classes; User, Student, ClubAdmin, SystemAdmin, Event, FreeEvent, PaidEvent, CompetitionEvent, Registration (with getFileLine for saving) |
+| 3 | UserManager, EventManager, RegistrationManager (`register` takes the caller's User + event ID + registration details; `getUpcomingReminders` takes the EventManager; `addLoaded*` helpers for file loading) |
+| 4 | FileManager, CampusPulseApp (console entry point, temporary until the GUI exists) |
 | 4 | FileManager |
 | 5 | AIAssistant, AIResult, AIFallback |
 | 6–8 | The eight UI screen classes (frontend tool decided by then) |

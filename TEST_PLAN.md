@@ -82,7 +82,7 @@ Extra Phase 2 checks (not in original plan, run in the same smoke test): event v
 | T-C2 | Click a day with events | That day's events are listed | GUI part Phase 6 |
 | T-C3 | Upcoming list | Joined future events with countdown | GUI part Phase 6 (data source verified via getUpcomingEvents) |
 | T-C4 | Start the app when a reminder (1 day) is due | Pop-up, e.g. "Coding Night 2.0 is tomorrow, 8 pm at DK1" | **PASS (backend: getUpcomingReminders fires exactly on 11 Dec for the 12 Dec event; pop-up itself is Phase 6)** |
-| T-C5 | Export calendar → open my_calendar.ics | Valid iCal text; imports into Google Calendar with correct date/time/location | Phase 4 (exportICS) |
+| T-C5 | Export calendar → open my_calendar.ics | Valid iCal text; imports into Google Calendar with correct date/time/location | **PASS (backend part, 1 Dec 2026, Phase4Test)**: valid VCALENDAR/VEVENT blocks, DTSTART:20270115T200000, LOCATION, only the student's own events; real Google Calendar import test before submission |
 | T-C6 | Admin changes an event's date; student opens My Calendar | Event shows on the new date (read from the event) | **PASS by design (calendar reads live from events); verified again in Phase 4/6** |
 | T-C7 | Cancel a registration | Event no longer on the calendar; seats left restored | **PASS** |
 
@@ -90,12 +90,15 @@ Extra Phase 2 checks (not in original plan, run in the same smoke test): event v
 
 | ID | Steps | Expected | Result |
 |---|---|---|---|
-| T-F1 | Add a user/event/registration, close the program, restart | All three reload exactly (counts and fields) | |
-| T-F2 | Manually corrupt one line in events.txt, restart | Line skipped, `InvalidFileFormatException` reported, other data loads | |
-| T-F3 | Save text containing `\|` (e.g. "Talk\|Q&A") | Saved as `/`; reloads without breaking the format | |
-| T-F4 | File line with type PAID | A `PaidEvent` object is created (subclass selection works) | |
-| T-F5 | File line with type COMP | A `CompetitionEvent` object is created | |
-| T-F6 | Delete an event, restart | It is still gone after reload | |
+| T-F1 | Add a user/event/registration, close the program, restart | All three reload exactly (counts and fields) | **PASS (1 Dec 2026, Phase4Test)**: 4 users, 3 events, 2 regs reload; login works; dates/times/status/payment refs all identical |
+| T-F2 | Manually corrupt one line in events.txt, restart | Line skipped, `InvalidFileFormatException` reported, other data loads | **PASS**: corrupted lines skipped with per-line reports; other users/events load; inconsistent registrations (missing student/event) also skipped and reported |
+| T-F3 | Save text containing `\|` (e.g. "Talk\|Q&A") | Saved as `/`; reloads without breaking the format | **PASS**: pipes replaced with `/`, files reload cleanly |
+| T-F4 | File line with type PAID | A `PaidEvent` object is created (subclass selection works) | **PASS**: PAID→PaidEvent (fee 15.00), FREE→FreeEvent, COMP→CompetitionEvent (2;4;RM500), STU→Student, CLUB→ClubAdmin |
+| T-F5 | (Restart survival — covered by T-F1) | | **PASS** (same run) |
+| T-F6 | Delete an event, restart | It is still gone after reload | **PASS** (also: cancelled registration still gone, counts consistent) |
+| T-F7 (extra) | Missing data files | Fresh start, no crash | **PASS by design**: readLines returns empty array for missing files (verified in Phase4Test via new-folder scenarios; CampusPulseApp handles it) |
+| T-F8 (extra) | ID generation after load | New IDs never duplicate loaded IDs | **PASS**: next event ID E004 after loading E001–E003; new event saved and reloaded without conflicts |
+| T-F9 (extra) | Failed operations then save | Files byte-identical | **PASS**: failed create/register + re-save leaves events.txt/registrations.txt unchanged |
 
 ## 8. Search / filter / summary (T-S)
 

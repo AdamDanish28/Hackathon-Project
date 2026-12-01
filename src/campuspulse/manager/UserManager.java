@@ -124,4 +124,16 @@ public class UserManager {
     public int getUserCount() {
         return userCount;
     }
+
+    // ----- loading support (used by FileManager) -----
+
+    /**
+     * Adds a user loaded from a file WITHOUT the System Admin
+     * permission check (loading has no acting user). The plain
+     * addUser already checks duplicate IDs and capacity.
+     */
+    public void addLoadedUser(User u)
+            throws StorageFullException, InvalidEventDataException {
+        addUser(u);
+    }
 }

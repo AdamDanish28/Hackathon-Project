@@ -1,0 +1,25 @@
+# CampusPulse sample data (fictional, for development and the demo video)
+# Any | typed by a user is stored as / - do not add | characters to these files.
+#
+# DEMO LOGIN CREDENTIALS (fictional - never use real passwords):
+#   Student:      S001 / student123   (Aiman Hakim)
+#   Student:      S002 / student456   (Nurul Iman)
+#   Club Admin:   C001 / club123      (PEKOM Admin)
+#   System Admin: A001 / admin123     (Sys Admin)
+
+# users.txt: TYPE|ID|Name|Password|Extra
+# STU extra = interests; CLUB extra = club name; SYS extra = -
+STU|S001|Aiman Hakim|student123|coding,sports
+STU|S002|Nurul Iman|student456|volunteering
+CLUB|C001|PEKOM Admin|club123|PEKOM
+SYS|A001|Sys Admin|admin123|-
+
+# events.txt: TYPE|ID|Title|Club|Date|Time|Venue|Category|Capacity|Deadline|Status|Extra|Description
+# FREE extra = -, PAID extra = "PAID: 15.00", COMP extra = "COMP: min;max;prize"
+FREE|E001|Coding Night 2.0|PEKOM|2027-01-15|20:00|DK1 FSKTM|Workshop|60|2027-01-10|APPROVED|-|Free food provided
+PAID|E002|Career Talk: Tech Jobs|PEKOM|2027-01-20|14:00|BK1|Career|100|2027-01-18|APPROVED|PAID: 15.00|RM15 entry
+COMP|E003|AI Hackathon|PEKOM|2027-02-01|09:00|Makmal 1|Competition|20|2027-01-25|PENDING|COMP: 2;4;RM500|Team hackathon
+
+# registrations.txt: RegID|StudentID|EventID|Date|reminder;paymentRef;teamName;teamSize
+R001|S001|E001|2026-12-01|1D;-;-;0
+R002|S002|E002|2026-12-01|NONE;PAY-789;-;0

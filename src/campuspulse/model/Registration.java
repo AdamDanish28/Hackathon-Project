@@ -84,6 +84,15 @@ public class Registration {
                 + " (reminder " + reminder + ")";
     }
 
+    /**
+     * The line saved in registrations.txt:
+     * RegID|StudentID|EventID|Date|reminder;payment;teamName;teamSize
+     */
+    public String getFileLine() {
+        return regId + "|" + studentId + "|" + eventId + "|" + date
+                + "|" + reminder + ";" + paymentRef + ";" + teamName + ";" + teamSize;
+    }
+
     // ----- simple getters and setters -----
 
     public String getRegId() {

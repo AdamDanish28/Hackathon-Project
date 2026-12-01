@@ -55,14 +55,19 @@ Phase 3 notes:
 
 ## Phase 4 — File I/O (persistence)
 Created class: FileManager.
-- [ ] Save/load users.txt, events.txt, registrations.txt with the exact formats in REQUIREMENTS.md
-- [ ] First-field → subclass selection on load (polymorphism link)
-- [ ] `|` in user input replaced with `/` before saving
-- [ ] Broken line → skipped with `InvalidFileFormatException` report
-- [ ] Add → save → **restart program → data reloads** (the demo-critical behaviour)
-- [ ] `exportICS()` writes a valid my_calendar.ics (import once into Google Calendar to verify)
-- [ ] All T-4.x test cases pass
-- [ ] Checkpoint (target: as close to 4 Dec as possible): **every mandatory FOP requirement except AI and GUI now works**
+- [x] Save/load users.txt, events.txt, registrations.txt with the exact formats in REQUIREMENTS.md — **verified 1 Dec 2026 (Phase4Test, 38/38 PASS)**
+- [x] First-field → subclass selection on load (polymorphism link) — verified: STU/CLUB/SYS and FREE/PAID/COMP all reconstruct the correct subclasses
+- [x] `|` in user input replaced with `/` before saving — verified (T-F3)
+- [x] Broken line → skipped with `InvalidFileFormatException` report — verified (T-F2): per-line reports; inconsistent registrations (missing student/event) also skipped and reported
+- [x] Add → save → **restart program → data reloads** (the demo-critical behaviour) — verified: save with one set of managers, brand-new managers reload identical counts/fields/login/status/payment refs; sample data loads through the real code path (SeedVerify)
+- [x] `exportICS()` writes a valid my_calendar.ics (import once into Google Calendar to verify) — backend part verified (valid VEVENT blocks, correct DTSTART/LOCATION, only the student's own events); **TODO before submission: import once into Google Calendar** (human step)
+- [x] All T-4.x test cases pass — 38/38, plus Phase 3 (47/47) and Phase 2 re-run with no regressions
+- [x] Checkpoint (target: as close to 4 Dec as possible): **every mandatory FOP requirement except AI and GUI now works** ✅ (1 Dec 2026 — 3 days ahead of the 4 Dec core deadline)
+
+Phase 4 extras created:
+- `CampusPulseApp.java` — the real entry point (loads data, console login/menu for backend testing until the frontend exists; saves after every change). Demo credentials: S001/student123, C001/club123, A001/admin123 (fictional).
+- `data/sample-data.txt` + `seed-data.bat` — fictional sample data (all user roles, free/paid/competition events, pending+approved, existing registrations); the .bat only creates missing files, never overwrites.
+- Missing/empty data files = fresh start (no crash); duplicate IDs and unknown references in files are rejected, never silently discarded.
 
 ## Phase 5 — AI integration (ILMUconsole)
 Created classes: AIAssistant, AIResult, AIFallback.

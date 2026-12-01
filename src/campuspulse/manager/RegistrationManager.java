@@ -291,4 +291,38 @@ public class RegistrationManager {
     public int getRegistrationCount() {
         return registrationCount;
     }
+
+    // ----- loading support (used by FileManager) -----
+
+    /**
+     * Adds a registration loaded from a file WITHOUT the rule chain
+     * (the registration was already validated when it was made).
+     * Checks duplicate IDs, capacity, and that the referenced
+     * user/event exist so the data stays consistent.
+     */
+    public void addLoadedRegistration(Registration r,
+            UserManager um, EventManager em)
+            throws InvalidEventDataException, StorageFullException {
+        if (r == null) {
+            throw new InvalidEventDataException("Registration cannot be null");
+        }
+        if (findRegistration(r.getStudentId(), r.getEventId()) != null) {
+            throw new InvalidEventDataException("Duplicate registration for student "
+                    + r.getStudentId() + " and event " + r.getEventId());
+        }
+        if (um.findById(r.getStudentId()) == null) {
+            throw new InvalidEventDataException("Registration " + r.getRegId()
+                    + " refers to unknown student " + r.getStudentId());
+        }
+        if (em.findById(r.getEventId()) == null) {
+            throw new InvalidEventDataException("Registration " + r.getRegId()
+                    + " refers to unknown event " + r.getEventId());
+        }
+        if (registrationCount >= registrations.length) {
+            throw new StorageFullException("Maximum " + MAX_REGISTRATIONS
+                    + " registrations reached");
+        }
+        registrations[registrationCount] = r;
+        registrationCount++;
+    }
 }

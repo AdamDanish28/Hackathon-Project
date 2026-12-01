@@ -145,6 +145,26 @@ public class EventManager {
         return null;
     }
 
+    // ----- loading support (used by FileManager) -----
+
+    /**
+     * Adds an event loaded from a file WITHOUT permission checks and
+     * WITHOUT resetting its status (the file already tells us the
+     * status). Duplicate IDs are rejected so data can never be
+     * silently duplicated.
+     */
+    public void addLoadedEvent(Event e)
+            throws StorageFullException, InvalidEventDataException {
+        if (e == null) {
+            throw new InvalidEventDataException("Event cannot be null");
+        }
+        if (findById(e.getId()) != null) {
+            throw new InvalidEventDataException("Duplicate event ID "
+                    + e.getId() + " in data file");
+        }
+        addEvent(e);
+    }
+
     /**
      * Searches by keyword in title, description, venue and category.
      * Case does not matter. Exact-size result array.
