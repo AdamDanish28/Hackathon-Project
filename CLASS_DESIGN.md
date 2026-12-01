@@ -1,0 +1,246 @@
+# CLASS_DESIGN.md — Java Classes, Attributes, Methods and Inheritance
+
+Every class below is **one `.java` file**, named exactly as shown, in the package
+`campuspulse.<sub>` (see ARCHITECTURE.md). Fields are private where possible with
+simple getters/setters (not all listed — obvious accessors are implied).
+Types are simple: `String`, `int`, `double`, `LocalDate`/`LocalTime` (java.time, not a
+Collection, and taught-friendly). "When created" refers to the phases in TASKS.md.
+
+## 1. Inheritance hierarchies (two)
+
+```
+User (abstract)                     Event (abstract)
+ ├── Student                        ├── FreeEvent
+ ├── ClubAdmin                      ├── PaidEvent
+ └── SystemAdmin                    └── CompetitionEvent
+
+CampusPulseException (extends Exception)
+ └── InvalidLoginException, UnauthorizedActionException,
+     InvalidEventDataException, EventFullException,
+     DeadlinePassedException, DuplicateRegistrationException,
+     EventNotFoundException, EventClashException,
+     StorageFullException, InvalidFileFormatException,
+     AIServiceException, AIResponseException
+```
+
+Polymorphism demonstrations required by the brief:
+- `EventManager.registerStudent()` calls `event.validateRegistration(...)`
+  without knowing the subclass; each subclass runs its own rules.
+- The UI builds the menu via `user.getMenuItems()`; each role returns its own items.
+- `FileManager` creates the right subclass from the first field of each file line
+  (`STU`→Student, `CLUB`→ClubAdmin, `SYS`→SystemAdmin, `FREE`/`PAID`/`COMP`→event types).
+
+## 2. Exception classes (Phase 2, package `campuspulse.exception`)
+
+All extend `CampusPulseException` (which extends `Exception` — checked, so callers must
+handle them) and only define two constructors:
+
+```java
+public EventFullException(String message) { super(message); }          // typical
+public EventFullException()              { this("Event is full"); }    // default msg
+```
+
+| Class | Default message example |
+|---|---|
+| `CampusPulseException` | parent only |
+| `InvalidLoginException` | "Wrong ID or password" |
+| `UnauthorizedActionException` | "You are not allowed to do this action" |
+| `InvalidEventDataException` | "Event data is invalid" |
+| `EventFullException` | "Event is full" |
+| `DeadlinePassedException` | "Registration deadline has passed" |
+| `DuplicateRegistrationException` | "You are already registered for this event" |
+| `EventNotFoundException` | "Event not found" |
+| `EventClashException` | "This event clashes with another event on your calendar" |
+| `StorageFullException` | "Storage is full" |
+| `InvalidFileFormatException` | "A line in the data file is broken" |
+| `AIServiceException` | "AI service is unavailable" |
+| `AIResponseException` | "AI reply was not in the expected format" |
+
+## 3. Model classes (Phase 2, package `campuspulse.model`)
+
+### User (abstract)
+| Member | Type / signature | Notes |
+|---|---|---|
+| id | `String` | e.g. S001 / C001 / A001 |
+| name | `String` | |
+| password | `String` | plain text per plan (noted in REQUIREMENTS Q6) |
+| `User(String id, String name, String password)` | constructor | |
+| `getRole()` | abstract `String` | "STUDENT" / "CLUB_ADMIN" / "SYSTEM_ADMIN" |
+| `getRoleDescription()` | abstract `String` | for menus/reports |
+| `getMenuItems()` | abstract `String[]` | each role returns its own menu |
+| `canCreateEvents()`, `canApproveEvents()`, `canManageUsers()` | concrete `boolean` | default `false`; overridden where true — used for permission checks |
+
+### Student extends User
+- Extra field: `interests` (`String`, e.g. "coding,sports" — used to highlight matching
+  events in the feed; from Thaddeus's idea, kept light).
+- Overrides all abstract methods; `canCreateEvents()` stays `false`.
+- `highlightEvent(Event e)` → `boolean`: true if the event category/title matches an interest (simple `String.contains`).
+
+### ClubAdmin extends User
+- Extra field: `club` (`String`, e.g. "PEKOM").
+- `canCreateEvents()` → `true`.
+- `ownsEvent(Event e)` → `boolean`: `e.getClub().equals(this.club)`.
+
+### SystemAdmin extends User
+- `canApproveEvents()` → `true`, `canManageUsers()` → `true`.
+
+### Event (abstract)
+| Member | Type | Notes |
+|---|---|---|
+| id, title, club, venue, category | `String` | |
+| date | `LocalDate` | saved as yyyy-MM-dd |
+| time | `LocalTime` | saved as HH:mm |
+| capacity | `int` | seats |
+| deadline | `LocalLocalDate` → `LocalDate` | registration deadline |
+| status | `String` | PENDING / APPROVED / REJECTED |
+| description | `String` | |
+| `getFeeDisplay()` | abstract `String` | "Free" / "RM15.00" / "RM15.00 + team" |
+| `validateRegistration(Registration r)` | abstract `void` throws `InvalidEventDataException` | the polymorphic rule check |
+| `getExtraFileField()` | abstract `String` | `-` / `PAID: 15.00` / `COMP: 2;4;RM500` — file I/O link |
+| `isPast(LocalDate today)` | `boolean` | used by the auto Past-Events rule |
+| `overlaps(Event other)` | `boolean` | same date and time ranges intersect (events assumed 2 hours long if no end time — **[gap-fill]**, plan has no end-time field) |
+
+### FreeEvent extends Event
+- `getFeeDisplay()` → "Free"; `validateRegistration` checks only shared rules.
+- Extra file field: `-`.
+
+### PaidEvent extends Event
+- Extra field: `fee` (`double`, e.g. 15.00).
+- `validateRegistration` also requires `r.getPaymentRef()` not blank → else
+  `InvalidEventDataException("Payment reference required for paid event")`.
+- Extra file field: `PAID: 15.00`.
+
+### CompetitionEvent extends Event
+- Extra fields: `teamMin`, `teamMax` (`int`), `prize` (`String`, e.g. "RM500").
+- `validateRegistration` also requires a team name (not blank) and
+  `teamMin ≤ team size ≤ teamMax` → else `InvalidEventDataException`.
+- Extra file field: `COMP: 2;4;RM500`.
+
+### Registration (no inheritance)
+| Member | Type | Notes |
+|---|---|---|
+| regId, studentId, eventId | `String` | e.g. R001 |
+| date | `LocalDate` | when registered |
+| reminder | `String` | NONE / 1H / 1D / 3D |
+| paymentRef | `String` | for paid events, else "-" |
+| teamName, teamSize | `String` / `int` | for competitions, else "-" / 0 |
+| `getFileLine()` | `String` | `RegID\|StudentID\|EventID\|Date\|Extra` (Extra packs reminder+payment+team) |
+
+## 4. Manager classes (Phase 3, package `campuspulse.manager`)
+
+All storage is **plain arrays + counters**; all loops are plain `for`.
+
+### UserManager
+- `User[500] users; int userCount;`
+- `login(String id, String password)` → `User`, throws `InvalidLoginException`
+- `addUser(User u)` throws `StorageFullException`
+- `deleteUser(String id)` throws `EventNotFoundException` (message: "user not found")
+- `findById(String id)` → `User` or `null`
+- `getUsers()`, `getUserCount()` → for display/FileManager (returns the array + count)
+
+### EventManager
+- `Event[500] events; int eventCount;`
+- `addEvent(Event e)` throws `StorageFullException` (the plan's example code)
+- `deleteEvent(String id)` throws `EventNotFoundException` (the plan's shift-left example)
+- `findById(String id)` → `Event` or `null`
+- `updateEvent(Event e)` — replace by ID
+- `setStatus(String id, String status)` — approve/reject
+- `searchByKeyword(String keyword)` → `Event[]` + count (new small array of matches; storage untouched)
+- `filterByCategory(String category)` → `Event[]` + count
+- `getApprovedEvents()`, `getPendingEvents()`, `getPastEvents(LocalDate today)` → `Event[]` + count
+- `generateEventId()` → `"E" + (highest number + 1)` padded to 3 digits
+
+### RegistrationManager
+- `Registration[1000] registrations; int registrationCount;`
+- `register(User user, String eventId, Registration details)` → runs the rule chain:
+  exists → approved → not past → not full (`EventFullException`) → before deadline
+  (`DeadlinePassedException`) → not duplicate (`DuplicateRegistrationException`) →
+  no clash (`EventClashException`, checked by scanning the student's registrations and
+  calling `event.overlaps(...)`) → `event.validateRegistration(details)` (polymorphism)
+  → then `seatsLeft` recount, add to array, save.
+- `cancel(String studentId, String eventId)` — removes (shift-left), re-saves
+- `getByStudent(String studentId)` → `Registration[]` + count (My Calendar source)
+- `getByEvent(String eventId)` → `Registration[]` + count (club admin view)
+- `seatsLeft(Event e)` → `capacity - registrations for this event`
+- `getUpcomingReminders(User student, LocalDate today)` → `Registration[]` + count (start-up pop-up)
+- `generateRegId()` → `"R" + next number`
+
+## 5. Storage (Phase 4, package `campuspulse.storage`)
+
+### FileManager
+- `loadUsers(String path, UserManager um)` — reads lines, splits on `|`, first field
+  picks the subclass (`STU`/`CLUB`/`SYS`); broken line → `InvalidFileFormatException`
+  caught internally: skip + collect a report line.
+- `loadEvents(String path, EventManager em)` — `FREE`/`PAID`/`COMP` picks the subclass.
+- `loadRegistrations(String path, RegistrationManager rm)`
+- `saveAll(UserManager um, EventManager em, RegistrationManager rm)` — rewrites the
+  three files; `|` in user text replaced with `/` before writing.
+- `exportICS(String studentId, EventManager em, RegistrationManager rm, String path)`
+  — writes `my_calendar.ics`: `BEGIN:VEVENT … END:VEVENT` per joined event
+  (`SUMMARY`, `DTSTART` like `20261212T200000`, `LOCATION`).
+- Helper: `sanitize(String s)` → replace `|` with `/`.
+
+## 6. AI (Phase 5, package `campuspulse.ai`)
+
+### AIAssistant
+- Constructor reads `config.txt` → `apiKey`, `model`, `baseUrl`; if the file or key is
+  missing, `enabled = false` (app runs in fallback mode).
+- `private String askAI(String prompt)` throws `AIServiceException`, `AIResponseException`
+  — builds the request with `java.net.http.HttpClient` (POST, JSON body with `model`
+  and `prompt`/messages), sends, reads the reply text. HTTP/network errors →
+  `AIServiceException`.
+- Public features (each: build prompt → `askAI` → `String.split("\\|")` → fill result):
+  - `extractAnnouncement(String messyText)` → `AIResult` — prompt asks for the fixed
+    format `TITLE|DATE|TIME|VENUE|CATEGORY|FEE|CAPACITY|DEADLINE|NOTES`; wrong number of
+    fields → `AIResponseException` → caller uses fallback.
+  - `categorise(String titleAndDescription)` → `String` category.
+  - `translate(String eventText, String language)` → `String`.
+  - `askCampusPulse(String question, Event[] contextEvents)` → `String` — the caller
+    (frontend/backend search) already selected matching or next-20-upcoming events;
+    prompt: "Answer using only these events. If the answer is not there, say so."
+  - `weeklySummary(Event[] next7Days)` → `String` (3–4 lines).
+
+### AIResult (Phase 5)
+- Plain holder: `title, date, time, venue, category, fee, capacity, deadline, notes`
+  (all `String`; parsing to real types happens in the Create Event flow).
+
+### AIFallback (Phase 5)
+- `guessCategory(String text)` — keyword lists, e.g. "hackathon"/"pertandingan" →
+  Competition; "workshop" → Workshop ( Malay/English/Manglish keywords).
+- `findDate(String text)` — regex-like scan for dd/mm or dd/mm/yyyy patterns
+  (implemented with simple loops/`String.indexOf`, first-year friendly).
+- Used whenever `AIServiceException`/`AIResponseException` occurs; the Create Event
+  form is partially filled and the admin completes it manually.
+
+## 7. Entry point (Phase 2 stub, wired up later)
+
+### CampusPulseApp (package `campuspulse`)
+- `main(String[] args)`:
+  1. read config → build `AIAssistant`
+  2. build managers → `FileManager.load...`
+  3. (from Phase 6) start the chosen frontend with the managers
+  4. (before the frontend exists) a temporary console "smoke test" driver lets us test
+     Phases 2–5 end to end; it is removed before submission (a console-only program is
+     not accepted — the GUI replaces it).
+
+## 8. Frontend classes (Phase 6+, package `campuspulse.ui`)
+
+**Not designed yet** — the frontend tool is undecided (Q1). When decided, each of the
+eight screens (Login, Event Feed, Event Details, My Calendar, Create Event, Admin
+Panel, Ask CampusPulse, Dashboard) becomes one class/file that ONLY:
+- collects input,
+- calls one backend manager method,
+- shows the result or `catch (CampusPulseException e) { show e.getMessage(); }`.
+
+No business rules live in the UI.
+
+## 9. Creation order summary
+
+| Phase | Classes created |
+|---|---|
+| 2 | All 13 exception classes; User, Student, ClubAdmin, SystemAdmin, Event, FreeEvent, PaidEvent, CompetitionEvent, Registration; CampusPulseApp stub |
+| 3 | UserManager, EventManager, RegistrationManager |
+| 4 | FileManager |
+| 5 | AIAssistant, AIResult, AIFallback |
+| 6–8 | The eight UI screen classes (frontend tool decided by then) |
+| 9 | No new classes: README, video, report |

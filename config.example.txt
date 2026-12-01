@@ -1,0 +1,13 @@
+# CampusPulse configuration template.
+# Copy this file to config.txt and fill in your real API key.
+# config.txt is NEVER committed or submitted with the project.
+
+# Your ILMUconsole API key (secret - do not share, do not commit)
+apiKey=PUT_YOUR_ILMUCONSOLE_API_KEY_HERE
+
+# The AI model to use. Change this if your account supports a different model.
+# Do not assume a model works - test it in Phase 1 and update this line.
+model=ilmucode/ilmu-glm-5.3-flash
+
+# The ILMUconsole API endpoint.
+baseUrl=https://console.ilmu.ai/v1/chat/completions

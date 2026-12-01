@@ -1,0 +1,13 @@
+# Secrets - never commit or submit the real key
+config.txt
+
+# Compiled output
+out/
+
+# VS Code user state (keep settings.json, ignore the rest)
+.vscode/*
+!.vscode/settings.json
+
+# OS junk
+Thumbs.db
+.DS_Store
