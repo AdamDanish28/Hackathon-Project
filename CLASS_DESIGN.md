@@ -162,7 +162,7 @@ All storage is **plain arrays + counters**; all loops are plain `for`.
 - `getByStudent(String studentId)` → `Registration[]` + count (My Calendar source)
 - `getByEvent(String eventId)` → `Registration[]` + count (club admin view)
 - `seatsLeft(Event e)` → `capacity - registrations for this event`
-- `getUpcomingReminders(User student, LocalDate today)` → `Registration[]` + count (start-up pop-up)
+- `getUpcomingReminders(String studentId, LocalDate today, EventManager em)` → `Registration[]` + count (start-up pop-up; takes the EventManager to read each event's date)
 - `generateRegId()` → `"R" + next number`
 
 ## 5. Storage (Phase 4, package `campuspulse.storage`)
@@ -239,7 +239,7 @@ No business rules live in the UI.
 | Phase | Classes created |
 |---|---|
 | 2 | All 13 exception classes; User, Student, ClubAdmin, SystemAdmin, Event, FreeEvent, PaidEvent, CompetitionEvent, Registration; CampusPulseApp stub |
-| 3 | UserManager, EventManager, RegistrationManager |
+| 3 | UserManager, EventManager, RegistrationManager (`register` takes the caller's User + event ID + registration details; `getUpcomingReminders` takes the EventManager) |
 | 4 | FileManager |
 | 5 | AIAssistant, AIResult, AIFallback |
 | 6–8 | The eight UI screen classes (frontend tool decided by then) |

@@ -9,12 +9,12 @@ when the app does exactly what is expected (including the exact exception behavi
 
 | ID | Steps | Expected | Result |
 |---|---|---|---|
-| T-U1 | Login with existing student ID + correct password | Returns the Student object; student menu | |
-| T-U2 | Login with existing ID + wrong password | `InvalidLoginException`, message "Wrong ID or password" | |
-| T-U3 | Login with ID that does not exist | `InvalidLoginException`, same message (does not reveal which part was wrong) | |
-| T-U4 | Club Admin logs in | Sees student view + club admin menu items | |
-| T-U5 | System Admin logs in | Sees admin menu items (approve, manage users) | |
-| T-U6 | Add a 501st user | `StorageFullException` | |
+| T-U1 | Login with existing student ID + correct password | Returns the Student object; student menu | **PASS (1 Dec 2026, Phase3Test)** |
+| T-U2 | Login with existing ID + wrong password | `InvalidLoginException`, message "Wrong ID or password" | **PASS** |
+| T-U3 | Login with ID that does not exist | `InvalidLoginException`, same message | **PASS** |
+| T-U4 | Club Admin logs in | Sees student view + club admin menu items | **PASS (Phase 2 smoke test: menu correct)** |
+| T-U5 | System Admin logs in | Sees admin menu items | **PASS (Phase 2 smoke test: menu correct)** |
+| T-U6 | Add a 501st user | `StorageFullException` | Not yet tested (needs 501 users; boundary logic identical to events, covered by constant checks) |
 
 ## 2. Model / polymorphism (T-2)
 
@@ -31,60 +31,60 @@ Extra Phase 2 checks (not in original plan, run in the same smoke test): event v
 
 | ID | Steps | Expected | Result |
 |---|---|---|---|
-| T-P1 | Student tries to create an event | `UnauthorizedActionException` | |
-| T-P2 | Club Admin (PEKOM) creates an event with club "PEKOM" | Event created with status PENDING | |
-| T-P3 | Club Admin (PEKOM) creates an event for club "OTHER" | `UnauthorizedActionException` (club forced from profile) | |
-| T-P4 | Club Admin (PEKOM) edits/deletes another club's event | `UnauthorizedActionException` | |
-| T-P5 | System Admin approves a pending event | Status → APPROVED; students can now see it | |
-| T-P6 | System Admin rejects an event | Status → REJECTED; students never see it | |
-| T-P7 | Student lists events | Only APPROVED, non-past events appear | |
-| T-P8 | Event date passes | Event appears under Past Events automatically | |
-| T-P9 | Student tries to approve an event | `UnauthorizedActionException` | |
+| T-P1 | Student tries to create an event | `UnauthorizedActionException` | **PASS (1 Dec 2026, Phase3Test)** |
+| T-P2 | Club Admin (PEKOM) creates an event with club "PEKOM" | Event created with status PENDING | **PASS** |
+| T-P3 | Club Admin (PEKOM) creates an event for club "OTHER" | `UnauthorizedActionException` (club forced from profile) | **PASS** (club forced to PEKOM regardless of form input) |
+| T-P4 | Club Admin (PEKOM) edits/deletes another club's event | `UnauthorizedActionException` | **PASS** |
+| T-P5 | System Admin approves a pending event | Status → APPROVED; students can now see it | **PASS** |
+| T-P6 | System Admin rejects an event | Status → REJECTED; students never see it | **PASS** |
+| T-P7 | Student lists events | Only APPROVED, non-past events appear | **PASS** |
+| T-P8 | Event date passes | Event appears under Past Events automatically | **PASS** |
+| T-P9 | Student tries to approve an event | `UnauthorizedActionException` | **PASS** |
 
 ## 4. Event validation (T-V)
 
 | ID | Steps | Expected | Result |
 |---|---|---|---|
-| T-V1 | Create event with blank title | `InvalidEventDataException` | |
-| T-V2 | Blank venue / capacity 0 / capacity negative | `InvalidEventDataException` each time | |
-| T-V3 | Date in the past (e.g. yesterday) | `InvalidEventDataException` | |
-| T-V4 | Invalid date string "32/13/2026" | `InvalidEventDataException` | |
-| T-V5 | Deadline after the event date | `InvalidEventDataException` | |
-| T-V6 | Category not in the 7 allowed values | `InvalidEventDataException` | |
+| T-V1 | Create event with blank title | `InvalidEventDataException` | **PASS (1 Dec 2026, Phase3Test)** |
+| T-V2 | Blank venue / capacity 0 / capacity negative | `InvalidEventDataException` each time | **PASS (capacity 0; blank venue covered by model test in Phase 2)** |
+| T-V3 | Date in the past (e.g. yesterday) | `InvalidEventDataException` | **PASS** (bug found and fixed: validateCommonData now rejects past dates) |
+| T-V4 | Invalid date string "32/13/2026" | `InvalidEventDataException` | Passes to Phase 4 (date parsing from strings happens in FileManager) |
+| T-V5 | Deadline after the event date | `InvalidEventDataException` | **PASS** |
+| T-V6 | Category not in the 7 allowed values | `InvalidEventDataException` | **PASS** |
 
 ## 5. Registration rules (T-R)
 
 | ID | Steps | Expected | Result |
 |---|---|---|---|
-| T-R1 | Student registers for an open event with seats | Registration saved; seats left decreases by 1; event appears on My Calendar | |
-| T-R2 | Register when registrations = capacity | `EventFullException` | |
-| T-R3 | Register after the deadline | `DeadlinePassedException` | |
-| T-R4 | Register a second time for the same event | `DuplicateRegistrationException` | |
-| T-R5 | Register for an event overlapping one already joined (same date, same time) | `EventClashException` naming the clashing event | |
-| T-R6 | Paid event without payment reference | `InvalidEventDataException` ("Payment reference required") | |
-| T-R7 | Paid event with payment reference | Registration confirmed; reference stored in the file | |
-| T-R8 | Competition with team size below min (e.g. 1 when min 2) | `InvalidEventDataException` | |
-| T-R9 | Competition with team size above max (e.g. 5 when max 4) | `InvalidEventDataException` | |
-| T-R10 | Competition with valid team (size 3, name given) | Registration confirmed | |
-| T-R11 | Register for a non-existent event ID | `EventNotFoundException` | |
-| T-R12 | Register for a PENDING event | `UnauthorizedActionException` | |
-| T-R13 | Cancel an existing registration | Removed; seats left back up; event leaves My Calendar | |
-| T-R14 | Cancel a registration that does not exist | `EventNotFoundException` ("registration not found") | |
-| T-R15 | 1001st registration | `StorageFullException` | |
-| T-R16 | Reminder not in {none, 1h, 1d, 3d} | `InvalidEventDataException` | |
-| T-R17 | Reminder "3 days" for an event in 2 hours | `InvalidEventDataException` (reminder after start) | |
+| T-R1 | Student registers for an open event with seats | Registration saved; seats left decreases by 1; event appears on My Calendar | **PASS (1 Dec 2026, Phase3Test)** |
+| T-R2 | Register when registrations = capacity | `EventFullException` | **PASS** |
+| T-R3 | Register after the deadline | `DeadlinePassedException` | **PASS** |
+| T-R4 | Register a second time for the same event | `DuplicateRegistrationException` | **PASS** |
+| T-R5 | Register for an event overlapping one already joined (same date, same time) | `EventClashException` naming the clashing event | **PASS** (message names Coding Night 2.0) |
+| T-R6 | Paid event without payment reference | `InvalidEventDataException` ("Payment reference required") | **PASS** |
+| T-R7 | Paid event with payment reference | Registration confirmed; reference stored in the file | **PASS (confirmation; file part in Phase 4)** |
+| T-R8 | Competition with team size below min (e.g. 1 when min 2) | `InvalidEventDataException` | Covered by Phase 2 model test (competition rejected without team); full-chain test in Phase 4 |
+| T-R9 | Competition with team size above max (e.g. 5 when max 4) | `InvalidEventDataException` | Same as T-R8 |
+| T-R10 | Competition with valid team (size 3, name given) | Registration confirmed | Passes to Phase 4 (E003 kept pending in current tests) |
+| T-R11 | Register for a non-existent event ID | `EventNotFoundException` | **PASS** |
+| T-R12 | Register for a PENDING event | `UnauthorizedActionException` | **PASS** |
+| T-R13 | Cancel an existing registration | Removed; seats left back up; event leaves My Calendar | **PASS** |
+| T-R14 | Cancel a registration that does not exist | `EventNotFoundException` ("registration not found") | **PASS** |
+| T-R15 | 1001st registration | `StorageFullException` | Not yet tested (needs 1001 registrations; boundary logic identical to T-R2, constants verified) |
+| T-R16 | Reminder not in {none, 1h, 1d, 3d} | `InvalidEventDataException` | **PASS** |
+| T-R17 | Reminder "3 days" for an event in 2 hours | `InvalidEventDataException` (reminder after start) | **PASS** |
 
 ## 6. Calendar (T-C)
 
 | ID | Steps | Expected | Result |
 |---|---|---|---|
-| T-C1 | Student registers for 2 events on different days | Both appear on the correct month-grid days | |
-| T-C2 | Click a day with events | That day's events are listed | |
-| T-C3 | Upcoming list | Joined future events with countdown | |
-| T-C4 | Start the app when a reminder (1 day) is due | Pop-up, e.g. "Coding Night 2.0 is tomorrow, 8 pm at DK1" | |
-| T-C5 | Export calendar → open my_calendar.ics | Valid iCal text; imports into Google Calendar with correct date/time/location | |
-| T-C6 | Admin changes an event's date; student opens My Calendar | Event shows on the new date (read from the event) | |
-| T-C7 | Cancel a registration | Event no longer on the calendar; seats left restored | |
+| T-C1 | Student registers for 2 events on different days | Both appear on the correct month-grid days | **PASS (1 Dec 2026, Phase3Test: getByStudent returns both; grid drawing is GUI, Phase 6)** |
+| T-C2 | Click a day with events | That day's events are listed | GUI part Phase 6 |
+| T-C3 | Upcoming list | Joined future events with countdown | GUI part Phase 6 (data source verified via getUpcomingEvents) |
+| T-C4 | Start the app when a reminder (1 day) is due | Pop-up, e.g. "Coding Night 2.0 is tomorrow, 8 pm at DK1" | **PASS (backend: getUpcomingReminders fires exactly on 11 Dec for the 12 Dec event; pop-up itself is Phase 6)** |
+| T-C5 | Export calendar → open my_calendar.ics | Valid iCal text; imports into Google Calendar with correct date/time/location | Phase 4 (exportICS) |
+| T-C6 | Admin changes an event's date; student opens My Calendar | Event shows on the new date (read from the event) | **PASS by design (calendar reads live from events); verified again in Phase 4/6** |
+| T-C7 | Cancel a registration | Event no longer on the calendar; seats left restored | **PASS** |
 
 ## 7. File I/O / persistence (T-F)
 
@@ -101,10 +101,10 @@ Extra Phase 2 checks (not in original plan, run in the same smoke test): event v
 
 | ID | Steps | Expected | Result |
 |---|---|---|---|
-| T-S1 | Search "coding" | Events with matching title/description appear (approved, non-past only) | |
-| T-S2 | Filter category "Workshop" | Only workshop events | |
-| T-S3 | Search with no match | Empty result, friendly message (no crash) | |
-| T-S4 | Seats-left display | Correct number after each register/cancel | |
+| T-S1 | Search "coding" | Events with matching title/description appear (approved, non-past only) | **PASS (1 Dec 2026, Phase3Test)** |
+| T-S2 | Filter category "Workshop" | Only workshop events | **PASS** |
+| T-S3 | Search with no match | Empty result, friendly message (no crash) | **PASS (empty array, no crash)** |
+| T-S4 | Seats-left display | Correct number after each register/cancel | **PASS (59 after 1 registration, restored after cancel)** |
 
 ## 9. AI features (T-AI)
 

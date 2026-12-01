@@ -70,6 +70,10 @@ public abstract class Event {
         if (date == null) {
             throw new InvalidEventDataException("Event date is required");
         }
+        if (date.isBefore(LocalDate.now())) {
+            throw new InvalidEventDataException(
+                    "Event date must be in the future (you gave " + date + ")");
+        }
         if (time == null) {
             throw new InvalidEventDataException("Event time is required");
         }

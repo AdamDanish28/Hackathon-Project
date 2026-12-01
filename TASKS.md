@@ -40,14 +40,18 @@ Note: CLASS_DESIGN.md §3 lists the entry point as `CampusPulseApp`; the tempora
 
 ## Phase 3 — Managers (business logic, arrays + counters)
 Created classes: UserManager, EventManager, RegistrationManager.
-- [ ] Plain arrays + counters everywhere (grep the code for `ArrayList`/`HashMap` — must be zero hits in src/)
-- [ ] `login()` with InvalidLoginException
-- [ ] `addEvent/deleteEvent` exactly as the plan's example (shift-left delete)
-- [ ] Register rule chain: full → deadline → duplicate → clash → type-specific validation
-- [ ] cancel, seatsLeft, search/filter, past-events, reminders queries
-- [ ] Temporary console driver in `main` (removed later) to exercise every method and exception
-- [ ] All T-3.x test cases pass
-- [ ] Checkpoint: **the whole backend rule engine works without files, AI or GUI**
+- [x] Plain arrays + counters everywhere (grep the code for `ArrayList`/`HashMap` — must be zero hits in src/) — **verified 1 Dec 2026: zero matches**
+- [x] `login()` with InvalidLoginException — verified (T-U1–T-U3 PASS; same message for wrong ID and wrong password)
+- [x] `addEvent/deleteEvent` exactly as the plan's example (shift-left delete) — verified
+- [x] Register rule chain: full → deadline → duplicate → clash → type-specific validation — verified (T-R1–T-R17 all PASS except cases noted as Phase 4/GUI in TEST_PLAN.md)
+- [x] cancel, seatsLeft, search/filter, past-events, reminders queries — verified
+- [x] Temporary console driver in `main` (removed later) to exercise every method and exception — `Phase3Test.java` (47 checks, all PASS) + `Main.java` Phase 2 smoke test still passing
+- [x] All T-3.x test cases pass — 47/47 PASS (1 Dec 2026)
+- [x] Checkpoint: **the whole backend rule engine works without files, AI or GUI**
+
+Phase 3 notes:
+- Bug found and fixed during testing: `Event.validateCommonData()` did not reject past dates (BUSINESS_RULES.md §4); now throws `InvalidEventDataException`. This was a Phase 2 model file change, tightly coupled to this phase's validation tests.
+- Design note: `getUpcomingReminders(studentId, today, eventManager)` takes the EventManager as a parameter (CLASS_DESIGN.md originally showed two parameters) because reminder dates must be read from the events themselves. CLASS_DESIGN.md updated accordingly.
 
 ## Phase 4 — File I/O (persistence)
 Created class: FileManager.

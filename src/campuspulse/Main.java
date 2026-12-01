@@ -27,7 +27,6 @@ public class Main {
         System.out.println("Java version: " + System.getProperty("java.version"));
         System.out.println("CampusPulse Phase 2 model smoke test");
         System.out.println("-------------------------------------");
-
         // --- T-2a: three users, same call getMenuItems(), different results ---
         User[] users = new User[3];
         users[0] = new Student("S001", "Adam Danish", "pass123", "FSKTM;coding,sports");
