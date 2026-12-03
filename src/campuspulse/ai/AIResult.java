@@ -22,6 +22,19 @@ public class AIResult {
     private String deadline;
     private String notes;
 
+    /**
+     * True when this draft came from the rule-based fallback instead
+     * of the AI (the form should tell the admin - BUSINESS_RULES AI
+     * rule 5 and the Phase 5D requirement to indicate fallback use).
+     */
+    private boolean fromFallback;
+
+    /**
+     * Why the AI was not used (e.g. "AI service is unavailable") - shown
+     * by the form when fromFallback is true; empty for AI results.
+     */
+    private String fallbackNote = "";
+
     /** All fields start empty - the announcement fills what it can. */
     public AIResult() {
         title = "";
@@ -59,6 +72,22 @@ public class AIResult {
     public String getCapacity() { return capacity; }
     public String getDeadline() { return deadline; }
     public String getNotes() { return notes; }
+
+    /** True when the draft was produced by the keyword fallback. */
+    public boolean isFromFallback() { return fromFallback; }
+
+    /** Marks/unmarks this draft as fallback-produced. */
+    public void setFromFallback(boolean fromFallback) {
+        this.fromFallback = fromFallback;
+    }
+
+    /** Why the AI was not used ("" when the AI produced the draft). */
+    public String getFallbackNote() { return fallbackNote; }
+
+    /** Sets the reason the fallback was used (shown by the form). */
+    public void setFallbackNote(String note) {
+        this.fallbackNote = note == null ? "" : note;
+    }
 
     public void setTitle(String title) { this.title = safe(title); }
     public void setDate(String date) { this.date = safe(date); }

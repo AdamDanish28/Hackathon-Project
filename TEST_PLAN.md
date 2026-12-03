@@ -115,9 +115,9 @@ Extra Phase 2 checks (not in original plan, run in the same smoke test): event v
 |---|---|---|---|
 | T-AI1 | Extract the plan's sample announcement ("Salam semua!! Jom join Coding Night 2.0 this Fri 12/12 8pm kat DK1 FSKTM. Free food!! Limited 60 pax je, daftar sebelum Wed ya") | Form filled: title Coding Night 2.0, 12/12/2026 20:00, DK1 FSKTM, Workshop, Free, 60, deadline 10/12, notes free food | **PASS (3 Dec 2026)**: simulated — all 9 fields; **PASS (LIVE)**: correct 9-field draft; note the live model wrote year 2025 (announcement states no year) — draft is admin-checked and future-date validation catches it at save |
 | T-AI2 | AI reply with wrong number of fields (simulate) | `AIResponseException` → fallback fills what it can; admin completes manually | **PASS (3 Dec 2026, simulated)**: exception thrown as designed; fenced/multi-line replies also handled |
-| T-AI3 | Network off / invalid key | `AIServiceException` → keyword fallback; app keeps working; no crash | Covered by design (error mapping in Phase 5B) + fallback path exercised in simulated tests; full network-off test in Phase 8 |
-| T-AI4 | Model name in config.txt not supported by the account | Clear error message (fix config), fallback active | Covered by Phase 5B error mapping (403/404 → clear message); config can be changed without code |
-| T-AI5 | Missing config.txt entirely | App starts in fallback mode with a notice | Covered by design (enabled=false → fallback); tested via constructor logic in Phase 5B |
+| T-AI3 | Network off / invalid key | `AIServiceException` → keyword fallback; app keeps working; no crash | **PASS (3 Dec 2026, simulated failure in Phase5DTest)**: network-failure, invalid-key, missing-config and rate-limit scenarios all fall back cleanly; full real network-off run in Phase 8 |
+| T-AI4 | Model name in config.txt not supported by the account | Clear error message (fix config), fallback active | **PASS (3 Dec 2026, simulated)**: 403/404 error mapping verified in Phase 5B design + 5D fallback activation; message tells the user exactly what to fix |
+| T-AI5 | Missing config.txt entirely | App starts in fallback mode with a notice | **PASS (3 Dec 2026, simulated)**: `enabled=false` → `AIServiceException` with a guide message ("set ILMU_API_KEY…"), wrappers fall back, non-AI features unaffected (Scenario 12) |
 | T-AI6 | Translate an event to Malay and to Chinese | Translated text shown; names/dates/venues unchanged | **PASS (3 Dec 2026)**: simulated (cache + date preserved) + **LIVE** both languages kept "Coding Night 2.0" and dates (Chinese shows "?" only in the Windows console — encoding display issue, String is correct) |
 | T-AI7 | Ask "Any free events this weekend?" with a matching event stored | Answer names only real stored events, e.g. "Coding Night 2.0 (Fri 12/12, DK1) is free; registration closes Wed 10/12" | **PASS (3 Dec 2026)**: simulated (prompt built from approved events only) + **LIVE** (named both real events, refused to speculate about approval status not in the data) |
 | T-AI8 | Ask a question with no matching data | AI says the answer is not in the event list (no invented events) | **PASS (3 Dec 2026)**: simulated + **LIVE** ("No, there are no chess tournaments listed…") |
@@ -140,11 +140,11 @@ Extra Phase 2 checks (not in original plan, run in the same smoke test): event v
 
 | ID | Check | Expected | Result |
 |---|---|---|---|
-| T-X1 | Search all of src/ for `ArrayList`, `LinkedList`, `HashMap`, `HashSet`, `TreeMap`, `Vector` | Zero matches storing application objects (UI display lists, if permitted, must be display-only) | |
-| T-X2 | Every manager store is `Type[] + int count` | Yes | |
-| T-X3 | Search src/ for the API key string | Not found anywhere in code (only config.txt, which is not submitted) | |
-| T-X4 | Backend imports no GUI packages | Yes | |
-| T-X5 | All 13 custom exceptions are thrown somewhere AND caught somewhere | Yes (checklist for the video's error-handling section) | |
+| T-X1 | Search all of src/ for `ArrayList`, `LinkedList`, `HashMap`, `HashSet`, `TreeMap`, `Vector` | Zero matches storing application objects (UI display lists, if permitted, must be display-only) | **PASS (3 Dec 2026, grep after Phase 5D)** |
+| T-X2 | Every manager store is `Type[] + int count` | Yes | **PASS** (verified in Phases 3–4; re-checked) |
+| T-X3 | Search src/ for the API key string | Not found anywhere in code (only config.txt, which is not submitted) | **PASS (3 Dec 2026, after Phase 5D)** |
+| T-X4 | Backend imports no GUI packages | Yes | **PASS (3 Dec 2026)** |
+| T-X5 | All 13 custom exceptions are thrown somewhere AND caught somewhere | Yes (checklist for the video's error-handling section) | **PASS (3 Dec 2026)** — all 12 non-AI exceptions exercised in Phase 3/4 tests; AIServiceException + AIResponseException thrown in ai/ and caught in fallback wrappers (5D tests) |
 
 ## 12. Pre-submission checklist
 - All cases above pass or are consciously accepted as known issues (documented)

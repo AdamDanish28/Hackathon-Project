@@ -144,15 +144,42 @@ Shutdown / every mutation:
     the app still runs.
 - Every call is guarded: network/HTTP error → `AIServiceException`; reply not in the
   expected format → `AIResponseException`. Both trigger the keyword fallback.
+- Fallback layer (Phase 5D, 3 Dec 2026): every feature has a never-throwing wrapper —
+  `extractAnnouncementWithFallback()` (keyword/pattern extraction, draft flagged
+  `fromFallback` with a `fallbackNote`), `translateWithFallback()` (original text +
+  "temporarily unavailable" notice, not cached so retries work), `askCampusPulseWithFallback()`
+  (plain keyword search over the authorised events with a notice),
+  `weeklySummaryWithFallback()` (plain-Java count + event list). `categorise()`
+  falls back to keywords on any AI failure. The throwing versions remain for callers
+  that want to handle failures themselves.
 
-## 5. Why this design is safe for the pending frontend decision
+## 5. How the frontend should call AI (Phase 6 guidance — not implemented yet)
+
+AI calls take up to ~100 seconds (request timeout). A GUI must never wait for them on
+the UI thread, or the window freezes. Recommended approach when the frontend is built:
+
+1. Call the **WithFallback wrapper methods** (they never throw), not the throwing ones.
+2. Run the call **off the UI thread** — in JavaFX terms: a background task/service
+   (e.g. `Task<String>`) or, if the chosen framework forces threads, a plain
+   `java.lang.Thread` that calls the backend and hands the String result back to the
+   UI thread for display. The backend itself stays single-threaded and unchanged.
+3. Show a small "AI working…" indicator while waiting; the wrapper's result text
+   (or its fallback notice) replaces it when done.
+4. All non-AI backend calls (login, search, register, save) are fast and stay on the
+   UI thread as normal.
+
+The backend needs no changes for this — the wrappers are already safe to call from
+any thread (no shared mutable state except the translation cache, which is only
+appended to).
+
+## 6. Why this design is safe for the pending frontend decision
 
 Because the frontend decision (JavaFX vs Swing vs web) is open, the backend is written
 so that **nothing depends on it**: plain method calls in and plain values/exceptions out.
 When the decision is made (Phase 6), only the `ui/` package changes. The plan's default
 choice is JavaFX (calls backend methods directly); the brief allows any GUI tool.
 
-## 6. What is deliberately NOT in the architecture
+## 7. What is deliberately NOT in the architecture
 
 - No Collections storage, no database, no multithreading (except what HttpClient does
   internally), no build framework beyond `javac`/VS Code — kept first-year-simple.

@@ -152,6 +152,11 @@ public class AIAssistant {
      * mention must come back as "-" so we can blank it in Java - we
      * never invent information. The caller shows this draft in the
      * Create Event form; nothing is created or published here.
+     *
+     * NOTE (Phase 5D): this method reports failures with exceptions so
+     * the CALLER decides what to do. The Create Event flow uses
+     * extractAnnouncementWithFallback() below, which never lets an AI
+     * failure break the form.
      */
     public AIResult extractAnnouncement(String announcement)
             throws AIServiceException, AIResponseException {
@@ -219,6 +224,28 @@ public class AIAssistant {
     }
 
     /**
+     * Convenience wrapper for the Create Event flow (Phase 5D): the AI
+     * is tried first; on ANY AI failure the rule-based fallback
+     * (AIFallback.extractAnnouncement) fills what it can and the
+     * result is flagged fromFallback=true. The message of the original
+     * problem is preserved in the result's fallbackNote so the form
+     * can show it. NEVER throws - the form always gets a draft.
+     */
+    public AIResult extractAnnouncementWithFallback(String announcement) {
+        try {
+            return extractAnnouncement(announcement);
+        } catch (AIServiceException e) {
+            AIResult r = AIFallback.extractAnnouncement(announcement);
+            r.setFallbackNote(e.getMessage());
+            return r;
+        } catch (AIResponseException e) {
+            AIResult r = AIFallback.extractAnnouncement(announcement);
+            r.setFallbackNote(e.getMessage());
+            return r;
+        }
+    }
+
+    /**
      * FEATURE 2 (R-AI2): auto-categorisation of an event title +
      * description. The returned category is validated in Java against
      * the 7 categories; if the AI's answer is not one of them, the
@@ -236,6 +263,10 @@ public class AIAssistant {
                     new String[0], new String[0]);
         } catch (AIResponseException e) {
             // unreadable reply -> keyword fallback, never an invalid value
+            return AIFallback.guessCategory(titleAndDescription);
+        } catch (AIServiceException e) {
+            // service unavailable (offline, bad key, quota, rate limit) ->
+            // keyword fallback too; category is never worth crashing for
             return AIFallback.guessCategory(titleAndDescription);
         }
         String category = normaliseCategory(reply);
@@ -289,6 +320,22 @@ public class AIAssistant {
             cacheCount++;
         }
         return translation;
+    }
+
+    /**
+     * Convenience wrapper for the Event Details screen (Phase 5D):
+     * translates with the AI; when the AI is unavailable the ORIGINAL
+     * text is returned with a clear notice that translation is
+     * temporarily unavailable (the user can retry later). The
+     * fallback result is NOT cached, so a retry really retries.
+     */
+    public String translateWithFallback(String eventText, String language) {
+        try {
+            return translate(eventText, language);
+        } catch (AIServiceException e) {
+            return "[Translation is temporarily unavailable - showing the "
+                    + "original text. Try again later.]\n" + eventText;
+        }
     }
 
     // --- translation cache (plain arrays + counter; bounded) ---
@@ -374,6 +421,26 @@ public class AIAssistant {
     public static final int MAX_CHAT_HISTORY = 10;
 
     /**
+     * Convenience wrapper for the Ask CampusPulse screen (Phase 5D):
+     * asks GLM; when the AI is unavailable, falls back to plain Java
+     * keyword search over the given (already authorised) events, with
+     * a clear notice. The answer is built from real stored events only.
+     */
+    public String askCampusPulseWithFallback(String question,
+                                             campuspulse.model.Event[] contextEvents,
+                                             String[] historyUser,
+                                             String[] historyAssistant) {
+        try {
+            return askCampusPulse(question, contextEvents,
+                    historyUser, historyAssistant);
+        } catch (AIServiceException e) {
+            return AIFallback.searchAnswer(question, contextEvents);
+        } catch (AIResponseException e) {
+            return AIFallback.searchAnswer(question, contextEvents);
+        }
+    }
+
+    /**
      * FEATURE 5 (R-AI5): weekly summary. The caller passes the approved
      * events happening in the next 7 days (already selected by the
      * backend). The AI writes a 3-4 line briefing that mentions only
@@ -401,6 +468,22 @@ public class AIAssistant {
                 + "and registration deadlines. Never invent events. Reply "
                 + "with the briefing text only.";
         return askAI(system, list.toString(), new String[0], new String[0]);
+    }
+
+    /**
+     * Convenience wrapper for the Event Feed (Phase 5D): AI briefing
+     * first; when the AI is unavailable, a plain Java summary built
+     * from the same stored events (count + one line per event), with
+     * a notice that the AI summary is unavailable.
+     */
+    public String weeklySummaryWithFallback(campuspulse.model.Event[] eventsNext7Days) {
+        try {
+            return weeklySummary(eventsNext7Days);
+        } catch (AIServiceException e) {
+            return AIFallback.weeklySummary(eventsNext7Days);
+        } catch (AIResponseException e) {
+            return AIFallback.weeklySummary(eventsNext7Days);
+        }
     }
 
     /**
@@ -518,7 +601,14 @@ public class AIAssistant {
         HttpResponse<String> response;
         try {
             response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        } catch (java.net.http.HttpTimeoutException e) {
+            // the request was SENT but the reply did not arrive in time
+            // (different from connect timeout, which is unreachable below)
+            throw new AIServiceException("The AI service is responding too "
+                    + "slowly (timeout after " + REQUEST_TIMEOUT.getSeconds()
+                    + " s). Try again in a moment");
         } catch (IOException e) {
+            // could not even reach the server (also covers connect timeout)
             throw new AIServiceException("Cannot reach the AI service - "
                     + "check your internet connection");
         } catch (InterruptedException e) {
@@ -541,6 +631,10 @@ public class AIAssistant {
             // connection problem, so it gets the other exception.
             throw new AIResponseException("The AI reply did not contain "
                     + "message content in the expected place");
+        }
+        if (content.trim().isEmpty()) {
+            // 200 with a "content": "" - treat as malformed reply
+            throw new AIResponseException("The AI reply was empty");
         }
         return content;
     }

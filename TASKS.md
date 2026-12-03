@@ -115,13 +115,21 @@ Created: `AIResult.java`, `AIFallback.java` in `src/campuspulse/ai/`; the five f
 - [x] Regression: Phase 2 smoke OK, Phase 3 46/47 (known pre-existing T-R17, Q6), Phase 4 38/38
 - Live-test observations: (a) extractor wrote year "2025" for an announcement with no year stated — acceptable because the draft is admin-checked and Java's future-date validation rejects past dates at save; (b) Chinese text renders as "?" in the Windows console only (encoding), the Java String is correct — the GUI will display it properly
 
-### Phase 5D — wiring features into the app (next)
-- [ ] Create Event flow: paste box → extractor draft → editable form → normal validation (fallback fills what it can when AI fails)
-- [ ] Event Feed: weekly summary line at top; translate button in Details; Ask CampusPulse screen input
-- [x] All T-5.x test cases pass — T-AI1/2/6/7/8/9/10/11 PASS (simulated 42/42 + live 7/7, 3 Dec 2026); T-AI3/4/5 covered by design and the Phase 5B error mapping, full failure-path run in Phase 8
+### Phase 5D — AI error handling, offline fallback, integration testing ✅ (3 Dec 2026)
+- [x] `askAI` hardened: request timeout (`HttpTimeoutException`) gets its own "responding too slowly" message, distinct from unreachable-server; empty replies (`"content":""`) → `AIResponseException`. All 13 error cases now mapped to friendly messages (missing key, invalid key 401, quota 402, model 403/404, rate limit 429, 5xx, network, connect timeout, request timeout, interrupted, empty, malformed JSON, wrong field count)
+- [x] Extractor fallback: `AIFallback.extractAnnouncement` — keyword/pattern extraction of date (dd/mm, d/m, ±yyyy), time (8pm/8:30pm/9 pagi/20:00), venue ("kat/at/di/venue:"), category, capacity ("60 pax/40 orang"), fee ("free/percuma"→0, RM15), deadline (date after "sebelum/before/daftar/register/by"); unknown fields stay empty, never invented; `AIResult.fromFallback` + `fallbackNote` tell the form fallback was used; convenience wrapper `extractAnnouncementWithFallback()` never throws
+- [x] Categorisation fallback: `AIServiceException` now also triggers keyword fallback (was only AIResponseException); only the 7 categories ever returned
+- [x] Translation fallback: `translateWithFallback()` returns the ORIGINAL text with "[Translation is temporarily unavailable…]" notice; not cached, so retry really retries; never a fake translation
+- [x] Chatbot fallback: `askCampusPulseWithFallback()` → `AIFallback.searchAnswer` keyword search over the caller's authorised events (plain arrays/loops, stop-word filtering), clear "AI chatbot temporarily unavailable" notice, max 5 matches, no invented events, no private data
+- [x] Weekly summary fallback: `weeklySummaryWithFallback()` → plain-Java count + one line per event from stored data, "(AI summary unavailable…)" notice
+- [x] Reliability proven (Scenario 12, no AI object at all): login, manual event creation, approval, registration, cancellation, search, save+reload all work; an AI/fallback draft with invalid data is REJECTED by normal `createEvent` validation (AI can never bypass business rules); AI failures never touch stored data (AIAssistant stores no app data)
+- [x] Frontend threading recommendation documented in ARCHITECTURE.md §7 (run AI calls off the UI thread; backend unchanged)
+- [x] Phase 5D simulated tests: **51/51 PASS** (12 scenarios; all failures simulated — no credits, no env changes, no network changes)
+- [x] Regressions: Phase 5C 42/42, Phase 2 smoke, Phase 3 46/47 (known T-R17, Q6), Phase 4 38/38; no Collections (grep), key secure (grep + git check-ignore)
+- [x] All T-5.x test cases pass — T-AI1/2/6/7/8/9/10/11 PASS (simulated + live, 5C); T-AI3/4/5 now also verified by simulated failure scenarios (5D); full network-off run still planned for Phase 8
 
 ## Phase 6 — Frontend: core screens (Must list)
-Frontend must be decided by now. Classes: ui package, screens 1–6.
+Frontend must be decided by now. Classes: ui package, screens 1–6. AI wiring: Create Event paste box → `extractAnnouncementWithFallback()` → editable form; Event Feed top line → `weeklySummaryWithFallback()`; Event Details translate → `translateWithFallback()`; Ask CampusPulse screen → `askCampusPulseWithFallback()` (all never throw; see ARCHITECTURE.md §7 for the threading rule).
 - [ ] Login screen (routes per role, shows InvalidLoginException message)
 - [ ] Event Feed (cards, category colour, filter, search, This Week summary)
 - [ ] Event Details (register/cancel, translate, seats left; every exception → friendly dialog)
