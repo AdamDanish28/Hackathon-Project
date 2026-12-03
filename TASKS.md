@@ -10,7 +10,7 @@ Telegram-bonus checkpoint. Mark a box only when it is truly done and tested.
 ## Phase 0 — Project planning (this document set) ✅
 - [x] Read both PDFs
 - [x] AGENTS.md, REQUIREMENTS.md, ARCHITECTURE.md, BUSINESS_RULES.md, CLASS_DESIGN.md, TASKS.md, TEST_PLAN.md
-- [ ] **Decide the frontend tool** (JavaFX is the plan's default; brief allows any) — needed by Phase 6, earlier is better
+- [ ] **Decide the frontend tool** — RESOLVED 3 Dec 2026: HTML5 + CSS3 + Vanilla JavaScript with the Java built-in web server (see Phase 6A in this file)
 - [ ] Get the ILMUconsole API key from every team member who will test AI features — **one key verified working (3 Dec 2026); other team members' keys still needed if they test AI on their machines**
 - [ ] Ask the lecturer the ObservableList question (only if a Java frontend is chosen)
 - [ ] Get the group number (for `G??_T2_CampusPulse.zip`)
@@ -143,17 +143,28 @@ Review of the whole Phases 0–5 backend; full report in PHASE_5_5_REPORT.md.
 - [x] **Final verification**: COMPILE OK (all sources), Phase 2 smoke, Phase 3 **47/47** (was 46/47), Phase 4 38/38, Phase5_5Test **25/25** (new), Phase 5C 42/42, Phase 5D 51/51 → **203/203 offline assertions**; no Collections; key secure
 - [x] **GO recommendation for Phase 6** (PHASE_5_5_REPORT.md §10)
 
-### Frontend tool decision (Q1) — still open, needed before Phase 6 starts
+### Frontend tool decision (Q1) — RESOLVED 3 Dec 2026: HTML5 + CSS3 + Vanilla JavaScript, served by a Java built-in HTTP server (no framework). Recorded here; ARCHITECTURE.md §1/§6 updated.
 
-## Phase 6 — Frontend: core screens (Must list)
-Frontend must be decided by now. Classes: ui package, screens 1–6. AI wiring: Create Event paste box → `extractAnnouncementWithFallback()` → editable form; Event Feed top line → `weeklySummaryWithFallback()`; Event Details translate → `translateWithFallback()`; Ask CampusPulse screen → `askCampusPulseWithFallback()` (all never throw; see ARCHITECTURE.md §7 for the threading rule).
-- [ ] Login screen (routes per role, shows InvalidLoginException message)
-- [ ] Event Feed (cards, category colour, filter, search, This Week summary)
-- [ ] Event Details (register/cancel, translate, seats left; every exception → friendly dialog)
-- [ ] My Calendar (month GridPane if JavaFX — or the chosen tool's grid; day click; upcoming + countdown; export button; reminder pop-up on login)
-- [ ] Create Event (manual form + paste box + "Extract with AI" that fills the form, editable before save)
-- [ ] Admin Panel (approve/reject pending; user list)
-- [ ] Backend is called via public methods only — verify no rule lives in the UI
+## Phase 6A — Web foundation (COMPLETE, 3 Dec 2026)
+- [x] **Decision recorded**: web frontend (HTML/CSS/JS), no JavaFX; no Spring/Node/React
+- [x] `campuspulse.server` package: `CampusPulseServer` (built-in HttpServer, static files with traversal protection + extension allow-list), `ApiRouter` (JSON API, exception→status mapping, CSRF header check), `SessionManager` (plain array + counter, SecureRandom tokens, 60-min expiry), `JsonUtil` (writer + real flat-object parser), `WebMain` (entry point, configurable port)
+- [x] API: `GET /api/health`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` — consistent envelope, documented in API_CONTRACT.md (incl. all proposed Phase 6B endpoints)
+- [x] Frontend foundation: `frontend/` (index.html app shell, design tokens in css/global.css, components in css/components.css, responsive layout with collapsible sidebar, api.js central fetch client with timeouts/error handling, router.js hash routing, app.js shell + login + role-based nav + connection-test page)
+- [x] One-command startup: `run-web.ps1` / `run-web.bat` → http://localhost:8080 (README updated)
+- [x] Integration tests: `Phase6ATest` **37/37** (startup, static, traversal, config.txt blocked, JSON parsing/malformed, login/fail/missing/CSRF, sessions incl. expiry + concurrent, logout, 404/405, sequencing); isolated temp data, no AI calls
+- [x] Regression: clean compile + Phase 2 smoke + Phase 3 47/47 + Phase 4 38/38 + Phase 5.5 25/25 + Phase 5C 42/42 + Phase 5D 51/51 — **203/203 still passing**
+- [x] Browser-verified: page/CSS/JS load, login/logout, role nav, all 8 connection checks pass live, config.txt 404s in browser; docs updated (ARCHITECTURE.md, API_CONTRACT.md, FRONTEND_INTEGRATION.md, README.md, TEST_PLAN.md, PHASE_6A_REPORT.md, export-project.ps1)
+- [x] **GO recommendation for Phase 6B** (PHASE_6A_REPORT.md §16)
+
+## Phase 6B — Frontend: core screens (Must list)
+Frontend is HTML/CSS/JS on the Java server. Screens live in `frontend/` (new pages registered in app.js; data via the api.js client against API_CONTRACT.md endpoints — add endpoints to ApiRouter as each screen is built). AI wiring: Create Event paste box → `/api/ai/extract` → `extractAnnouncementWithFallback()`; Event Feed top line → `weeklySummaryWithFallback()`; Event Details translate → `translateWithFallback()`; Ask CampusPulse screen → `askCampusPulseWithFallback()` (all never throw; run AI calls off the request thread per ARCHITECTURE.md §5).
+- [ ] Login screen polish (the Phase 6A temporary login already routes per role and shows InvalidLoginException messages)
+- [ ] Event Feed (cards, category colour, filter, search, This Week summary) + `GET /api/events`
+- [ ] Event Details (register/cancel, translate, seats left; every exception → friendly dialog) + registration endpoints
+- [ ] My Calendar (month grid; day click; upcoming + countdown; export button; reminder toast on login) + calendar endpoints
+- [ ] Create Event (manual form + paste box + "Extract with AI" that fills the form, editable before save) + `POST /api/events`
+- [ ] Admin Panel (approve/reject pending; user list) + admin endpoints
+- [ ] Backend is called via the HTTP API only — verify no rule lives in the frontend
 - [ ] All T-6.x test cases pass
 
 ## Phase 7 — Frontend: extras (Should / Nice)
@@ -188,7 +199,7 @@ Frontend must be decided by now. Classes: ui package, screens 1–6. AI wiring: 
 ## Open questions register
 | # | Question | Owner | Due |
 |---|---|---|---|
-| Q1 | Frontend tool (JavaFX default) | Team | before Phase 6 |
+| Q1 | Frontend tool — **RESOLVED 3 Dec 2026: HTML5+CSS3+Vanilla JS with Java built-in HTTP server** (web stack chosen over JavaFX; no frameworks) | ~~Team~~ | ~~before Phase 6~~ |
 | Q2 | ObservableList-for-display-only permission | Leader | Phase 1 |
 | Q3 | ILMUconsole key + supported models — **RESOLVED 3 Dec 2026**: key verified working; model list discovered (`ilmu-glm-5.3` selected). Remaining: other team members' keys if they test AI locally | Adam | Phase 5B |
 | Q4 | Group number | Leader | Phase 9 |

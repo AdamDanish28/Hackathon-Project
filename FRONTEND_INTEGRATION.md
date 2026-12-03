@@ -1,4 +1,32 @@
-# FRONTEND_INTEGRATION.md — Phase 6 Screen ↔ Backend Contract
+# Phase 6 Addendum — Web frontend wiring (Phase 6A, 3 Dec 2026)
+
+The original screen↔backend contract below stays valid: every screen still
+maps to the SAME manager methods. What changed in Phase 6A is the transport:
+
+- The frontend is **HTML/CSS/vanilla JS** in `frontend/`, served by the
+  Java web server (`campuspulse.server`) at http://localhost:8080.
+- The UI no longer calls manager methods directly. Each screen calls the
+  **HTTP API** (see API_CONTRACT.md) via the central `frontend/js/api.js`
+  client; `ApiRouter` maps endpoints to the same backend methods listed
+  in the tables below.
+- `try/catch CampusPulseException` becomes: `await CampusPulseApi.post(...)`
+  and catch the API client error — `err.message` is the SAME user-facing
+  message the custom exception produced; show it in a toast/dialog.
+- "Save handled inside CampusPulseApp" becomes: `ApiRouter` calls
+  `FileManager.saveAll(...)` after each successful mutation endpoint.
+- AI wiring is unchanged: the endpoints (proposed in API_CONTRACT.md) will
+  call the `...WithFallback` wrappers on the Java side; the browser's fetch
+  simply waits with a loading indicator.
+- Objects arrive as JSON arrays; render them with a plain `for` loop.
+- Start-up: `run-web.ps1` compiles and starts `WebMain`, which loads data
+  once and shares it across requests.
+
+Demo logins (fictional, from SeedData): S001/student123, S002/student456,
+S003/student789, C001/club123, C002/rovers123, A001/admin123.
+
+---
+
+# FRONTEND_INTEGRATION.md — Phase 6 Screen ↔ Backend Contract (original)
 
 How each planned frontend screen connects to the Java backend. The frontend only
 collects input, calls ONE backend method, and shows the result or the exception

@@ -2,15 +2,27 @@
 
 ## 1. Big picture
 
-CampusPulse is one desktop application with two clearly separated layers:
+CampusPulse is a **browser-based web application** with two clearly
+separated layers (frontend decision finalised in Phase 6A, 3 Dec 2026:
+HTML5 + CSS3 + Vanilla JavaScript):
 
 ```
 +-----------------------------------------------------------+
-|  FRONTEND (tool not decided yet)                          |
+|  FRONTEND (HTML5 / CSS3 / vanilla JavaScript)             |
 |  Screens: Login, Event Feed, Event Details, My Calendar,  |
 |  Create Event, Admin Panel, Ask CampusPulse, Dashboard    |
 +-----------------------------+-----------------------------+
-                              |  calls public methods only
+                              |  fetch() HTTP + JSON
+                              v
++-----------------------------------------------------------+
+|  JAVA WEB SERVER (com.sun.net.httpserver, package          |
+|  campuspulse.server): CampusPulseServer, ApiRouter,        |
+|  SessionManager, JsonUtil, WebMain                         |
+|  - serves the static frontend from frontend/               |
+|  - routes /api/* to the managers                           |
+|  - server-side sessions (HttpOnly cookie)                  |
++-----------------------------+-----------------------------+
+                              |  plain method calls
                               v
 +-----------------------------------------------------------+
 |  BACKEND (Java 25)  -- no GUI imports, fully testable     |
@@ -38,13 +50,18 @@ CampusPulse is one desktop application with two clearly separated layers:
 Key rules:
 
 - The **backend holds every rule** (validation, registration logic, permissions).
-  The frontend only collects input, calls one backend method, and displays the result
-  or the error message. If a second frontend were swapped in, nothing in the backend changes.
-- The backend **never imports** JavaFX/Swing/anything GUI. It could even run with a
-  temporary console "driver" for early testing (removed before submission).
-- The **AIAssistant is the only class that talks to the internet**. It always returns
-  a result or throws `AIServiceException`/`AIResponseException`; callers fall back to
-  keyword logic.
+  The frontend only collects input, calls the API, and displays the result
+  or the error message. JavaScript never contains business logic.
+- The backend and the web server **never import** GUI classes. The console
+  driver (`CampusPulseApp`) still works for testing without a browser.
+- The **AIAssistant is the only class that talks to the internet** (the web
+  server itself only listens on 127.0.0.1). AIAssistant always returns a
+  result or throws `AIServiceException`/`AIResponseException`; callers fall
+  back to keyword logic.
+- The web server loads all data **once at startup** into one shared
+  application state. All requests are processed on **one background thread**
+  (single-thread executor) so concurrent requests can never corrupt the
+  plain arrays or the text files (documented, accepted Phase 6A simplicity).
 
 ## 2. Package / folder structure
 
@@ -58,8 +75,17 @@ CampusPulse2/
 ├── README.md            (how to compile & run)
 ├── FRONTEND_INTEGRATION.md  (Phase 6 screen ↔ backend contract)
 ├── PHASE_5_5_REPORT.md  (stabilization report, GO/NO-GO for Phase 6)
+├── PHASE_6A_REPORT.md   (web foundation report, GO/NO-GO for 6B) [Phase 6A]
+├── API_CONTRACT.md      (web API endpoints: implemented + proposed) [Phase 6A]
 ├── config.example.txt   (template: apiKey=, model=, baseUrl=)  [Phase 1]
 ├── config.txt           (real key — NEVER committed/submitted) [user creates]
+├── run-web.ps1 / run-web.bat  (one-command web app startup)   [Phase 6A]
+├── export-project.ps1   (safe submission ZIP builder)         [Phase 5.5]
+├── frontend/                                   [Phase 6A]
+│   ├── index.html       (app shell)
+│   ├── css/             (global.css tokens, layout.css, components.css)
+│   ├── js/              (api.js API client, router.js, app.js)
+│   └── assets/icons/    (self-contained favicon.svg; no CDNs)
 ├── data/                                       [Phase 2]
 │   ├── users.txt
 │   ├── events.txt
@@ -103,31 +129,46 @@ CampusPulse2/
 │       │   ├── InvalidFileFormatException.java
 │       │   ├── AIServiceException.java
 │       │   └── AIResponseException.java
-│       └── ui/                     (chosen frontend; empty until decided) [Phase 6+]
+│       └── server/                  (Java web server)                [Phase 6A]
+│           ├── CampusPulseServer.java  (HTTP server + static files)
+│           ├── ApiRouter.java          (JSON API endpoints)
+│           ├── SessionManager.java     (sessions: plain array + counter)
+│           ├── JsonUtil.java           (JSON writer + real parser)
+│           ├── WebMain.java            (web app entry point)
+│           └── Phase6ATest.java        (integration tests, 37 checks)
 └── out/                            (compiled .class output — never submitted)
 ```
 
+Note: the old `ui/` placeholder package is no longer used — the web
+frontend lives in `frontend/` and is served by `campuspulse.server`.
+
 ## 3. Runtime flow
 
-Start-up:
-1. `main()` creates `AIAssistant` (reads `config.txt`: API key, model, base URL).
-2. `FileManager` loads users, events, registrations into the managers' arrays;
-   broken lines are skipped with a report (`InvalidFileFormatException` caught in FileManager).
-3. Login screen appears → `UserManager.login(id, password)` returns the `User` object
-   or throws `InvalidLoginException`.
-4. The role menu is built from `user.getMenuItems()` (polymorphism).
-5. Reminder check runs: `RegistrationManager.getUpcomingReminders(user, now)` → pop-up.
+Start-up (web app — the normal way to run CampusPulse now):
+1. `WebMain.main()` creates `CampusPulseServer("data", "frontend")` and
+   starts it on 127.0.0.1:8080 (port configurable as the first argument).
+2. `FileManager` loads users, events, registrations ONCE into the managers'
+   arrays; broken lines are skipped with a report.
+3. The browser loads `http://localhost:8080`; JavaScript calls
+   `GET /api/auth/me` to restore a session (or shows the login page).
+4. Login: `POST /api/auth/login` → `UserManager.login(id, password)` →
+   `SessionManager.createSession(user)` → HttpOnly cookie back to the browser.
+5. The role navigation is built from the role in the /api/auth/me answer
+   (which comes from `User.getMenuItems()` — polymorphism). Real access
+   control is always re-checked server-side on every request.
 
-Normal operation (example — Register):
-- Frontend button → `RegistrationManager.register(studentId, eventId, reminder)`
-  → checks capacity, deadline, duplicates, clash (each via the event's own
-  `validateRegistration(...)`, polymorphism) → throws the right custom exception,
-  or adds to the `Registration[]` array, saves via `FileManager`, and returns.
-- The frontend catches `CampusPulseException` and shows `getMessage()` in a dialog.
+Normal operation (example — Register, from Phase 6B):
+- Frontend → `POST /api/registrations` → ApiRouter →
+  `RegistrationManager.register(...)` → checks capacity, deadline,
+  duplicates, clash (each via the event's own `validateRegistration(...)`,
+  polymorphism) → throws the right custom exception (mapped to a 409
+  `BUSINESS_RULE` JSON error), or adds to the `Registration[]` array and
+  saves via `FileManager`.
+- The frontend catches the API error and shows `message` in a toast/dialog.
 
 Shutdown / every mutation:
-- `FileManager.save(users, userCount, events, eventCount, registrations, regCount)`
-  rewrites the three .txt files (simple and safe for this scale).
+- `FileManager.save(...)` rewrites the three .txt files (simple and safe
+  for this scale).
 
 ## 4. AI integration design (ILMUconsole)
 
@@ -157,36 +198,49 @@ Shutdown / every mutation:
   falls back to keywords on any AI failure. The throwing versions remain for callers
   that want to handle failures themselves.
 
-## 5. How the frontend should call AI (Phase 6 guidance — not implemented yet)
+## 5. How the frontend calls AI (Phase 6B+ guidance — not implemented yet)
 
-AI calls take up to ~100 seconds (request timeout). A GUI must never wait for them on
-the UI thread, or the window freezes. Recommended approach when the frontend is built:
+AI calls take up to ~100 seconds (request timeout). The browser fetch()
+can simply wait (its timeout is configurable), but the web server must not
+block ordinary traffic meanwhile. Recommended approach for Phase 6B:
 
-1. Call the **WithFallback wrapper methods** (they never throw), not the throwing ones.
-2. Run the call **off the UI thread** — in JavaFX terms: a background task/service
-   (e.g. `Task<String>`) or, if the chosen framework forces threads, a plain
-   `java.lang.Thread` that calls the backend and hands the String result back to the
-   UI thread for display. The backend itself stays single-threaded and unchanged.
-3. Show a small "AI working…" indicator while waiting; the wrapper's result text
-   (or its fallback notice) replaces it when done.
-4. All non-AI backend calls (login, search, register, save) are fast and stay on the
-   UI thread as normal.
+1. Serve AI endpoints with the **WithFallback wrapper methods** (they never throw).
+2. Run AI calls on a small dedicated executor (separate from the single-thread
+   request executor), because AI calls only READ the event arrays — they cannot
+   corrupt state. Ordinary non-AI requests keep the single-thread queue.
+3. The frontend shows a "AI working…" loading state while the fetch is pending;
+   the wrapper's result text (or its fallback notice) replaces it when done.
+4. No AI request is ever made from JavaScript directly to ILMU — the browser
+   talks to Java, Java talks to ILMU. The API key stays server-side forever.
 
-The backend needs no changes for this — the wrappers are already safe to call from
-any thread (no shared mutable state except the translation cache, which is only
-appended to).
+## 6. Web server design decisions (Phase 6A)
 
-## 6. Why this design is safe for the pending frontend decision
-
-Because the frontend decision (JavaFX vs Swing vs web) is open, the backend is written
-so that **nothing depends on it**: plain method calls in and plain values/exceptions out.
-When the decision is made (Phase 6), only the `ui/` package changes. The plan's default
-choice is JavaFX (calls backend methods directly); the brief allows any GUI tool.
+- **com.sun.net.httpserver.HttpServer** (Java built-in) — no Spring Boot,
+  no Node.js, no external framework, per the fixed project decisions.
+- **Single-threaded request executor**: the backend uses plain arrays with
+  counters, which are not thread-safe. Requests queue and run one at a
+  time, so arrays and .txt files can never be corrupted concurrently.
+  Simple, documented, sufficient for a class project. AI calls will need
+  a separate thread later (see §5).
+- **One shared application state**: data is loaded once at startup and kept
+  in memory for all requests (never re-loaded per request).
+- **Static files**: only `frontend/` is served. The requested path is
+  resolved and must stay inside `frontendRoot` (traversal blocked), and
+  only whitelisted extensions (html/css/js/images/fonts/txt) are served.
+  config.txt, data/ and src/ are unreachable through HTTP.
+- **Sessions**: HttpOnly + SameSite=Strict cookie with a 128-bit
+  SecureRandom token; storage is a plain array + counter (FOP rule).
+  State-changing endpoints require the X-Requested-With header (CSRF
+  defence). Sessions expire after 60 minutes and do not survive restarts.
+- **JSON**: hand-written minimal writer/real parser in `JsonUtil` (no
+  external library) — the project only needs flat request objects, and
+  the FOP brief forbids heavyweight dependencies.
 
 ## 7. What is deliberately NOT in the architecture
 
-- No Collections storage, no database, no multithreading (except what HttpClient does
-  internally), no build framework beyond `javac`/VS Code — kept first-year-simple.
-- No Telegram bot in the core; if the bonus is attempted, it would be an extra class in
-  `ai/` or a small `telegram/` package that only creates drafts, decided after the
-  5 Dec checkpoint.
+- No Collections storage, no database, no build framework beyond
+  `javac`/VS Code — kept first-year-simple. The only threads are the web
+  server's single request thread and HttpClient's internals.
+- No Telegram bot in the core; if the bonus is attempted, it would be an
+  extra class in `ai/` or a small `telegram/` package that only creates
+  drafts, decided after the 5 Dec checkpoint.

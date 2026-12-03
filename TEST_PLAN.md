@@ -142,6 +142,25 @@ Extra Phase 2 checks (not in original plan, run in the same smoke test): event v
 
 ## 10. GUI end-to-end (T-G, from Phase 6)
 
+### 10a. Web foundation (T-6A, Phase 6A) — automated in `Phase6ATest` (37 checks)
+
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| T-6A-1 | Start web server, GET /api/health | 200, `success:true` | **PASS (3 Dec 2026, automated)** |
+| T-6A-2/3 | GET / and /css/global.css | text/html and text/css served | **PASS (automated)** |
+| T-6A-4/5 | Missing asset; PUT to static path | 404 / 405 JSON errors | **PASS (automated)** |
+| T-6A-6–12 | `../config.txt`, `%2e%2e`, `/config.txt`, `/data/users.txt`, `evil.exe`, raw socket traversal | All blocked (404/405), key content never leaked | **PASS (automated)** |
+| T-6A-13–17 | JSON escape, parse round-trip, 10 malformed inputs, empty object, duplicate keys | correct | **PASS (automated)** |
+| T-6A-18–22 | Health envelope; POST health; unknown route; GET login; login without CSRF header | 200/405/404/405/400 | **PASS (automated)** |
+| T-6A-23–27 | Valid login, no password in response, wrong password (401), missing fields (400), malformed body (400) | correct | **PASS (automated)** |
+| T-6A-28–34 | HttpOnly cookie, /me restore, role from backend, invalid token 401, no cookie 401, expired session 401, concurrent sessions | correct | **PASS (automated)** |
+| T-6A-35–37 | Logout invalidates; post-logout /me 401; 10 sequential requests | correct | **PASS (automated)** |
+| T-6A-B1 | Browser: page, CSS, JS load; login S001; role nav; logout; all 8 connection-test checks | all pass, no console errors beyond expected 401s | **PASS (3 Dec 2026, manual browser test)** |
+| T-6A-B2 | Browser: http://localhost:8080/config.txt | 404 JSON, no key | **PASS (manual browser test)** |
+| T-6A-B3 | Responsive layout under 900px (sidebar collapses, menu toggle) | works | **PASS (3 Dec 2026, manual browser resize)** |
+
+### 10b. Feature screens (T-G, Phase 6B)
+
 | ID | Steps | Expected | Result |
 |---|---|---|---|
 | T-G1 | Full happy path: admin pastes announcement → AI fills form → admin checks + publishes → sysadmin approves → student filters, translates, registers | Event visible and registered end to end | |
@@ -155,10 +174,10 @@ Extra Phase 2 checks (not in original plan, run in the same smoke test): event v
 
 | ID | Check | Expected | Result |
 |---|---|---|---|
-| T-X1 | Search all of src/ for `ArrayList`, `LinkedList`, `HashMap`, `HashSet`, `TreeMap`, `Vector` | Zero matches storing application objects (UI display lists, if permitted, must be display-only) | **PASS (3 Dec 2026, grep after Phase 5D)** |
-| T-X2 | Every manager store is `Type[] + int count` | Yes | **PASS** (verified in Phases 3–4; re-checked) |
-| T-X3 | Search src/ for the API key string | Not found anywhere in code (only config.txt, which is not submitted) | **PASS (3 Dec 2026, after Phase 5D)** |
-| T-X4 | Backend imports no GUI packages | Yes | **PASS (3 Dec 2026)** |
+| T-X1 | Search all of src/ for `ArrayList`, `LinkedList`, `HashMap`, `HashSet`, `TreeMap`, `Vector` | Zero matches storing application objects | **PASS (3 Dec 2026, re-run after Phase 6A — server package included)** |
+| T-X2 | Every manager store is `Type[] + int count` | Yes (SessionManager sessions too) | **PASS (3 Dec 2026, re-checked incl. server package)** |
+| T-X3 | Search src/ for the API key string | Not found anywhere in code (only config.txt, not submitted) | **PASS (3 Dec 2026, re-run after Phase 6A; config.txt not reachable via HTTP)** |
+| T-X4 | Backend imports no GUI packages | Yes (server imports only java.* + com.sun.net.httpserver) | **PASS (3 Dec 2026, re-run after Phase 6A)** |
 | T-X5 | All 13 custom exceptions are thrown somewhere AND caught somewhere | Yes (checklist for the video's error-handling section) | **PASS (3 Dec 2026)** — all 12 non-AI exceptions exercised in Phase 3/4 tests; AIServiceException + AIResponseException thrown in ai/ and caught in fallback wrappers (5D tests) |
 
 ## 12. Pre-submission checklist

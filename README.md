@@ -5,24 +5,45 @@ Track 2 — Campus Life & Student Services): club admins paste messy group-chat
 announcements, an AI turns them into clean event cards, and students browse, search,
 register for and ask questions about events.
 
-Java 25 backend · plain arrays + text-file storage · ILMU AI (GLM) · frontend to be
-chosen in Phase 6.
+Java 25 backend · plain arrays + text-file storage · ILMU AI (GLM) ·
+HTML5/CSS3/vanilla-JS frontend served by a built-in Java web server (Phase 6A).
 
-## Compile and run (no build tool needed)
+## Compile and run the web app (the normal way — one command)
 
 ```powershell
 # from the project root (Windows PowerShell)
-javac -d out src\campuspulse\Main.java src\campuspulse\CampusPulseApp.java src\campuspulse\Phase3Test.java src\campuspulse\Phase4Test.java src\campuspulse\Phase5_5Test.java src\campuspulse\SeedData.java src\campuspulse\ai\*.java src\campuspulse\exception\*.java src\campuspulse\manager\*.java src\campuspulse\model\*.java src\campuspulse\storage\*.java
-
-# create demo data once (never overwrites existing files)
-java -cp out campuspulse.SeedData
-
-# run the console app (temporary driver until the GUI exists)
-java -cp out campuspulse.CampusPulseApp
+powershell -ExecutionPolicy Bypass -File .\run-web.ps1          # default port 8080
+powershell -ExecutionPolicy Bypass -File .\run-web.ps1 8090     # custom port
 ```
+
+or from CMD: `run-web.bat` (optionally `run-web.bat 8090`).
+
+The script compiles everything if needed, starts the Java web server,
+loads the existing data and serves the frontend at:
+
+**http://localhost:8080**
+
+Open that URL in any browser. Stop the server with Ctrl+C in the terminal.
 
 Demo logins (fictional): S001/student123, S002/student456, S003/student789,
 C001/club123, C002/rovers123, A001/admin123.
+
+The "Connection Test" page in the app's sidebar runs eight live
+frontend↔backend checks (health, login, failed login, profile, role,
+logout, post-logout rejection, server-unavailable handling).
+
+## Manual compile (what run-web.ps1 does for you)
+
+```powershell
+javac -d out src\campuspulse\Main.java src\campuspulse\CampusPulseApp.java src\campuspulse\Phase3Test.java src\campuspulse\Phase4Test.java src\campuspulse\Phase5_5Test.java src\campuspulse\SeedData.java src\campuspulse\ai\*.java src\campuspulse\exception\*.java src\campuspulse\manager\*.java src\campuspulse\model\*.java src\campuspulse\storage\*.java src\campuspulse\server\*.java
+
+java -cp out campuspulse.server.WebMain        # start the web server
+# create demo data once (never overwrites existing files)
+java -cp out campuspulse.SeedData
+```
+
+The old console driver still works for backend testing without a browser:
+`java -cp out campuspulse.CampusPulseApp`
 
 ## Configuration (AI) — how to set up the API key
 
@@ -62,22 +83,30 @@ java -cp out campuspulse.Phase4Test           # file I/O (38 checks)
 java -cp out campuspulse.Phase5_5Test         # reminder/same-day/feed/stability (25)
 java -cp out campuspulse.ai.Phase5CTest       # AI features, simulated (42)
 java -cp out campuspulse.ai.Phase5DTest       # AI failures/fallbacks, simulated (51)
+java -cp out campuspulse.server.Phase6ATest   # web server + API integration (37)
 java -cp out campuspulse.ai.Phase5CTest --live  # live AI (uses credits - run rarely)
 ```
 
-All simulated suites total 203 checks and run offline with zero API credits.
+All offline suites total 240 checks and run with zero API credits.
 
 ## Project layout
 
 - `src/campuspulse/` — model (inheritance), manager (business rules, plain arrays),
-  storage (text files), ai (ILMU client + fallbacks), exception (13 custom classes)
+  storage (text files), ai (ILMU client + fallbacks), exception (13 custom classes),
+  server (Java web server + JSON API + sessions, Phase 6A)
+- `frontend/` — HTML5/CSS3/vanilla-JS app: app shell, design tokens, reusable
+  components, central API client, hash router, login, connection test
 - `data/` — users.txt, events.txt, registrations.txt (`|`-separated, reloaded on start)
+- `API_CONTRACT.md` — web API endpoints (implemented + proposed)
 - `FRONTEND_INTEGRATION.md` — the Phase 6 screen ↔ backend contract
 - `ARCHITECTURE.md`, `CLASS_DESIGN.md`, `BUSINESS_RULES.md`, `REQUIREMENTS.md`,
   `TASKS.md`, `TEST_PLAN.md` — the planning set
 - `PHASE_5_5_REPORT.md` — stabilization report (bugs fixed, GO/NO-GO for Phase 6)
+- `PHASE_6A_REPORT.md` — web foundation report (GO/NO-GO for Phase 6B)
 
 ## Status
 
 Phases 0–5 complete: the whole backend (no-AI core + AI features + offline fallbacks)
-works and is tested. The frontend (GUI) is the remaining phase.
+works and is tested. Phase 6A complete: the browser frontend foundation and the Java
+web server (auth, sessions, static serving, security) are in place. Phase 6B
+(event feed and the real feature screens) is the remaining work.

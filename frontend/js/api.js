@@ -1,0 +1,139 @@
+/**
+ * CampusPulse central API client (Phase 6A).
+ *
+ * The ONLY place in the frontend that talks to the Java server.
+ * Every screen uses CampusPulseApi.request() - no fetch calls are
+ * duplicated anywhere else.
+ *
+ * - Session authentication rides in the HttpOnly CPSESSION cookie
+ *   (the browser sends it automatically; JS never reads it).
+ * - X-Requested-With is always sent: it marks our own requests and
+ *   blocks cross-site form posts (CSRF defence, enforced by Java).
+ * - No passwords or keys are ever stored in JS or browser storage;
+ *   the login password lives only inside the login request.
+ * - Responses use the CampusPulse envelope:
+ *       { success: true|false, message, data? , errorCode? }
+ */
+
+/* global window, fetch, AbortController, setTimeout, clearTimeout */
+
+const CampusPulseApi = (() => {
+    "use strict";
+
+    const TIMEOUT_MS = 15000;   // 15 s: generous for local requests
+
+    // ----- public helpers -----
+
+    /** True when a failure looks like the server is unreachable. */
+    function isNetworkError(err) {
+        return Boolean(err && err.network);
+    }
+
+    /** Error code (e.g. "AUTH_REQUIRED") or null. */
+    function errorCode(err) {
+        return err && err.errorCode ? err.errorCode : null;
+    }
+
+    /**
+     * Performs a JSON request against the Java backend.
+     *
+     * @param {string} method - GET / POST / PUT / DELETE
+     * @param {string} path   - e.g. "/api/auth/login"
+     * @param {Object|null} body - sent as JSON (may be null)
+     * @returns {Promise<Object>} resolved with response.data when
+     *          success is true; rejected with an Error carrying
+     *          { network, status, errorCode, message } otherwise.
+     */
+    async function request(method, path, body) {
+        const isPath = path.startsWith("/");
+        const isAbsoluteUrl = /^https?:\/\//i.test(path);
+        if (!isPath && !isAbsoluteUrl) {
+            throw clientError("INVALID_PATH", "Bad request path");
+        }
+
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+
+        let response;
+        try {
+            response = await fetch(path, {
+                method,
+                headers: {
+                    "Accept": "application/json",
+                    "X-Requested-With": "XMLHttpRequest"
+                },
+                body: body == null ? undefined : JSON.stringify(body),
+                credentials: "same-origin",
+                signal: controller.signal
+            });
+        } catch (fetchErr) {
+            clearTimeout(timer);
+            if (fetchErr && fetchErr.name === "AbortError") {
+                throw clientError("TIMEOUT",
+                    "The server took too long to respond. Please try again.",
+                    { network: true });
+            }
+            // fetch only rejects for network-level problems
+            throw clientError("NETWORK_ERROR",
+                "Could not reach the CampusPulse server. Is it running?",
+                { network: true });
+        }
+        clearTimeout(timer);
+
+        // ---- parse the response ----
+        let payload;
+        try {
+            const text = await response.text();
+            payload = text ? JSON.parse(text) : null;
+        } catch (parseErr) {
+            throw clientError("BAD_RESPONSE",
+                "The server sent an unreadable response.", { status: response.status });
+        }
+
+        if (payload == null || typeof payload !== "object"
+                || typeof payload.success !== "boolean") {
+            throw clientError("BAD_RESPONSE",
+                "The server sent an unexpected response format.",
+                { status: response.status });
+        }
+
+        if (!payload.success) {
+            const err = clientError(payload.errorCode || "UNKNOWN",
+                payload.message || "The request failed.",
+                { status: response.status });
+            throw err;
+        }
+        return payload.data;
+    }
+
+    const get    = (path)         => request("GET", path, null);
+    const post   = (path, body)   => request("POST", path, body);
+    const put    = (path, body)   => request("PUT", path, body);
+    const del    = (path, body)   => request("DELETE", path, body);
+
+    // login helper: body shape { id, password }
+    const login  = (id, password) => post("/api/auth/login", { id, password });
+    const logout = ()             => post("/api/auth/logout", {});
+    const me     = ()             => get("/api/auth/me");
+    const health = ()             => get("/api/health");
+
+    function clientError(code, message, extra) {
+        const err = new Error(message);
+        err.errorCode = code;
+        err.network = false;
+        if (extra) {
+            if (extra.status !== undefined) err.status = extra.status;
+            if (extra.network !== undefined) err.network = extra.network;
+        }
+        return err;
+    }
+
+    return {
+        request, get, post, put, del,
+        login, logout, me, health,
+        isNetworkError, errorCode
+    };
+})();
+
+/* Expose as a global for non-module pages (Phase 6A uses plain scripts). */
+window.CampusPulseApi = CampusPulseApi;
