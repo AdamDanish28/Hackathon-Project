@@ -38,6 +38,11 @@ it applies to, the check, and which exception is thrown when it fails.
 ## 2. Event lifecycle
 
 1. Only a Club Admin can create an event, and only for their own club.
+   **Exception (Phase 8):** a Student may submit an INDEPENDENT event
+   request (`EventManager.submitEventRequest`) with club forced to
+   `INDEPENDENT` and their ID recorded as submitter. The request enters
+   the normal PENDING queue; only the submitting student and System
+   Admins can see it until it is approved.
 2. A new event starts with status `PENDING`.
 3. A System Admin approves (`APPROVED`) or rejects (`REJECTED`) it.
 4. **Students only see APPROVED events** (feed, search, details, AI answers).
@@ -73,7 +78,8 @@ Cancellation rules:
 | Time | Valid format (HH:mm, 24h) | `InvalidEventDataException` |
 | Venue | Not blank | `InvalidEventDataException` |
 | Capacity | ≥ 1 | `InvalidEventDataException` |
-| Category | One of: Academic Talk, Workshop, Competition, Sports, Club Activity, Career, Volunteering | `InvalidEventDataException` (auto-category may fill it, but it must end valid) |
+| Category | One of: Academic Talk, Workshop, Competition, Sports, Club Activity, Career, Volunteering, Community / Social | `InvalidEventDataException` (auto-category may fill it, but it must end valid) |
+| End time | Optional HH:mm; when unset, events are assumed 2h long for clash checks | `InvalidEventDataException` |
 | Deadline | Valid date, not after the event date | `InvalidEventDataException` |
 | Fee (paid events) | ≥ 0 | `InvalidEventDataException` |
 | Team range (competitions) | min ≥ 1, max ≥ min, and team size submitted at registration within [min, max] | `InvalidEventDataException` |

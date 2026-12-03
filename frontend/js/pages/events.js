@@ -1,9 +1,13 @@
-/**
- * CampusPulse Event Feed page (Phase 6B).
+﻿/**
+ * CampusPulse Event Feed page (Phase 8 redesign).
  *
- * The student's home screen: weekly AI summary, search, category /
- * time / fee filters, and event cards fed by GET /api/events (real
- * Java backend data; only APPROVED events can ever arrive).
+ * Layout from design-references/Regular User/
+ * campuspulse_student_event_feed: AI digest banner ("This Week on
+ * Campus" with deadline tiles), unified search/filter bar, and a
+ * 3-column event card grid. All data comes from the Java backend
+ * (GET /api/events, GET /api/ai/weekly-summary).
+ *
+ * SECURITY: all user-generated text inserted via textContent only.
  */
 
 /* global CampusPulseApi, CampusPulseUI, CampusPulseRouter */
@@ -13,240 +17,290 @@ const EventsPage = (() => {
 
     const UI = CampusPulseUI;
 
-    // filter state (the ONLY state; data always comes from the server)
     let filters = { q: "", category: "", when: "upcoming", fee: "" };
 
     function render(query, container) {
-        const card = UI.el("div", "card mb-4");
-        card.appendChild(UI.el("h2", "card-title", "Event Feed"));
+        container.appendChild(buildDigestBanner());
+        container.appendChild(buildFilterCard());
 
-        // ---- weekly summary (AI, cached server-side) ----
-        const summaryBox = UI.el("div", "weekly-summary");
-        summaryBox.setAttribute("id", "weekly-summary");
-        summaryBox.appendChild(UI.loading("Weekly summary\u2026"));
-        card.appendChild(summaryBox);
-
-        // ---- search + filters ----
-        const controls = UI.el("div", "feed-controls");
-        controls.appendChild(buildSearch());
-        controls.appendChild(buildFilters());
-        card.appendChild(controls);
-
-        container.appendChild(card);
-
-        // ---- results ----
-        const listBox = UI.el("div", "event-grid");
+        const listBox = UI.el("div", "event-grid-cp");
         listBox.setAttribute("id", "event-list");
         listBox.appendChild(UI.loading("Loading events\u2026"));
         container.appendChild(listBox);
 
-        loadSummary(summaryBox);
+        loadDigest();
         loadEvents(listBox);
-        return null;   // no cleanup
+        return null;
     }
 
-    function buildSearch() {
-        const bar = UI.el("form", "search-bar");
-        bar.setAttribute("role", "search");
-        const input = UI.el("input", "search-input");
+    // ---- AI digest banner ----
+
+    function buildDigestBanner() {
+        const banner = UI.el("section", "digest-banner");
+        banner.setAttribute("aria-label", "This week on campus");
+        banner.setAttribute("id", "digest-banner");
+
+        const header = UI.el("div", "digest-banner-header");
+        const title = UI.el("div", "digest-banner-title");
+        title.appendChild(UI.icon("auto_awesome"));
+        title.appendChild(UI.el("span", null, "This Week on Campus"));
+        header.appendChild(title);
+        const badge = UI.el("span", "cp-pill cp-pill-gold", "AI Digest");
+        badge.setAttribute("id", "digest-badge");
+        header.appendChild(badge);
+        banner.appendChild(header);
+
+        const tiles = UI.el("div", "digest-tiles");
+        tiles.setAttribute("id", "digest-tiles");
+        tiles.appendChild(UI.loading("Weekly summary\u2026"));
+        banner.appendChild(tiles);
+        return banner;
+    }
+
+    async function loadDigest() {
+        const tiles = document.getElementById("digest-tiles");
+        const badge = document.getElementById("digest-badge");
+        if (!tiles) {
+            return;
+        }
+        let summary = null;
+        try {
+            summary = await CampusPulseApi.weeklySummary();
+        } catch (err) {
+            summary = null;
+        }
+
+        // deadline tiles: approved events closing within 7 days
+        let events = [];
+        try {
+            events = await CampusPulseApi.events({ when: "upcoming" });
+        } catch (err) {
+            events = [];
+        }
+        const urgent = [];
+        for (const e of events) {
+            const days = UI.daysUntil(e.deadline);
+            if (days >= 0 && days <= 7) {
+                urgent.push(e);
+            }
+        }
+        // sort by deadline (closest first), max 2 tiles as in the design
+        urgent.sort((a, b) => UI.daysUntil(a.deadline)
+            - UI.daysUntil(b.deadline));
+        const shown = urgent.slice(0, 2);
+
+        tiles.replaceChildren();
+        if (shown.length === 0) {
+            tiles.appendChild(UI.el("p", "digest-tile-meta",
+                "No registration deadlines in the next 7 days."));
+        }
+        for (const e of shown) {
+            tiles.appendChild(digestTile(e));
+        }
+
+        if (badge && shown.length > 0) {
+            badge.textContent = "AI Digest \u00B7 " + shown.length
+                + (shown.length === 1 ? " urgent" : " urgent");
+        }
+
+        // append the AI text line after the tiles
+        if (summary && summary.text) {
+            const note = UI.el("p", "digest-tile-meta", summary.text);
+            note.style.margin = "0";
+            tiles.appendChild(note);
+        }
+    }
+
+    function digestTile(event) {
+        const tile = UI.el("div", "digest-tile");
+        const titleRow = UI.el("div", "digest-tile-title-row");
+        titleRow.appendChild(UI.el("span", "digest-tile-title", event.title));
+        const days = UI.daysUntil(event.deadline);
+        const urgentText = days === 0 ? "Closes today"
+            : days === 1 ? "Closes tomorrow"
+            : "Closes " + UI.formatDate(event.deadline);
+        titleRow.appendChild(UI.el("span", "digest-tile-urgent", urgentText));
+        tile.appendChild(titleRow);
+        tile.appendChild(UI.el("p", "digest-tile-meta",
+            UI.formatDate(event.date) + " \u00B7 " + event.venue
+            + " \u00B7 Register by " + UI.formatDate(event.deadline)));
+        return tile;
+    }
+
+    // ---- search + filter bar ----
+
+    function buildFilterCard() {
+        const card = UI.el("section", "feed-filter-card");
+        card.setAttribute("aria-label", "Search and filter events");
+
+        const search = UI.el("label", "cp-field");
+        search.appendChild(UI.el("span", "cp-label cp-label-sm", "Search"));
+        const wrap = UI.el("div", "cp-search-wrap");
+        wrap.appendChild(UI.icon("search"));
+        const input = UI.el("input", "cp-input");
         input.setAttribute("type", "search");
         input.setAttribute("id", "feed-search");
-        input.setAttribute("placeholder", "Search events\u2026");
+        input.setAttribute("placeholder", "Search events...");
         input.setAttribute("aria-label", "Search events by keyword");
         input.value = filters.q;
         input.addEventListener("input", () => {
             filters.q = input.value;
             scheduleReload();
         });
-        bar.appendChild(input);
-        return bar;
+        wrap.appendChild(input);
+        search.appendChild(wrap);
+        card.appendChild(search);
+
+        card.appendChild(buildSelect("Category", "filter-category",
+            [["", "All categories"]].concat(categoryOptions()),
+            filters.category, (v) => { filters.category = v; reload(); }));
+
+        card.appendChild(buildSelect("When", "filter-when", [
+            ["upcoming", "Upcoming"],
+            ["week", "This week"],
+            ["all", "All dates"],
+            ["past", "Past"]
+        ], filters.when, (v) => { filters.when = v; reload(); }));
+
+        card.appendChild(buildSelect("Fee", "filter-fee", [
+            ["", "Any"],
+            ["free", "Free"],
+            ["paid", "Paid / Prize"]
+        ], filters.fee, (v) => { filters.fee = v; reload(); }));
+
+        return card;
     }
 
-    function buildFilters() {
-        const row = UI.el("div", "filter-row");
-
-        const cat = UI.el("label", "filter-item");
-        cat.appendChild(UI.el("span", null, "Category"));
-        const catSel = UI.el("select", "select");
-        catSel.setAttribute("aria-label", "Filter by category");
-        const catAll = UI.el("option", null, "All categories");
-        catAll.value = "";
-        catSel.appendChild(catAll);
-        const categories = ["Academic Talk", "Workshop", "Competition",
-            "Sports", "Club Activity", "Career", "Volunteering"];
-        for (const c of categories) {
-            const opt = UI.el("option", null, c);
-            opt.value = c;
-            catSel.appendChild(opt);
+    function categoryOptions() {
+        const out = [];
+        for (const c of ["Academic Talk", "Workshop", "Competition",
+                "Sports", "Club Activity", "Career", "Volunteering",
+                "Community / Social"]) {
+            out.push([c, c]);
         }
-        catSel.value = filters.category;
-        catSel.addEventListener("change", () => {
-            filters.category = catSel.value;
-            reload();
-        });
-        cat.appendChild(catSel);
-        row.appendChild(cat);
-
-        const when = UI.el("label", "filter-item");
-        when.appendChild(UI.el("span", null, "When"));
-        const whenSel = UI.el("select", "select");
-        whenSel.setAttribute("aria-label", "Filter upcoming or past events");
-        const pairs1 = [["upcoming", "Upcoming"], ["past", "Past events"]];
-        for (const pair of pairs1) {
-            const opt = UI.el("option", null, pair[1]);
-            opt.value = pair[0];
-            whenSel.appendChild(opt);
-        }
-        whenSel.value = filters.when;
-        whenSel.addEventListener("change", () => {
-            filters.when = whenSel.value;
-            reload();
-        });
-        when.appendChild(whenSel);
-        row.appendChild(when);
-
-        const fee = UI.el("label", "filter-item");
-        fee.appendChild(UI.el("span", null, "Fee"));
-        const feeSel = UI.el("select", "select");
-        feeSel.setAttribute("aria-label", "Filter free or paid events");
-        const pairs2 = [["", "Any"], ["free", "Free"], ["paid", "Paid"]];
-        for (const pair of pairs2) {
-            const opt = UI.el("option", null, pair[1]);
-            opt.value = pair[0];
-            feeSel.appendChild(opt);
-        }
-        feeSel.value = filters.fee;
-        feeSel.addEventListener("change", () => {
-            filters.fee = feeSel.value;
-            reload();
-        });
-        fee.appendChild(feeSel);
-        row.appendChild(fee);
-
-        return row;
+        return out;
     }
 
-    /** Debounced reload while typing in the search box. */
+    function buildSelect(labelText, id, pairs, value, onChange) {
+        const field = UI.el("label", "cp-field");
+        field.appendChild(UI.el("span", "cp-label cp-label-sm", labelText));
+        const sel = UI.el("select", "cp-select");
+        sel.setAttribute("id", id);
+        sel.setAttribute("aria-label", labelText);
+        for (const pair of pairs) {
+            const opt = UI.el("option", null, pair[1]);
+            opt.value = pair[0];
+            sel.appendChild(opt);
+        }
+        sel.value = value;
+        sel.addEventListener("change", () => onChange(sel.value));
+        field.appendChild(sel);
+        return field;
+    }
+
+    // ---- data loading ----
+
     let reloadTimer = null;
+
     function scheduleReload() {
         if (reloadTimer) {
             window.clearTimeout(reloadTimer);
         }
-        reloadTimer = window.setTimeout(reload, 300);
+        reloadTimer = window.setTimeout(reload, 250);
     }
 
     function reload() {
-        const list = document.getElementById("event-list");
-        if (list) {
-            list.innerHTML = "";
-            list.appendChild(UI.loading("Loading events\u2026"));
-            loadEvents(list);
+        const listBox = document.getElementById("event-list");
+        if (listBox) {
+            loadEvents(listBox);
         }
     }
 
     async function loadEvents(listBox) {
-        let events;
+        listBox.replaceChildren();
+        listBox.appendChild(UI.loading("Loading events\u2026"));
+        let events = [];
         try {
-            events = await CampusPulseApi.events(filters);
+            events = await CampusPulseApi.events({
+                q: filters.q || undefined,
+                category: filters.category || undefined,
+                when: filters.when || undefined,
+                fee: filters.fee || undefined
+            });
         } catch (err) {
-            listBox.innerHTML = "";
+            listBox.replaceChildren();
             listBox.appendChild(UI.alert("error", friendly(err)));
             return;
         }
-        const list = events || [];
-        listBox.innerHTML = "";
-        if (list.length === 0) {
-            listBox.appendChild(UI.emptyState(
-                "No events found",
-                filters.q
-                    ? "No events match \u201C" + filters.q + "\u201D. Try another keyword."
-                    : "There are no events to show for these filters."));
+        listBox.replaceChildren();
+        if (!events.length) {
+            listBox.appendChild(UI.emptyState("No events found",
+                "Try a different search or filter."));
             return;
         }
-        for (const event of list) {
+        for (const event of events) {
             listBox.appendChild(eventCard(event));
         }
     }
 
-    /** One event card (all text via textContent - XSS safe). */
     function eventCard(event) {
-        const card = UI.el("article", "event-card");
-        if (event.highlight) {
-            card.classList.add("event-highlight");
-        }
+        const card = UI.el("article", "event-card-cp"
+            + (event.highlight ? " event-card-cp-highlight" : ""));
 
-        const header = UI.el("div", "event-header");
-        header.appendChild(UI.badge(event.category, "primary"));
-        header.appendChild(UI.badge(event.feeDisplay,
-            event.type === "FREE" ? "success" : "warning"));
-        if (event.highlight) {
-            header.appendChild(UI.badge("Matches your interests", "warning"));
-        }
-        card.appendChild(header);
+        const top = UI.el("div", "event-card-top");
+        const pills = UI.el("div", "event-card-pills");
+        pills.appendChild(UI.el("span", "cp-pill cp-pill-category",
+            event.category));
+        pills.appendChild(feePill(event));
+        top.appendChild(pills);
+        top.appendChild(UI.el("h3", "event-card-title", event.title));
 
-        card.appendChild(UI.el("h3", "event-title", event.title));
+        const meta = UI.el("div", "event-card-meta");
+        meta.appendChild(metaRow("calendar_today",
+            UI.formatDate(event.date) + " \u00B7 " + event.time));
+        meta.appendChild(metaRow("location_on",
+            event.club + " \u00B7 " + event.venue));
+        meta.appendChild(metaRow("schedule",
+            "Register by " + UI.formatDate(event.deadline)));
+        top.appendChild(meta);
+        card.appendChild(top);
 
-        const meta = UI.el("div", "event-meta");
-        const dateItem = UI.el("span", null,
-            "\uD83D\uDCC5 " + UI.formatDate(event.date));
-        const timeItem = UI.el("span", null, "\uD83D\uDD52 " + event.time);
-        const placeItem = UI.el("span", null,
-            "\uD83D\uDCCD " + event.club + " \u00B7 " + event.venue);
-        const deadlineItem = UI.el("span", null,
-            "Register by " + UI.formatDate(event.deadline));
-        meta.appendChild(dateItem);
-        meta.appendChild(timeItem);
-        meta.appendChild(placeItem);
-        meta.appendChild(deadlineItem);
-        card.appendChild(meta);
-
-        const footer = UI.el("div", "event-footer");
-        footer.appendChild(UI.el("span", "text-muted",
-            filters.when === "past" ? "Past event" : event.club));
-        const details = UI.button("View details", "primary",
-            () => CampusPulseRouter.go("/event/" + event.id), "btn-sm");
+        const footer = UI.el("footer", "event-card-footer");
+        footer.appendChild(UI.el("span", "event-card-club", event.club));
+        const details = UI.el("button", "cp-btn cp-btn-primary", "Details");
+        details.addEventListener("click", () => {
+            CampusPulseRouter.go("/event/" + event.id);
+        });
         footer.appendChild(details);
         card.appendChild(footer);
         return card;
     }
 
-    async function loadSummary(summaryBox) {
-        let data;
-        try {
-            data = await CampusPulseApi.weeklySummary();
-        } catch (err) {
-            summaryBox.innerHTML = "";
-            return;   // summary is optional: never block the feed
+    function feePill(event) {
+        if (event.type === "PAID") {
+            return UI.el("span", "cp-pill cp-pill-paid cp-num",
+                "RM " + event.feeDisplay.replace("RM", "").trim());
         }
-        summaryBox.innerHTML = "";
-        const heading = UI.el("div", "summary-heading");
-        heading.appendChild(UI.el("strong", null, "This week"));
-        if (data.fromFallback) {
-            heading.appendChild(UI.badge("offline mode", "warning"));
-        } else {
-            heading.appendChild(UI.badge("AI", "primary"));
+        if (event.type === "COMPETITION") {
+            return UI.el("span", "cp-pill cp-pill-paid cp-num",
+                "Prize " + (event.prize || ""));
         }
-        summaryBox.appendChild(heading);
-        const text = UI.el("div", "summary-text");
-        // preserve line breaks (safe: text nodes + <br>, never innerHTML)
-        const lines = String(data.text || "").split("\n");
-        for (let i = 0; i < lines.length; i++) {
-            if (i > 0) {
-                text.appendChild(document.createElement("br"));
-            }
-            if (lines[i]) {
-                text.appendChild(document.createTextNode(lines[i]));
-            }
-        }
-        summaryBox.appendChild(text);
+        return UI.el("span", "cp-pill cp-pill-free", "Free");
+    }
+
+    function metaRow(iconName, text) {
+        const row = UI.el("p", "event-card-meta-row");
+        row.appendChild(UI.icon(iconName));
+        row.appendChild(UI.el("span", "cp-num", text));
+        return row;
     }
 
     function friendly(err) {
         if (CampusPulseApi.isNetworkError(err)) {
-            return "Cannot reach the CampusPulse server. Please check that "
-                + "the server is running.";
+            return "Cannot reach the CampusPulse server. "
+                + "Please check that the server is running.";
         }
-        return err.message || "Something went wrong.";
+        return (err && err.message) || "Could not load events.";
     }
 
     return { render };

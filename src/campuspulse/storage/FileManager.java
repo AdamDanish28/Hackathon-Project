@@ -198,6 +198,21 @@ public class FileManager {
                 throw new InvalidFileFormatException(
                         "events.txt line " + lineNumber + ": unknown type " + type);
             }
+
+            // optional Phase 8 fields (old files keep working):
+            // f[13] = end time (HH:mm or "-"), f[14] = submitterId
+            if (f.length > 13) {
+                String end = f[13].trim();
+                if (!end.isEmpty() && !end.equals("-")) {
+                    event.setEndTime(java.time.LocalTime.parse(end));
+                }
+            }
+            if (f.length > 14) {
+                String submitter = f[14].trim();
+                if (!submitter.isEmpty() && !submitter.equals("-")) {
+                    event.setSubmitterId(submitter);
+                }
+            }
             return event;
         } catch (java.time.format.DateTimeParseException e) {
             throw new InvalidFileFormatException("events.txt line " + lineNumber
@@ -358,12 +373,14 @@ public class FileManager {
         } else {
             type = "COMP";
         }
+        String end = (e.getEndTime() == null) ? "-" : String.valueOf(e.getEndTime());
+        String submitter = e.getSubmitterId().isEmpty() ? "-" : e.getSubmitterId();
         return type + "|" + sanitize(e.getId()) + "|" + sanitize(e.getTitle()) + "|"
                 + sanitize(e.getClub()) + "|" + e.getDate() + "|" + e.getTime() + "|"
                 + sanitize(e.getVenue()) + "|" + sanitize(e.getCategory()) + "|"
                 + e.getCapacity() + "|" + e.getDeadline() + "|" + e.getStatus()
                 + "|" + sanitize(e.getExtraFileField()) + "|"
-                + sanitize(e.getDescription());
+                + sanitize(e.getDescription()) + "|" + end + "|" + submitter;
     }
 
     // =================================================================

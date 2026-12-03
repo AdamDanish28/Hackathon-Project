@@ -53,8 +53,6 @@ window.LoginPage = (() => {
             cont: "Continue",
             privacy: "Sign in with your Universiti Malaya email to RSVP "
                 + "for events or manage verified club listings.",
-            demo: "Demo accounts: S001/student123 (student), C001/club123 "
-                + "(club admin), A001/admin123 (system admin).",
             signingIn: "Signing in\u2026",
             creating: "Creating account\u2026",
             needBoth: "Please enter both your email/user ID and password.",
@@ -88,8 +86,6 @@ window.LoginPage = (() => {
             privacy: "Log masuk menggunakan e-mel Universiti Malaya anda "
                 + "untuk RSVP acara atau mengurus penyenaraian kelab "
                 + "yang disahkan.",
-            demo: "Akaun demo: S001/student123 (pelajar), C001/club123 "
-                + "(pentadbir kelab), A001/admin123 (pentadbir sistem).",
             signingIn: "Sedang log masuk\u2026",
             creating: "Mendaftar akaun\u2026",
             needBoth: "Sila masukkan e-mel/ID pengguna dan kata laluan anda.",
@@ -119,8 +115,6 @@ window.LoginPage = (() => {
             createPasswordHelper: "创建新的 CampusPulse 密码——请勿输入您的马大邮箱密码。",
             cont: "继续",
             privacy: "使用您的马来亚大学邮箱登录，即可报名活动或管理已认证的社团活动信息。",
-            demo: "演示账户：S001/student123（学生）、C001/club123（社团管理员）、"
-                + "A001/admin123（系统管理员）。",
             signingIn: "正在登录……",
             creating: "正在创建账户……",
             needBoth: "请输入邮箱/用户 ID 和密码。",
@@ -154,8 +148,6 @@ window.LoginPage = (() => {
             privacy: "நிகழ்வுகளுக்கு RSVP செய்ய அல்லது சரிபார்க்கப்பட்ட சங்கப் "
                 + "பட்டியல்களை நிர்வகிக்க உங்கள் மலாயா பல்கலைக்கழக "
                 + "மின்னஞ்சலில் உள்நுழையவும்.",
-            demo: "டெமோ கணக்குகள்: S001/student123 (மாணவர்), C001/club123 "
-                + "(சங்க நிர்வாகி), A001/admin123 (கணினி நிர்வாகி).",
             signingIn: "உள்நுழைகிறது\u2026",
             creating: "கணக்கை உருவாக்குகிறது\u2026",
             needBoth: "மின்னஞ்சல்/பயனர் ID மற்றும் கடவுச்சொல்லை உள்ளிடவும்.",
@@ -246,7 +238,9 @@ window.LoginPage = (() => {
 
     function buildBrand() {
         const brand = el("div", "login-brand");
-        const mark = el("span", "login-brand-mark", "\uD83C\uDF93");
+        const mark = el("span", "login-brand-mark material-symbols-outlined",
+            "school");
+        mark.setAttribute("aria-hidden", "true");
         const name = el("span", "login-brand-name");
         name.appendChild(el("span", "login-brand-campus", "Campus"));
         name.appendChild(el("span", "login-brand-pulse", "Pulse"));
@@ -260,14 +254,15 @@ window.LoginPage = (() => {
         const panel = el("main", "login-main");
 
         const bar = el("div", "login-utility");
-        const themeBtn = el("button", "login-icon-btn", "\u263E");
+        const themeBtn = el("button", "login-icon-btn material-symbols-outlined",
+            "bedtime");
         themeBtn.setAttribute("type", "button");
         themeBtn.setAttribute("id", "login-theme-toggle");
         themeBtn.setAttribute("aria-label", "Toggle dark mode");
         themeBtn.addEventListener("click", () => {
             document.body.classList.toggle("login-dark");
             themeBtn.textContent =
-                document.body.classList.contains("login-dark") ? "\u2600" : "\u263E";
+                document.body.classList.contains("login-dark") ? "light_mode" : "bedtime";
         });
         bar.appendChild(themeBtn);
 
@@ -322,7 +317,6 @@ window.LoginPage = (() => {
         card.appendChild(buildCreatePanel());
 
         card.appendChild(el("p", "login-privacy", t("privacy")));
-        card.appendChild(el("p", "login-demo", t("demo")));
         panel.appendChild(card);
         return panel;
     }
@@ -367,9 +361,11 @@ window.LoginPage = (() => {
         pwField.appendChild(pwRow);
         form.appendChild(pwField);
 
-        const submit = el("button", "btn btn-gold btn-block", t("signin"));
+        const submit = el("button", "btn btn-gold");
         submit.setAttribute("type", "submit");
         submit.setAttribute("id", "login-submit");
+        submit.appendChild(el("span", "btn-label", t("signin")));
+        submit.appendChild(buildIcon("arrow_forward"));
         form.appendChild(submit);
 
         form.addEventListener("submit", (event) => doSignIn(event, form, submit));
@@ -453,9 +449,11 @@ window.LoginPage = (() => {
         pwField.appendChild(el("div", "field-hint", t("createPasswordHelper")));
         form.appendChild(pwField);
 
-        const submit = el("button", "btn btn-gold btn-block", t("cont"));
+        const submit = el("button", "btn btn-gold");
         submit.setAttribute("type", "submit");
         submit.setAttribute("id", "create-submit");
+        submit.appendChild(el("span", "btn-label", t("cont")));
+        submit.appendChild(buildIcon("arrow_forward"));
         form.appendChild(submit);
 
         form.addEventListener("submit", (event) => doCreate(event, form, submit));
@@ -463,15 +461,41 @@ window.LoginPage = (() => {
         return panel;
     }
 
+    /** A Material Symbols Outlined icon span (e.g. arrow_forward). */
+    function buildIcon(name) {
+        const icon = el("span", "btn-icon material-symbols-outlined", name);
+        icon.setAttribute("aria-hidden", "true");
+        return icon;
+    }
+
+    /**
+     * Changes a CTA button's text label while keeping its trailing
+     * arrow icon intact (the label span always comes first).
+     */
+    function setBtnLabel(button, text) {
+        const label = button.querySelector(".btn-label");
+        if (label) {
+            label.textContent = text;
+        } else {
+            button.insertBefore(el("span", "btn-label", text),
+                button.firstChild);
+        }
+    }
+
+    /**
+     * Inline password visibility toggle: a small icon button inside
+     * the input (visibility / visibility_off), keyboard accessible.
+     */
     function buildPasswordToggle(input) {
-        const toggle = el("button", "password-toggle", "Show");
+        const toggle = el("button", "login-password-toggle material-symbols-outlined",
+            "visibility");
         toggle.setAttribute("type", "button");
         toggle.setAttribute("aria-label", "Show password");
         toggle.setAttribute("aria-pressed", "false");
         toggle.addEventListener("click", () => {
             const hidden = input.getAttribute("type") === "password";
             input.setAttribute("type", hidden ? "text" : "password");
-            toggle.textContent = hidden ? "Hide" : "Show";
+            toggle.textContent = hidden ? "visibility_off" : "visibility";
             toggle.setAttribute("aria-label",
                 hidden ? "Hide password" : "Show password");
             toggle.setAttribute("aria-pressed", hidden ? "true" : "false");
@@ -547,14 +571,14 @@ window.LoginPage = (() => {
     /** Re-renders all translated text in place (keeps typed values). */
     function applyLanguage() {
         const map = [
-            ["login-hero-title", "heroTitle"],
-            ["login-hero-subtitle", "heroSubtitle"],
-            ["login-card-heading", mode === "create" ? "headingCreate" : "headingSignIn"],
-            ["login-tab-create", "tabCreate"],
-            ["login-tab-signin", "tabSignIn"]
+            [".login-hero-title", "heroTitle"],
+            [".login-hero-subtitle", "heroSubtitle"],
+            ["#login-card-heading", mode === "create" ? "headingCreate" : "headingSignIn"],
+            ["#login-tab-create", "tabCreate"],
+            ["#login-tab-signin", "tabSignIn"]
         ];
-        for (const [id, key] of map) {
-            const node = document.getElementById(id);
+        for (const [selector, key] of map) {
+            const node = document.querySelector(selector);
             if (node) {
                 node.textContent = t(key);
             }
@@ -578,7 +602,7 @@ window.LoginPage = (() => {
         }
         const signInBtn = document.getElementById("login-submit");
         if (signInBtn) {
-            signInBtn.textContent = t("signin");
+            setBtnLabel(signInBtn, t("signin"));
         }
         // create labels
         const nameLabel = document.querySelector('label[for="login-fullname"]');
@@ -623,16 +647,12 @@ window.LoginPage = (() => {
         }
         const createBtn = document.getElementById("create-submit");
         if (createBtn) {
-            createBtn.textContent = t("cont");
+            setBtnLabel(createBtn, t("cont"));
         }
         // footer
         const privacy = document.querySelector(".login-privacy");
         if (privacy) {
             privacy.textContent = t("privacy");
-        }
-        const demo = document.querySelector(".login-demo");
-        if (demo) {
-            demo.textContent = t("demo");
         }
         updateLangButtons();
     }
@@ -651,7 +671,7 @@ window.LoginPage = (() => {
             return;
         }
         submit.disabled = true;
-        submit.textContent = t("signingIn");
+        setBtnLabel(submit, t("signingIn"));
         try {
             const user = await CampusPulseApi.login(id, password);
             if (onAuthSuccess) {
@@ -669,7 +689,7 @@ window.LoginPage = (() => {
             }
         } finally {
             submit.disabled = false;
-            submit.textContent = t("signin");
+            setBtnLabel(submit, t("signin"));
         }
     }
 
@@ -684,7 +704,7 @@ window.LoginPage = (() => {
             return;
         }
         submit.disabled = true;
-        submit.textContent = t("creating");
+        setBtnLabel(submit, t("creating"));
         try {
             const user = await CampusPulseApi.registerAccount(
                 name, email, password, role);
@@ -703,7 +723,7 @@ window.LoginPage = (() => {
             }
         } finally {
             submit.disabled = false;
-            submit.textContent = t("cont");
+            setBtnLabel(submit, t("cont"));
         }
     }
 

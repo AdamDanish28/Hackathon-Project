@@ -201,10 +201,17 @@ const CampusPulseUI = (() => {
         return badge("Open", "primary");
     }
 
+    /** Material Symbols Outlined icon span (name, e.g. "school"). */
+    function icon(name) {
+        const node = el("span", "material-symbols-outlined", name);
+        node.setAttribute("aria-hidden", "true");
+        return node;
+    }
+
     return {
         el, toast, alert, loading, emptyState, badge, button,
         modal, confirmDialog,
-        formatDate, daysUntil, countdownText, statusBadge
+        formatDate, daysUntil, countdownText, statusBadge, icon
     };
 })();
 

@@ -1,10 +1,12 @@
-/**
- * CampusPulse Ask CampusPulse chatbot page (Phase 6B).
+﻿/**
+ * CampusPulse Ask CampusPulse page (Phase 8 redesign).
  *
- * Chat interface over POST /api/ai/ask. The chat context (which
- * events the AI may see) is chosen entirely in Java; this page only
- * sends the question and renders the answer safely (textContent,
- * never innerHTML - AI answers and event text are untrusted).
+ * Layout from design-references/Regular User/campuspulse_ask_campuspulse:
+ * chat workspace (navy user bubbles, gold-icon AI bubbles), a
+ * "Try asking" prompt-chip column and a scope info card. The chat
+ * context is chosen entirely in Java; this page only sends the
+ * question and renders the answer safely (textContent, never
+ * innerHTML with data - AI answers are untrusted).
  */
 
 /* global CampusPulseApi, CampusPulseUI */
@@ -23,47 +25,74 @@ const AskPage = (() => {
     ];
 
     function render(query, container) {
-        const card = UI.el("div", "card chat-card");
-
-        const header = UI.el("div", "chat-header");
-        header.appendChild(UI.el("h2", "card-title", "Ask CampusPulse"));
-        header.appendChild(UI.el("span", "text-muted",
-            "Ask anything about campus events"));
-        card.appendChild(header);
-
-        if (messages.length === 0) {
-            const intro = UI.el("p", "text-muted",
-                "Your AI campus guide. It only knows about approved "
-                + "CampusPulse events.");
-            card.appendChild(intro);
+        const layout = UI.el("div", "ask-grid-cp");
+        layout.appendChild(buildWorkspace());
+        layout.appendChild(buildSidebar());
+        container.appendChild(layout);
+        drawLog();
+        const input = document.getElementById("chat-input");
+        if (input) {
+            input.focus();
         }
+        return null;
+    }
 
-        const logBox = UI.el("div", "chat-log");
-        logBox.setAttribute("id", "chat-log");
-        logBox.setAttribute("role", "log");
-        logBox.setAttribute("aria-live", "polite");
-        card.appendChild(logBox);
+    // ---- chat workspace (left, 8 cols) ----
 
-        // suggested questions (before the first user message)
+    function buildWorkspace() {
+        const workspace = UI.el("section", "ask-workspace");
+        workspace.setAttribute("aria-label", "CampusPulse AI conversation");
+
+        const header = UI.el("div", "ask-header");
+        const id = UI.el("div", "ask-header-id");
+        const iconTile = UI.el("span", "cp-tile cp-tile-gold");
+        iconTile.appendChild(UI.icon("auto_awesome"));
+        id.appendChild(iconTile);
+        const titles = UI.el("div", "ask-header-titles");
+        titles.appendChild(UI.el("span", "cp-title-md", "CampusPulse Guide"));
+        titles.appendChild(UI.el("span", "cp-body-sm",
+            "Answers strictly from approved UM club events"));
+        id.appendChild(titles);
+        header.appendChild(id);
+
+        const clear = UI.el("button", "ask-clear-btn");
+        clear.appendChild(UI.icon("refresh"));
+        clear.appendChild(UI.el("span", null, "Clear chat"));
+        clear.addEventListener("click", () => {
+            messages = [];
+            drawLog();
+        });
+        header.appendChild(clear);
+        workspace.appendChild(header);
+
+        const thread = UI.el("div", "ask-thread");
+        thread.setAttribute("id", "chat-log");
+        thread.setAttribute("role", "log");
+        thread.setAttribute("aria-live", "polite");
         if (messages.length === 0) {
-            const sugBox = UI.el("div", "chat-suggestions");
-            sugBox.appendChild(UI.el("span", "text-muted", "Try asking:"));
-            for (const s of SUGGESTIONS) {
-                sugBox.appendChild(UI.button(s, "link", () => {
-                    sendQuestion(s);
-                }, "btn-sm chat-suggestion"));
-            }
-            card.appendChild(sugBox);
+            const intro = UI.el("p", "cp-body-md");
+            intro.style.color = "var(--cp-text-muted)";
+            intro.textContent = "Your AI campus guide. Ask about workshops, "
+                + "deadlines, venues, or clubs - answers come only from "
+                + "approved events stored in the app.";
+            thread.appendChild(intro);
         }
+        workspace.appendChild(thread);
 
-        const form = UI.el("form", "chat-form");
-        const input = UI.el("input", "input chat-input");
+        const form = UI.el("form", "ask-composer");
+        form.setAttribute("id", "chat-form");
+        const input = UI.el("input", "cp-input");
         input.setAttribute("type", "text");
-        input.setAttribute("placeholder", "Type your question\u2026");
+        input.setAttribute("id", "chat-input");
+        input.setAttribute("placeholder",
+            "Ask about workshops, deadlines, venues, or clubs...");
         input.setAttribute("aria-label", "Your question");
         form.appendChild(input);
-        const send = UI.button("Send", "primary", null);
+        const send = UI.el("button", "ask-send-btn");
         send.setAttribute("type", "submit");
+        send.setAttribute("id", "chat-send");
+        send.appendChild(UI.el("span", null, "Send"));
+        send.appendChild(UI.icon("send"));
         form.appendChild(send);
         form.addEventListener("submit", (e) => {
             e.preventDefault();
@@ -74,32 +103,69 @@ const AskPage = (() => {
             input.value = "";
             sendQuestion(text);
         });
-        card.appendChild(form);
-
-        const footerRow = UI.el("div", "chat-footer mt-2");
-        const clear = UI.button("Clear conversation", "link", () => {
-            messages = [];
-            const page = document.getElementById("page-content");
-            if (page) {
-                page.innerHTML = "";
-                render({}, page);
-            }
-        }, "btn-sm");
-        footerRow.appendChild(clear);
-        card.appendChild(footerRow);
-
-        container.appendChild(card);
-        drawLog(logBox);
-        input.focus();
-        return null;
+        workspace.appendChild(form);
+        return workspace;
     }
+
+    // ---- suggestions + scope (right, 4 cols) ----
+
+    function buildSidebar() {
+        const side = UI.el("aside", "ask-side");
+        side.setAttribute("aria-label",
+            "Suggested prompts and guide scope");
+
+        const tryCard = UI.el("section", "cp-card");
+        tryCard.setAttribute("aria-label", "Suggested prompts");
+        tryCard.style.gap = "12px";
+        tryCard.appendChild(UI.el("h2", "cp-headline-md", "Try asking"));
+        const chips = UI.el("div");
+        chips.style.display = "flex";
+        chips.style.flexDirection = "column";
+        chips.style.gap = "8px";
+        for (const s of SUGGESTIONS) {
+            const chip = UI.el("button", "prompt-chip");
+            chip.setAttribute("type", "button");
+            chip.appendChild(UI.el("span", null, s));
+            chip.appendChild(UI.icon("north_west"));
+            chip.addEventListener("click", () => sendQuestion(s));
+            chips.appendChild(chip);
+        }
+        tryCard.appendChild(chips);
+        side.appendChild(tryCard);
+
+        const scopeCard = UI.el("section", "cp-card");
+        scopeCard.setAttribute("aria-label", "Guide scope");
+        scopeCard.style.gap = "12px";
+        scopeCard.appendChild(UI.el("h2", "cp-headline-md",
+            "What I can check"));
+        const scopeList = UI.el("div");
+        scopeList.style.display = "flex";
+        scopeList.style.flexDirection = "column";
+        scopeList.style.gap = "8px";
+        for (const text of [
+                "Approved UM club events & venues",
+                "Ticket fees & remaining seat counts",
+                "Closing registration deadlines"]) {
+            const row = UI.el("div", "scope-row");
+            row.appendChild(UI.icon("check_circle"));
+            row.appendChild(UI.el("span", null, text));
+            scopeList.appendChild(row);
+        }
+        scopeCard.appendChild(scopeList);
+        side.appendChild(scopeCard);
+
+        return side;
+    }
+
+    // ---- conversation ----
 
     async function sendQuestion(text) {
         messages.push({ role: "user", text: text });
-        const log = document.getElementById("chat-log");
-        if (log) {
-            drawLog(log);
-            appendTyping(log);
+        drawLog();
+        appendTyping();
+        const sendBtn = document.getElementById("chat-send");
+        if (sendBtn) {
+            sendBtn.disabled = true;
         }
         try {
             const data = await CampusPulseApi.ask(text);
@@ -115,48 +181,69 @@ const AskPage = (() => {
                 error: true
             });
         }
-        const log2 = document.getElementById("chat-log");
-        if (log2) {
-            drawLog(log2);
+        if (sendBtn) {
+            sendBtn.disabled = false;
+        }
+        drawLog();
+        const input = document.getElementById("chat-input");
+        if (input) {
+            input.focus();
         }
     }
 
     /** Redraws the whole log (small lists; simple and predictable). */
-    function drawLog(logBox) {
-        logBox.innerHTML = "";
-        for (const msg of messages) {
-            const bubble = UI.el("div",
-                "chat-msg " + (msg.role === "user" ? "chat-user" : "chat-ai"));
-            if (msg.role === "assistant" && msg.fallback) {
-                bubble.appendChild(UI.badge("offline mode", "warning"));
-            }
-            if (msg.role === "assistant" && msg.error) {
-                bubble.classList.add("chat-error");
-            }
-            // safe rendering: text nodes + <br>, never innerHTML
-            const text = UI.el("div", "chat-text");
-            const lines = String(msg.text || "").split("\n");
-            for (let i = 0; i < lines.length; i++) {
-                if (i > 0) {
-                    text.appendChild(document.createElement("br"));
-                }
-                if (lines[i]) {
-                    text.appendChild(document.createTextNode(lines[i]));
-                }
-            }
-            bubble.appendChild(text);
-            logBox.appendChild(bubble);
+    function drawLog() {
+        const log = document.getElementById("chat-log");
+        if (!log) {
+            return;
         }
-        logBox.scrollTop = logBox.scrollHeight;
+        log.replaceChildren();
+        for (const msg of messages) {
+            if (msg.role === "user") {
+                const row = UI.el("div", "chat-row-user");
+                const bubble = UI.el("div", "chat-bubble-user");
+                bubble.textContent = String(msg.text || "");
+                row.appendChild(bubble);
+                log.appendChild(row);
+            } else {
+                const row = UI.el("div", "chat-row-ai");
+                const iconTile = UI.el("span", "chat-ai-icon");
+                iconTile.appendChild(UI.icon("auto_awesome"));
+                row.appendChild(iconTile);
+                const body = UI.el("div", "chat-ai-body");
+                const bubble = UI.el("div", "chat-bubble-ai");
+                // safe rendering: text nodes only
+                const text = String(msg.text || "");
+                bubble.textContent = text;
+                if (msg.fallback) {
+                    bubble.appendChild(UI.el("div", "cp-label-sm"));
+                    const notice = bubble.lastChild;
+                    notice.style.color = "var(--cp-text-muted)";
+                    notice.style.marginTop = "8px";
+                    notice.textContent = "(offline mode - keyword fallback)";
+                }
+                body.appendChild(bubble);
+                row.appendChild(body);
+                log.appendChild(row);
+            }
+        }
+        log.scrollTop = log.scrollHeight;
     }
 
-    function appendTyping(logBox) {
-        const bubble = UI.el("div", "chat-msg chat-ai");
-        bubble.setAttribute("id", "chat-typing");
-        bubble.appendChild(UI.loading("CampusPulse is thinking\u2026"));
-        logBox.appendChild(bubble);
-        logBox.scrollTop = logBox.scrollHeight;
-        // remove when the answer arrives (drawLog rebuilds anyway)
+    function appendTyping() {
+        const log = document.getElementById("chat-log");
+        if (!log) {
+            return;
+        }
+        const row = UI.el("div", "chat-row-ai");
+        const iconTile = UI.el("span", "chat-ai-icon");
+        iconTile.appendChild(UI.icon("auto_awesome"));
+        row.appendChild(iconTile);
+        const body = UI.el("div", "chat-ai-body");
+        body.appendChild(UI.loading("CampusPulse is thinking\u2026"));
+        row.appendChild(body);
+        log.appendChild(row);
+        log.scrollTop = log.scrollHeight;
     }
 
     function friendly(err) {

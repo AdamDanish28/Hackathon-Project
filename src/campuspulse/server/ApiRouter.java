@@ -125,6 +125,12 @@ public class ApiRouter {
                 handleProfile(exchange, method);
             } else if (path.equals("/api/me/dashboard")) {
                 handleDashboard(exchange, method);
+            } else if (path.equals("/api/me/requests")) {
+                if (method.equals("POST")) {
+                    handleSubmitRequest(exchange, method);
+                } else {
+                    handleMyRequests(exchange, method);
+                }
 
             // ---- Phase 6B: AI (slow calls: run on the AI thread) ----
             } else if (path.equals("/api/ai/translate")
@@ -468,6 +474,10 @@ public class ApiRouter {
         Event[] base;
         if ("past".equalsIgnoreCase(when)) {
             base = eventManager.getPastEvents(today);
+        } else if ("week".equalsIgnoreCase(when)) {
+            base = eventManager.getEventsNext7Days(today);
+        } else if ("all".equalsIgnoreCase(when)) {
+            base = eventManager.getApprovedEvents();
         } else {
             base = eventManager.getUpcomingEvents(today);
         }
@@ -928,10 +938,229 @@ public class ApiRouter {
                 + "\"upcomingCount\":" + upcoming + ","
                 + "\"myCategories\":" + JsonUtil.object(catKeys, catVals) + ","
                 + "\"campusCategories\":" + JsonUtil.object(
-                        Event.CATEGORIES, campusVals)
+                        Event.CATEGORIES, campusVals) + ","
+                + "\"nextEvent\":" + nextEventJson(student.getId(), today) + ","
+                + "\"requestCounts\":" + requestCountsJson(student.getId()) + ","
+                + "\"upcomingEvents\":" + upcomingEventsJson(student.getId(), today)
                 + "}";
         CampusPulseServer.sendJson(exchange, 200,
                 JsonUtil.success("Dashboard loaded", data));
+    }
+
+    /** The student's next upcoming registered event (or null). */
+    private String nextEventJson(String studentId, LocalDate today) {
+        Registration[] regs = registrationManager.getByStudent(studentId);
+        Event best = null;
+        for (int i = 0; i < regs.length; i++) {
+            Event e = eventManager.findById(regs[i].getEventId());
+            if (e == null || e.isPast(today)) {
+                continue;
+            }
+            if (best == null || e.getDate().isBefore(best.getDate())
+                    || (e.getDate().isEqual(best.getDate())
+                            && e.getTime().isBefore(best.getTime()))) {
+                best = e;
+            }
+        }
+        if (best == null) {
+            return "null";
+        }
+        return "{\"id\":" + JsonUtil.quoted(best.getId())
+                + ",\"title\":" + JsonUtil.quoted(best.getTitle())
+                + ",\"date\":" + JsonUtil.quoted(String.valueOf(best.getDate()))
+                + ",\"time\":" + JsonUtil.quoted(String.valueOf(best.getTime())) + "}";
+    }
+
+    /** Independent-request status counts for this student. */
+    private String requestCountsJson(String studentId) {
+        Event[] reqs = eventManager.getRequestsByStudent(studentId);
+        int pending = 0;
+        int approved = 0;
+        int rejected = 0;
+        for (int i = 0; i < reqs.length; i++) {
+            String s = reqs[i].getStatus();
+            if (s.equals(Event.STATUS_PENDING)) {
+                pending++;
+            } else if (s.equals(Event.STATUS_APPROVED)) {
+                approved++;
+            } else if (s.equals(Event.STATUS_REJECTED)) {
+                rejected++;
+            }
+        }
+        return "{\"total\":" + reqs.length + ",\"pending\":" + pending
+                + ",\"approved\":" + approved + ",\"rejected\":" + rejected + "}";
+    }
+
+    /** The student's upcoming registered events (for the Next Up list). */
+    private String upcomingEventsJson(String studentId, LocalDate today) {
+        Registration[] regs = registrationManager.getByStudent(studentId);
+        int count = 0;
+        for (int i = 0; i < regs.length; i++) {
+            Event e = eventManager.findById(regs[i].getEventId());
+            if (e != null && !e.isPast(today)) {
+                count++;
+            }
+        }
+        Event[] list = new Event[count];
+        int pos = 0;
+        for (int i = 0; i < regs.length; i++) {
+            Event e = eventManager.findById(regs[i].getEventId());
+            if (e != null && !e.isPast(today)) {
+                list[pos] = e;
+                pos++;
+            }
+        }
+        // simple date+time sort (plain loops)
+        for (int i = 0; i < list.length; i++) {
+            for (int j = 0; j < list.length - 1 - i; j++) {
+                boolean later = list[j].getDate().isAfter(list[j + 1].getDate());
+                boolean sameLater = list[j].getDate().isEqual(list[j + 1].getDate())
+                        && list[j].getTime().isAfter(list[j + 1].getTime());
+                if (later || sameLater) {
+                    Event temp = list[j];
+                    list[j] = list[j + 1];
+                    list[j + 1] = temp;
+                }
+            }
+        }
+        String[] items = new String[list.length];
+        for (int i = 0; i < list.length; i++) {
+            items[i] = eventJson(list[i], false, false);
+        }
+        return jsonArray(items);
+    }
+
+    // =================================================================
+    // POST /api/me/requests (Phase 8: student event requests)
+    // =================================================================
+
+    /**
+     * Body: {title, category, capacity, date, time, endTime?, venue,
+     * description, deadline?}. Only a Student may submit; all rules
+     * run in EventManager.submitEventRequest (Java).
+     */
+    private void handleSubmitRequest(HttpExchange exchange, String method)
+            throws IOException, CampusPulseException {
+        if (!method.equals("POST")) {
+            CampusPulseServer.sendJson(exchange, 405, JsonUtil.error(
+                    "METHOD_NOT_ALLOWED", "Use POST for /api/me/requests"));
+            return;
+        }
+        User user = requireUser(exchange);
+        if (user == null) {
+            return;
+        }
+        Student student = requireStudent(exchange, user);
+        if (student == null) {
+            return;
+        }
+        requireXhr(exchange);   // CSRF defence
+
+        String body = CampusPulseServer.readBody(exchange);
+        String[][] fields = JsonUtil.parseObject(body);
+        String title = JsonUtil.getValue(fields, "title");
+        String category = JsonUtil.getValue(fields, "category");
+        String venue = JsonUtil.getValue(fields, "venue");
+        String description = JsonUtil.getValue(fields, "description");
+        String dateText = JsonUtil.getValue(fields, "date");
+        String timeText = JsonUtil.getValue(fields, "time");
+        String endTimeText = JsonUtil.getValue(fields, "endTime");
+        String capacityText = JsonUtil.getValue(fields, "capacity");
+        String deadlineText = JsonUtil.getValue(fields, "deadline");
+
+        if (title == null || title.trim().isEmpty()) {
+            throw new InvalidFileFormatException("'title' is required");
+        }
+        if (category == null || category.trim().isEmpty()) {
+            throw new InvalidFileFormatException("'category' is required");
+        }
+        if (venue == null || venue.trim().isEmpty()) {
+            throw new InvalidFileFormatException("'venue' is required");
+        }
+        if (dateText == null || dateText.trim().isEmpty()) {
+            throw new InvalidFileFormatException("'date' is required");
+        }
+        if (timeText == null || timeText.trim().isEmpty()) {
+            throw new InvalidFileFormatException("'time' is required");
+        }
+        if (capacityText == null || capacityText.trim().isEmpty()) {
+            throw new InvalidFileFormatException("'capacity' is required");
+        }
+
+        LocalDate date;
+        java.time.LocalTime time;
+        LocalDate deadline;
+        int capacity;
+        try {
+            date = LocalDate.parse(dateText.trim());
+            time = java.time.LocalTime.parse(timeText.trim());
+            capacity = Integer.parseInt(capacityText.trim());
+            deadline = (deadlineText == null || deadlineText.trim().isEmpty())
+                    ? date : LocalDate.parse(deadlineText.trim());
+        } catch (java.time.format.DateTimeParseException e) {
+            throw new InvalidFileFormatException("Invalid date or time format");
+        } catch (NumberFormatException e) {
+            throw new InvalidFileFormatException("Invalid capacity number");
+        }
+
+        java.time.LocalTime endTime = null;
+        if (endTimeText != null && !endTimeText.trim().isEmpty()) {
+            try {
+                endTime = java.time.LocalTime.parse(endTimeText.trim());
+            } catch (java.time.format.DateTimeParseException e) {
+                throw new InvalidFileFormatException("Invalid end time format");
+            }
+        }
+
+        Event e = new campuspulse.model.FreeEvent(
+                eventManager.generateEventId(), title.trim(),
+                Event.INDEPENDENT, venue.trim(), category.trim(), date, time,
+                capacity, deadline, Event.STATUS_PENDING,
+                description == null ? "" : description.trim());
+        if (endTime != null) {
+            e.setEndTime(endTime);
+        }
+        // every rule (future date, capacity >= 1, valid category...)
+        // is enforced inside the manager
+        eventManager.submitEventRequest(student, e);
+        saveAll(exchange);
+
+        CampusPulseServer.sendJson(exchange, 201, JsonUtil.success(
+                "Event request submitted - a System Admin will review it",
+                rebuildEntryWith(eventJson(e, false, true),
+                        "\"submitterId\":" + JsonUtil.quoted(e.getSubmitterId()))));
+    }
+
+    // =================================================================
+    // GET /api/me/requests (Phase 8)
+    // =================================================================
+
+    /** The student's own independent event requests. */
+    private void handleMyRequests(HttpExchange exchange, String method)
+            throws IOException {
+        if (!method.equals("GET")) {
+            CampusPulseServer.sendJson(exchange, 405, JsonUtil.error(
+                    "METHOD_NOT_ALLOWED", "Use GET for /api/me/requests"));
+            return;
+        }
+        User user = requireUser(exchange);
+        if (user == null) {
+            return;
+        }
+        Student student = requireStudent(exchange, user);
+        if (student == null) {
+            return;
+        }
+
+        Event[] reqs = eventManager.getRequestsByStudent(student.getId());
+        String[] items = new String[reqs.length];
+        for (int i = 0; i < reqs.length; i++) {
+            items[i] = rebuildEntryWith(eventJson(reqs[i], false, true),
+                    "\"submitterId\":" + JsonUtil.quoted(
+                            reqs[i].getSubmitterId()));
+        }
+        CampusPulseServer.sendJson(exchange, 200, JsonUtil.success(
+                "Requests loaded", jsonArray(items)));
     }
 
     // =================================================================
@@ -1944,7 +2173,15 @@ public class ApiRouter {
         Event[] pending = eventManager.getPendingEvents();
         String[] items = new String[pending.length];
         for (int i = 0; i < pending.length; i++) {
-            String submitter = findClubAdminName(pending[i].getClub());
+            String submitter;
+            if (pending[i].isIndependentRequest()) {
+                User u = userManager.findById(pending[i].getSubmitterId());
+                submitter = (u == null ? pending[i].getSubmitterId()
+                        : u.getName() + " (" + u.getId() + ")")
+                        + " - independent request";
+            } else {
+                submitter = findClubAdminName(pending[i].getClub());
+            }
             items[i] = rebuildEntryWith(eventJson(pending[i], false, true),
                     "\"submittedBy\":" + JsonUtil.quoted(submitter));
         }
@@ -2477,7 +2714,7 @@ public class ApiRouter {
     /** Serialises an event for the browser (safe fields only). */
     private String eventJson(Event e, boolean highlight, boolean withDescription) {
         // count the final fields first (plain counting, no Collections)
-        int n = 12 + (withDescription ? 1 : 0);
+        int n = 14 + (withDescription ? 1 : 0);
         if (e instanceof CompetitionEvent) {
             n += 4;   // type, teamMin, teamMax, prize
         } else if (e instanceof PaidEvent) {
@@ -2500,6 +2737,9 @@ public class ApiRouter {
         keys[i] = "capacity";      values[i] = String.valueOf(e.getCapacity());      i++;
         keys[i] = "status";        values[i] = JsonUtil.quoted(e.getStatus());        i++;
         keys[i] = "highlight";     values[i] = String.valueOf(highlight);             i++;
+        keys[i] = "endTime";       values[i] = e.getEndTime() == null
+                ? "null" : JsonUtil.quoted(String.valueOf(e.getEndTime()));           i++;
+        keys[i] = "submitterId";   values[i] = JsonUtil.quoted(e.getSubmitterId());   i++;
         if (withDescription) {
             keys[i] = "description"; values[i] = JsonUtil.quoted(e.getDescription()); i++;
         }

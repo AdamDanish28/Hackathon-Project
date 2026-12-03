@@ -83,15 +83,19 @@ CampusPulse2/
 ├── export-project.ps1   (safe submission ZIP builder)         [Phase 5.5]
 ├── frontend/                                   [Phase 6A]
 │   ├── index.html       (app shell)
-│   ├── css/             (global.css tokens, layout.css, components.css, pages.css)
+│   ├── css/             (global.css tokens, fonts.css, layout.css, components.css, pages.css,
+│   │                     student.css - the Phase 8 student design system)
 │   ├── js/              (api.js API client, router.js, ui.js helpers, app.js shell)
 │   ├── js/pages/        (login: the designed navy/gold Sign In + Create Account
 │   │                     page with EN/BM/ZH/TA switcher and dark mode [Phase 7];
-│   │                     student: events, event-details, calendar, ask, dashboard, profile [6B];
+│   │                     student: dashboard, events, calendar, ask, submit-request, profile [Phase 8 redesign];
 │   │                     club admin: club-dashboard, event-form, my-events, registrations [6C];
 │   │                     system admin: admin-dashboard, pending-events, all-events, user-management,
 │   │                     club-management, admin-stats [6D])
-│   └── assets/icons/    (self-contained favicon.svg; no CDNs)
+│   ├── assets/icons/    (self-contained favicon.svg; no CDNs)
+│   └── assets/fonts/    (self-hosted Playfair Display + Inter + Material
+│                         Symbols Outlined, latin subsets, OFL/Apache-2.0
+│                         licensed; served by the backend - no CDNs)
 ├── data/                                       [Phase 2]
 │   ├── users.txt
 │   ├── events.txt

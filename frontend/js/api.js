@@ -164,6 +164,12 @@ const CampusPulseApi = (() => {
     const profile   = () => get("/api/me/profile");
     const dashboard = () => get("/api/me/dashboard");
 
+    // ---- Phase 8: student event requests ----
+    // body: { title, category, capacity, date, time, endTime?, venue,
+    //         description, deadline? }
+    const submitRequest = (body) => post("/api/me/requests", body);
+    const myRequests = () => get("/api/me/requests");
+
     // ---- Phase 6B: AI ----
     const translate = (eventId, language) =>
         post("/api/ai/translate", { eventId: eventId, language: language });
@@ -259,6 +265,7 @@ const CampusPulseApi = (() => {
         events, eventDetails, register, cancelRegistration,
         calendar, setReminder, exportCalendar,
         profile, dashboard,
+        submitRequest, myRequests,
         translate, ask, weeklySummary,
         clubDashboard, clubEvents, clubEvent, createEvent,
         updateEvent, deleteEvent, clubRegistrations,

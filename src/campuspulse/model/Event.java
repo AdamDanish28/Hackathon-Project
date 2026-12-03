@@ -19,8 +19,11 @@ public abstract class Event {
     // allowed categories (checked in validateCommonData)
     public static final String[] CATEGORIES = {
         "Academic Talk", "Workshop", "Competition", "Sports",
-        "Club Activity", "Career", "Volunteering"
+        "Club Activity", "Career", "Volunteering", "Community / Social"
     };
+
+    // "club" value used for student-submitted independent events
+    public static final String INDEPENDENT = "INDEPENDENT";
 
     // event statuses
     public static final String STATUS_PENDING = "PENDING";
@@ -38,6 +41,8 @@ public abstract class Event {
     private LocalDate deadline; // registration deadline
     private String status;      // PENDING / APPROVED / REJECTED
     private String description;
+    private LocalTime endTime;  // optional end time (null = 2h default)
+    private String submitterId; // student ID for independent requests ("" otherwise)
 
     public Event(String id, String title, String club, String venue, String category,
                  LocalDate date, LocalTime time, int capacity, LocalDate deadline,
@@ -123,19 +128,29 @@ public abstract class Event {
 
     /**
      * True if this event overlaps another event in TIME.
-     * Events have no end-time field, so we assume every event
-     * lasts 2 hours (documented assumption in REQUIREMENTS.md Q5
-     * gap-fill notes). Overlap = same date and time ranges intersect.
+     * When an end time is stored it is used; otherwise we assume
+     * every event lasts 2 hours (documented assumption in
+     * REQUIREMENTS.md Q5 gap-fill notes).
      */
     public boolean overlaps(Event other) {
         if (!this.date.equals(other.date)) {
             return false;   // different days can never clash
         }
         int thisStart = this.time.getHour() * 60 + this.time.getMinute();
+        int thisEnd = thisStart + durationMinutes();
         int otherStart = other.time.getHour() * 60 + other.time.getMinute();
-        final int DURATION = 120;   // minutes (2 hours)
-        return thisStart < otherStart + DURATION
-                && otherStart < thisStart + DURATION;
+        int otherEnd = otherStart + other.durationMinutes();
+        return thisStart < otherEnd && otherStart < thisEnd;
+    }
+
+    /** This event's length in minutes (end time or 2h default). */
+    public int durationMinutes() {
+        if (endTime == null) {
+            return 120;
+        }
+        int start = time.getHour() * 60 + time.getMinute();
+        int end = endTime.getHour() * 60 + endTime.getMinute();
+        return end > start ? end - start : 120;
     }
 
     // ----- abstract methods: each event subclass provides these -----
@@ -238,5 +253,28 @@ public abstract class Event {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    /** Optional end time; null means the default 2-hour duration. */
+    public LocalTime getEndTime() {
+        return endTime;
+    }
+
+    public void setEndTime(LocalTime endTime) {
+        this.endTime = endTime;
+    }
+
+    /** Student ID that submitted this independent event ("" for club events). */
+    public String getSubmitterId() {
+        return submitterId == null ? "" : submitterId;
+    }
+
+    public void setSubmitterId(String submitterId) {
+        this.submitterId = submitterId == null ? "" : submitterId;
+    }
+
+    /** True when this event came from a student's independent request. */
+    public boolean isIndependentRequest() {
+        return submitterId != null && !submitterId.isEmpty();
     }
 }

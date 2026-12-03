@@ -429,3 +429,41 @@ Notes for implementation (Phase 6B+):
 `NOT_FOUND`, `METHOD_NOT_ALLOWED`, `BUSINESS_RULE`, `SERVER_ERROR`,
 `SERVICE_UNAVAILABLE`, plus future feature-specific codes (documented
 when added).
+
+---
+
+## Implemented endpoints (Phase 8, 3 Dec 2026 — Student UI)
+
+### POST /api/me/requests
+
+| | |
+|---|---|
+| Purpose | Submit an independent student event request for System Admin review |
+| Role required | STUDENT |
+| Request | `{"title":"...","category":"Community / Social","capacity":40,"date":"2026-12-22","time":"19:30","endTime":"21:30"(optional),"venue":"...","description":"...","deadline"(optional, defaults to date)}` |
+| Response data | the created event JSON (PENDING, `club=INDEPENDENT`, `submitterId=<student id>`, generated `E###`) |
+| Backend methods | `EventManager.submitEventRequest` (ALL rules in Java: future date, capacity, valid category incl. the new **Community / Social**; club forced to `INDEPENDENT`; submitter recorded), then `FileManager.saveAll` |
+| Errors | 400 `INVALID_INPUT`, 401, 403 (non-students), 405, 409 `BUSINESS_RULE` (validation), 503 |
+
+### GET /api/me/requests
+
+| | |
+|---|---|
+| Purpose | List the student's own independent requests (any status) |
+| Role required | STUDENT |
+| Response data | array of event JSONs, each with `submitterId` |
+| Backend methods | `EventManager.getRequestsByStudent` |
+| Errors | 401, 403, 405 |
+
+### Phase 8 changes to existing endpoints
+
+| Endpoint | Change |
+|---|---|
+| `GET /api/events` | `when` filter now accepts `week` (next 7 days) and `all` in addition to `upcoming`/`past` |
+| `GET /api/me/dashboard` | response adds `nextEvent` `{id,title,date,time}|null`, `requestCounts` `{total,pending,approved,rejected}`, `upcomingEvents` (array of event JSONs) |
+| `GET /api/admin/pending` | independent requests appear with `submittedBy` = student name + "(S###) - independent request" |
+| all event JSONs | add `endTime` (null or "HH:mm") and `submitterId` ("" for club events) |
+
+### events.txt format change (back-compatible)
+
+`TYPE|ID|Title|Club|Date|Time|Venue|Category|Capacity|Deadline|Status|Extra|Description|EndTime|SubmitterId` — the last two fields are optional when loading (`-` or missing = unset); old 13-field lines still load. Valid categories now include **Community / Social**.

@@ -87,85 +87,134 @@
      */
     const NAV_BY_ROLE = {
         STUDENT: [
-            { label: "Event Feed", path: "/events" },
-            { label: "My Calendar", path: "/calendar" },
-            { label: "Ask CampusPulse", path: "/ask" },
-            { label: "Dashboard", path: "/dashboard" },
-            { label: "Profile", path: "/profile" }
+            { label: "Dashboard", path: "/dashboard", icon: "dashboard" },
+            { label: "Event Feed", path: "/events", icon: "explore" },
+            { label: "My Calendar", path: "/calendar", icon: "calendar_month" },
+            { label: "Ask CampusPulse", path: "/ask", icon: "auto_awesome" },
+            { label: "Submit Event Request", path: "/submit-request", icon: "post_add" },
+            { label: "Profile", path: "/profile", icon: "account_circle" }
         ],
         CLUB_ADMIN: [
-            { label: "Dashboard", path: "/club-dashboard" },
-            { label: "Event Feed", path: "/events" },
-            { label: "My Events", path: "/my-events" },
-            { label: "Create Event", path: "/create-event" },
-            { label: "Registrations", path: "/registrations" },
-            { label: "Profile", path: "/profile" }
+            { label: "Dashboard", path: "/club-dashboard", icon: "dashboard" },
+            { label: "Event Feed", path: "/events", icon: "explore" },
+            { label: "My Events", path: "/my-events", icon: "event" },
+            { label: "Create Event", path: "/create-event", icon: "post_add" },
+            { label: "Registrations", path: "/registrations", icon: "how_to_reg" },
+            { label: "Profile", path: "/profile", icon: "account_circle" }
         ],
         SYSTEM_ADMIN: [
-            { label: "Admin Dashboard", path: "/admin" },
-            { label: "Pending Events", path: "/pending" },
-            { label: "All Events", path: "/all-events" },
-            { label: "User Management", path: "/users" },
-            { label: "Club Management", path: "/clubs" },
-            { label: "Statistics", path: "/admin-stats" },
-            { label: "Event Feed", path: "/events" }
+            { label: "Admin Dashboard", path: "/admin", icon: "dashboard" },
+            { label: "Pending Events", path: "/pending", icon: "pending_actions" },
+            { label: "All Events", path: "/all-events", icon: "event_note" },
+            { label: "User Management", path: "/users", icon: "manage_accounts" },
+            { label: "Club Management", path: "/clubs", icon: "groups" },
+            { label: "Statistics", path: "/admin-stats", icon: "insights" },
+            { label: "Event Feed", path: "/events", icon: "explore" }
         ]
     };
 
+    /** Page subtitle shown under the topbar title per route. */
+    const PAGE_SUBTITLES = {
+        "/dashboard": "Your UM event activity, upcoming RSVPs, and category breakdown",
+        "/events": "Discover upcoming UM club activities, workshops, and competitions",
+        "/calendar": "Track your registered UM events, venues, and upcoming deadlines",
+        "/ask": "Your AI campus guide for approved UM events, venues, and deadlines",
+        "/submit-request": "Propose an independent student-led UM event not affiliated with any club",
+        "/profile": "Your CampusPulse account details"
+    };
+
     function renderShell() {
-        app.innerHTML = "";
+        app.replaceChildren();
 
-        const shell = el("div", "main-layout");
+        document.body.classList.remove("login-dark");
+        if (darkMode) {
+            document.body.classList.add("cp-dark");
+        }
+
+        const shell = el("div", "cp-shell cp-page");
         shell.appendChild(buildSidebar());
-        shell.appendChild(buildTopbar());
-        shell.appendChild(buildMain());
+        const mainCol = el("div", "cp-main");
+        mainCol.appendChild(buildTopbar());
+        mainCol.appendChild(buildMain());
+        shell.appendChild(mainCol);
         app.appendChild(shell);
-
-        bindSidebarToggle();
     }
 
+    /** Dark-mode state, persisted across pages. */
+    let darkMode = false;
+
     function buildSidebar() {
-        const sidebar = el("aside", "sidebar");
+        const sidebar = el("aside", "cp-sidebar");
         sidebar.setAttribute("id", "sidebar");
 
-        const brand = el("div", "brand");
-        const brandName = el("div", "brand-name");
-        brandName.appendChild(el("span", null, "\uD83C\uDF93"));
-        brandName.appendChild(el("span", null, "CampusPulse"));
-        brand.appendChild(brandName);
-        brand.appendChild(el("div", "brand-sub", "Campus events hub \u00B7 UM"));
-        sidebar.appendChild(brand);
+        const top = el("div");
+        top.style.display = "flex";
+        top.style.flexDirection = "column";
+        top.style.gap = "24px";
 
-        const nav = el("nav");
+        // brand: gold school icon + Playfair wordmark (per design)
+        const brand = el("a", "cp-brand");
+        brand.href = "#top";
+        brand.appendChild(iconSpan("school", "cp-brand-icon"));
+        const wordmark = el("span");
+        wordmark.appendChild(el("span", "cp-brand-campus", "Campus"));
+        wordmark.appendChild(el("span", "cp-brand-pulse", "Pulse"));
+        brand.appendChild(wordmark);
+        top.appendChild(brand);
+        top.appendChild(el("p", "cp-brand-sub", "Campus events hub \u00B7 UM"));
+
+        const nav = el("nav", "cp-nav");
         nav.setAttribute("aria-label", "Main navigation");
-        nav.appendChild(el("span", "nav-section-label", "Menu"));
-        sidebar.appendChild(nav);
+        const menuGroup = el("div", "cp-nav-group");
+        menuGroup.appendChild(el("span", "cp-nav-label", "Menu"));
 
         const items = (NAV_BY_ROLE[currentUser.role] || []);
         for (const item of items) {
-            const link = el("a", "nav-item", item.label);
-            link.href = "#" + item.path;
-            link.dataset.path = item.path;
-            if (isActive(item.path)) {
-                link.classList.add("active");
-            }
-            link.addEventListener("click", () => {
-                markActive(item.path);
-                closeSidebar();
-            });
-            nav.appendChild(link);
+            menuGroup.appendChild(buildNavItem(item.label, item.path, item.icon));
         }
+        nav.appendChild(menuGroup);
 
         // tools section (all roles)
-        nav.appendChild(el("span", "nav-section-label", "Tools"));
-        const testLink = el("a", "nav-item", "Connection Test");
-        testLink.href = "#/connection-test";
-        testLink.dataset.path = "/connection-test";
-        nav.appendChild(testLink);
+        const toolsGroup = el("div", "cp-nav-group");
+        toolsGroup.appendChild(el("span", "cp-nav-label", "Tools"));
+        toolsGroup.appendChild(buildNavItem("Connection Test",
+            "/connection-test", "hub"));
+        nav.appendChild(toolsGroup);
+        top.appendChild(nav);
 
-        const footer = el("div", "sidebar-footer", "CampusPulse \u00B7 FOP project");
+        sidebar.appendChild(top);
+
+        // footer: Settings (links to Profile per design decision)
+        const footer = el("div", "cp-sidebar-footer");
+        footer.appendChild(buildNavItem("Settings", "/profile", "settings"));
         sidebar.appendChild(footer);
         return sidebar;
+    }
+
+    /** One sidebar nav item with icon + label. */
+    function buildNavItem(label, path, iconName) {
+        const link = el("a", "cp-nav-item");
+        link.href = "#" + path;
+        link.dataset.path = path;
+        if (iconName) {
+            link.appendChild(iconSpan(iconName));
+        }
+        link.appendChild(el("span", null, label));
+        if (isActive(path)) {
+            link.classList.add("active");
+        }
+        link.addEventListener("click", () => {
+            markActive(path);
+        });
+        return link;
+    }
+
+    /** Material Symbols icon helper (shared with the student pages). */
+    function iconSpan(name, className) {
+        const node = el("span", "material-symbols-outlined"
+            + (className ? " " + className : ""), name);
+        node.setAttribute("aria-hidden", "true");
+        return node;
     }
 
     /** True when the nav item matches the current route. */
@@ -175,9 +224,9 @@
             || (path === "/events" && current.indexOf("/event/") === 0);
     }
 
-    /** Highlights the nav item + updates the topbar page title. */
+    /** Highlights the nav item + updates the topbar title/subtitle. */
     function markActive(path) {
-        const links = document.querySelectorAll(".nav-item");
+        const links = document.querySelectorAll(".cp-nav-item");
         for (let i = 0; i < links.length; i++) {
             const linkPath = links[i].getAttribute("data-path") || "";
             if (linkPath) {
@@ -193,76 +242,60 @@
                 }
             }
         }
+        const sub = document.getElementById("page-subtitle");
+        if (sub) {
+            sub.textContent = PAGE_SUBTITLES[path] || "";
+        }
     }
 
     function buildTopbar() {
-        const topbar = el("header", "topbar");
+        const topbar = el("header", "cp-topbar");
 
-        const left = el("div", "topbar-left");
-        const toggle = el("button", "menu-toggle", "\u2630");
-        toggle.setAttribute("aria-label", "Toggle navigation menu");
-        toggle.setAttribute("aria-expanded", "false");
-        left.appendChild(toggle);
-        const title = el("h2", "page-title", "CampusPulse");
+        const titles = el("div", "cp-topbar-titles");
+        const title = el("h1", "cp-headline-lg", "CampusPulse");
         title.setAttribute("id", "page-title");
-        left.appendChild(title);
-        topbar.appendChild(left);
+        titles.appendChild(title);
+        const sub = el("p", "cp-topbar-sub", "");
+        sub.setAttribute("id", "page-subtitle");
+        titles.appendChild(sub);
+        topbar.appendChild(titles);
 
-        const right = el("div", "topbar-right");
-        const chip = el("div", "user-chip");
-        chip.appendChild(el("span", "user-name", currentUser.name));
-        chip.appendChild(badge(roleLabel(currentUser.role), "primary"));
-        right.appendChild(chip);
+        const right = el("div", "cp-topbar-actions");
 
-        const logoutBtn = el("button", "btn btn-secondary btn-sm", "Logout");
+        const themeBtn = el("button", "cp-icon-btn material-symbols-outlined",
+            darkMode ? "light_mode" : "bedtime");
+        themeBtn.setAttribute("type", "button");
+        themeBtn.setAttribute("aria-label", "Toggle dark mode");
+        themeBtn.addEventListener("click", () => {
+            darkMode = !darkMode;
+            document.body.classList.toggle("cp-dark", darkMode);
+            themeBtn.textContent = darkMode ? "light_mode" : "bedtime";
+        });
+        right.appendChild(themeBtn);
+
+        const pill = el("div", "cp-user-pill");
+        pill.appendChild(el("span", "cp-user-name", currentUser.name));
+        pill.appendChild(el("span", "cp-role-chip", roleLabel(currentUser.role)));
+        right.appendChild(pill);
+
+        const logoutBtn = el("button", "cp-logout-btn");
+        logoutBtn.appendChild(iconSpan("logout"));
+        logoutBtn.appendChild(el("span", null, "Logout"));
         logoutBtn.addEventListener("click", doLogout);
         right.appendChild(logoutBtn);
+
         topbar.appendChild(right);
         return topbar;
     }
 
     function buildMain() {
-        const main = el("main", "main-content");
-        main.setAttribute("id", "page-content");
-        main.appendChild(loadingView("Loading page\u2026"));
+        const content = el("main", "cp-content");
+        content.setAttribute("id", "page-content");
+        content.appendChild(loadingView("Loading page\u2026"));
         const skip = el("a", "skip-link", "Skip to content");
         skip.href = "#page-content";
         app.appendChild(skip);
-        return main;
-    }
-
-    function bindSidebarToggle() {
-        const toggle = document.querySelector(".menu-toggle");
-        const sidebar = document.getElementById("sidebar");
-        if (!toggle || !sidebar) {
-            return;
-        }
-        toggle.addEventListener("click", () => {
-            const open = sidebar.classList.toggle("open");
-            toggle.setAttribute("aria-expanded", open ? "true" : "false");
-            if (open) {
-                const backdrop = el("div", "sidebar-backdrop");
-                backdrop.addEventListener("click", closeSidebar);
-                document.body.appendChild(backdrop);
-            } else {
-                closeSidebar();
-            }
-        });
-    }
-
-    function closeSidebar() {
-        const sidebar = document.getElementById("sidebar");
-        const toggle = document.querySelector(".menu-toggle");
-        const backdrop = document.querySelector(".sidebar-backdrop");
-        if (sidebar) {
-            sidebar.classList.remove("open");
-        }
-        if (toggle) {
-            toggle.setAttribute("aria-expanded", "false");
-        }
-        if (backdrop) {
-            backdrop.remove();
-        }
+        return content;
     }
 
     function roleLabel(role) {
@@ -312,6 +345,7 @@
      */
     function renderLoginView() {
         document.body.classList.remove("login-dark");
+        document.body.classList.remove("cp-dark");
         window.LoginPage.show({
             onSuccess: (user) => {
                 currentUser = user;
@@ -497,6 +531,9 @@
         CampusPulseRouter.register("/ask", window.AskPage);
         CampusPulseRouter.register("/dashboard", window.DashboardPage);
         CampusPulseRouter.register("/profile", window.ProfilePage);
+        // Phase 8: student event request submission
+        CampusPulseRouter.register("/submit-request",
+            window.SubmitRequestPage);
         // event details: /event/{id}
         CampusPulseRouter.register("/event", window.EventDetailsPage);
         CampusPulseRouter.registerPattern(/^\/event\/[^/]+$/,
@@ -543,6 +580,16 @@
                     || CampusPulseRouter.currentPath() === "/login") {
                 CampusPulseRouter.replace(homePathFor(currentUser.role));
             }
+            // keep the topbar title/subtitle + nav highlight in sync
+            // with every route change (hash navigation)
+            window.addEventListener("hashchange", () => {
+                if (currentUser) {
+                    syncTopbarToRoute();
+                } else if (CampusPulseRouter.currentPath() !== "/login") {
+                    renderLoginView();
+                }
+            });
+            syncTopbarToRoute();
             CampusPulseRouter.start();
         } else {
             renderLoginView();
@@ -555,6 +602,29 @@
                 }
             });
         }
+    }
+
+    /** Updates title/subtitle/active nav for the current route. */
+    function syncTopbarToRoute() {
+        const current = CampusPulseRouter.currentPath();
+        let best = null;
+        const items = (NAV_BY_ROLE[currentUser.role] || []);
+        for (const item of items) {
+            if (item.path === current
+                    || current.indexOf(item.path + "/") === 0) {
+                best = item.path;
+            }
+        }
+        if (best === null && current.indexOf("/event/") === 0) {
+            best = "/events";
+        }
+        if (best === null && current.indexOf("/edit-event/") === 0) {
+            best = "/my-events";
+        }
+        if (best === null) {
+            best = current;
+        }
+        markActive(best);
     }
 
     function renderLoginPage(query, container) {

@@ -40,16 +40,19 @@ const EventDetailsPage = (() => {
     }
 
     function buildCard(event) {
-        const card = UI.el("div", "card");
+        const card = UI.el("div", "cp-card");
+        card.style.gap = "12px";
 
-        const header = UI.el("div", "event-header");
-        header.appendChild(UI.badge(event.category, "primary"));
-        header.appendChild(UI.badge(event.feeDisplay,
-            event.type === "FREE" ? "success" : "warning"));
+        const header = UI.el("div", "event-card-pills");
+        header.appendChild(UI.el("span", "cp-pill cp-pill-category",
+            event.category));
+        header.appendChild(UI.el("span",
+            "cp-pill " + (event.type === "FREE" ? "cp-pill-free"
+                : "cp-pill-paid"), event.feeDisplay));
         header.appendChild(UI.statusBadge(event, event.myRegistration));
         card.appendChild(header);
 
-        card.appendChild(UI.el("h2", "card-title", event.title));
+        card.appendChild(UI.el("h2", "event-card-title", event.title));
 
         card.appendChild(infoTable(event));
         if (event.description) {
@@ -86,10 +89,12 @@ const EventDetailsPage = (() => {
 
     /** Key/value info table (textContent only). */
     function infoTable(event) {
+        const endTimeText = event.endTime
+            ? " \u2013 " + event.endTime : " (events last about 2 hours)";
         const rows = [
             ["Organising club", event.club],
             ["Date", UI.formatDate(event.date)],
-            ["Starts", event.time + " (events last about 2 hours)"],
+            ["Time", event.time + endTimeText],
             ["Venue", event.venue],
             ["Register by", UI.formatDate(event.deadline)
                 + " (" + UI.countdownText(event.deadline) + ")"],

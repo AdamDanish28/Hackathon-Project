@@ -8,6 +8,7 @@ import campuspulse.exception.UnauthorizedActionException;
 import campuspulse.exception.EventNotFoundException;
 import campuspulse.model.ClubAdmin;
 import campuspulse.model.Event;
+import campuspulse.model.Student;
 import campuspulse.model.User;
 
 /**
@@ -67,6 +68,50 @@ public class EventManager {
         e.setStatus(Event.STATUS_PENDING);
         addEvent(e);
         return e;
+    }
+
+    /**
+     * Phase 8: a Student submits an INDEPENDENT event request for
+     * System Admin review (BUSINESS_RULES.md 2a). The event is
+     * stored as PENDING with club = INDEPENDENT and the student's
+     * ID recorded as submitter - visible only to that student and
+     * to System Admins until approved.
+     */
+    public Event submitEventRequest(User actingUser, Event e)
+            throws UnauthorizedActionException, InvalidEventDataException,
+            StorageFullException {
+        if (!(actingUser instanceof Student)) {
+            throw new UnauthorizedActionException(
+                    "Only a Student can submit independent event requests");
+        }
+        e.setClub(Event.INDEPENDENT);
+        e.setSubmitterId(actingUser.getId());
+        e.validateCommonData();
+        e.setStatus(Event.STATUS_PENDING);
+        addEvent(e);
+        return e;
+    }
+
+    /**
+     * Phase 8: the requests a student submitted (their independent
+     * PENDING/REJECTED/APPROVED events), exact-size array.
+     */
+    public Event[] getRequestsByStudent(String studentId) {
+        int count = 0;
+        for (int i = 0; i < eventCount; i++) {
+            if (events[i].getSubmitterId().equals(studentId)) {
+                count++;
+            }
+        }
+        Event[] result = new Event[count];
+        int pos = 0;
+        for (int i = 0; i < eventCount; i++) {
+            if (events[i].getSubmitterId().equals(studentId)) {
+                result[pos] = events[i];
+                pos++;
+            }
+        }
+        return result;
     }
 
     /**

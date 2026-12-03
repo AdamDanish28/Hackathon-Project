@@ -304,3 +304,19 @@ Automated in `Phase7LoginTest` (run `java -cp out campuspulse.server.Phase7Login
 - Screenshot every T-G2/T-AI error case for the report's section 4
 - Record the video following the plan's outline (walkthrough → demo → errors → reload)
 - Zip named `G??_T2_CampusPulse` with source + data + README, no API key inside
+
+### 10m. Phase 8 Student UI (3 Dec 2026)
+
+Automated in `Phase8StudentTest` (run `java -cp out campuspulse.server.Phase8StudentTest`, isolated temp data, no AI):
+
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| T-8-1..8 | /api/me/requests: student GET 200; club admin POST 403; CSRF 400; no login 401; missing title 400; bad category/past date/zero capacity 409 | Correct codes | **PASS (26/26, 3 Dec 2026)** |
+| T-8-9..16 | Submit request: 201 PENDING, E-id, submitterId, club=INDEPENDENT, endTime stored; my-requests ownership (student A cannot see B's); pending requests invisible in feed | Correct | **PASS** |
+| T-8-17..20 | Admin pending includes request + names student; admin approve works; approved request appears in feed | Correct | **PASS** |
+| T-8-21..25 | Dashboard requestCounts/nextEvent/upcomingEvents; when=week (7-day window only); when=all (incl. past) | Correct | **PASS** |
+| T-8-26 | events.txt reload: endTime + submitterId + status + Community/Social survive | No load report | **PASS** |
+| T-8-B1 | Browser: shell + all 5 student pages match the design references (fonts, colours, dimensions checked via computed styles; screenshots taken) | Match | **PASS (manual browser)** |
+| T-8-B2 | Browser: full request lifecycle submit -> pending -> admin approve -> feed -> dashboard "1 approved" | Correct | **PASS (manual browser)** |
+| T-8-B3 | Browser: calendar day select shows agenda + jump list; Ask chat live AI answer; dark mode toggle | Correct | **PASS (manual browser)** |
+| Regression | All Phase 3-7 suites re-run after the change | No regressions | **PASS (3 Dec 2026)** |

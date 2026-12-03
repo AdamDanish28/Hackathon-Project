@@ -12,42 +12,8 @@
     min-height: 100vh;
 }
 
-/* ----- login layout (temporary Phase 6A login) ----- */
-
-.login-layout {
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: var(--space-6);
-    background: linear-gradient(160deg, var(--color-secondary) 0%,
-            var(--color-primary) 100%);
-}
-
-.login-card {
-    width: 100%;
-    max-width: 400px;
-    background: var(--color-surface);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-lg);
-    padding: var(--space-8);
-}
-
-.login-card .brand {
-    text-align: center;
-    margin-bottom: var(--space-6);
-}
-
-.login-card .brand h1 {
-    color: var(--color-primary);
-    margin-bottom: var(--space-1);
-}
-
-.login-card .brand p {
-    color: var(--color-text-muted);
-    font-size: var(--font-size-sm);
-    margin: 0;
-}
+/* (the old temporary Phase 6A login layout was removed with the
+   Phase 7 designed login page - see pages.css "Login page" section) */
 
 /* ----- main layout (after login) ----- */
 

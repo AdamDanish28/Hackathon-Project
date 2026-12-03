@@ -253,3 +253,10 @@ the student scope is complete).
 | Q4 | Group number | Leader | Phase 9 |
 | Q5 | Maven not installed (not required — javac/java is enough) | Team | decide only if lecturer requires a build tool |
 | Q6 | **Pre-existing bug found 3 Dec**: T-R17 (3-day reminder for an event only 2 days away) — `rm.register(...)` accepts it; the test expects `InvalidEventDataException`. Present since Phase 3; unrelated to AI. Needs a look in `Registration.validateReminder` or the register rule chain | Adam/Azzam | before Phase 8 |
+
+### Phase 8 — Student UI redesign (3 Dec 2026)
+- [x] All 5 Regular User design references implemented (event feed, dashboard, calendar, Ask CampusPulse, submit event request) + shell (navy 256px sidebar w/ icons + gold active, topbar w/ Playfair title/subtitle + theme toggle + pill user chip) in css/student.css + pages — no Tailwind/CDN, self-hosted fonts
+- [x] Backend extensions: Event.endTime + submitterId (optional 14th/15th events.txt fields, back-compat), "Community / Social" category, `EventManager.submitEventRequest`/`getRequestsByStudent`, `POST/GET /api/me/requests`, feed `when=week|all`, dashboard nextEvent/requestCounts/upcomingEvents, admin pending names student submitters
+- [x] Tests: `Phase8StudentTest` **26/26** (submission rules, ownership/visibility, admin approval lifecycle, end-time + submitter persistence, new filters); full regression re-run — P3 47, P4 38, P5.5 25, P6A 37, P6B 53, P6C 51, P6D 32, P7 24 — all PASS
+- [x] Browser-verified live: feed (digest banner, filters, 3-col cards), dashboard KPIs/categories/Next Up, calendar day-select + jump list + agenda, Ask chat (live AI), request submission -> pending -> admin approval -> feed visible -> dashboard "1 approved"; dark mode from auth palette; Inter/Playfair confirmed via document.fonts + computed styles
+- [x] Docs updated: API_CONTRACT.md (Phase 8 section), BUSINESS_RULES.md (§2 exception, §4 category + end time), TEST_PLAN.md, ARCHITECTURE.md

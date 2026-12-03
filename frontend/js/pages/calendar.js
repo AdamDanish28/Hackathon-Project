@@ -1,13 +1,17 @@
-/**
- * CampusPulse My Calendar page (Phase 6B).
+﻿/**
+ * CampusPulse My Calendar page (Phase 8 redesign).
  *
- * Month grid of the student's registered events, day selection with
- * that day's events, upcoming list with countdowns, reminder editor
- * and the .ics export. All data comes from GET /api/calendar
- * (registrations joined with events in Java).
+ * Layout from design-references/Regular User/
+ * campuspulse_student_my_calendar: monthly calendar with large day
+ * cells and event chips, month toolbar (chevrons + Today + legend),
+ * a right-hand selected-day agenda, and an upcoming-events jump
+ * list. Data comes from GET /api/calendar (real Java backend).
+ *
+ * Reminder editing, cancellation and .ics export (Phase 6B) are
+ * preserved. SECURITY: textContent only, never innerHTML with data.
  */
 
-/* global CampusPulseApi, CampusPulseUI, CampusPulseRouter */
+/* global CampusPulseApi, CampusPulseUI, CampusPulseRouter, fetch, URL */
 
 const CalendarPage = (() => {
     "use strict";
@@ -16,60 +20,113 @@ const CalendarPage = (() => {
     const MONTHS = ["January", "February", "March", "April", "May", "June",
         "July", "August", "September", "October", "November", "December"];
 
-    let viewYear = new Date().getFullYear();
-    let viewMonth = new Date().getMonth();
-    let selectedDate = null;
     let calendarData = null;
+    let viewYear = 0;
+    let viewMonth = 0;
+    let selectedDate = null;
 
     function render(query, container) {
-        const card = UI.el("div", "card mb-4");
-        card.appendChild(UI.el("h2", "card-title", "My Calendar"));
-        const grid = UI.el("div", "calendar-grid");
+        const today = new Date();
+        viewYear = today.getFullYear();
+        viewMonth = today.getMonth();
+        selectedDate = isoOf(viewYear, viewMonth, today.getDate());
+
+        const layout = UI.el("div", "calendar-grid-cp");
+
+        // left: monthly calendar
+        const calCard = UI.el("section", "cp-card");
+        calCard.setAttribute("aria-label", "Monthly calendar");
+        const grid = UI.el("div", "cal-body-cp");
         grid.setAttribute("id", "calendar-grid");
-        grid.appendChild(UI.loading("Loading calendar\u2026"));
-        card.appendChild(grid);
-        container.appendChild(card);
+        const toolbar = UI.el("div");
+        toolbar.setAttribute("id", "calendar-toolbar");
+        const weekdays = UI.el("div", "cal-weekdays");
+        for (const day of ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]) {
+            weekdays.appendChild(UI.el("span", null, day));
+        }
+        calCard.appendChild(toolbar);
+        calCard.appendChild(weekdays);
+        calCard.appendChild(grid);
+        layout.appendChild(calCard);
 
-        const dayCard = UI.el("div", "card mb-4");
-        dayCard.setAttribute("id", "day-card");
-        container.appendChild(dayCard);
+        // right: agenda + upcoming
+        const aside = UI.el("aside");
+        aside.style.display = "flex";
+        aside.style.flexDirection = "column";
+        aside.style.gap = "24px";
 
-        const upCard = UI.el("div", "card");
-        upCard.appendChild(UI.el("h2", "card-title", "Upcoming events"));
-        const upBox = UI.el("div");
+        const agendaCard = UI.el("section", "cp-card");
+        agendaCard.setAttribute("aria-label", "Day agenda");
+        const agendaHeader = UI.el("div", "agenda-header");
+        const titles = UI.el("div");
+        titles.style.flex = "1";
+        titles.style.minWidth = "0";
+        titles.appendChild(UI.el("span", "cp-label-sm", "Selected Day"));
+        const agendaTitle = UI.el("h2", "cal-month-title", "");
+        agendaTitle.setAttribute("id", "agenda-date");
+        titles.appendChild(agendaTitle);
+        agendaHeader.appendChild(titles);
+        const agendaBadge = UI.el("span", "cp-pill cp-pill-soft", "");
+        agendaBadge.setAttribute("id", "agenda-badge");
+        agendaHeader.appendChild(agendaBadge);
+        agendaCard.appendChild(agendaHeader);
+
+        const agendaBody = UI.el("div");
+        agendaBody.setAttribute("id", "agenda-body");
+        agendaBody.style.display = "flex";
+        agendaBody.style.flexDirection = "column";
+        agendaBody.style.gap = "12px";
+        agendaBody.appendChild(UI.loading("Loading calendar\u2026"));
+        agendaCard.appendChild(agendaBody);
+        aside.appendChild(agendaCard);
+
+        const upCard = UI.el("section", "cp-card");
+        const upHeader = UI.el("div", "agenda-header");
+        const upTitles = UI.el("div");
+        upTitles.appendChild(UI.el("h2", "cal-month-title",
+            "Upcoming in " + MONTHS[viewMonth].slice(0, 3)));
+        upTitles.setAttribute("id", "upcoming-title");
+        const upCount = UI.el("span", "cp-label-sm");
+        upCount.setAttribute("id", "upcoming-count");
+        upCount.classList.add("cp-num");
+        upHeader.appendChild(upTitles);
+        upHeader.appendChild(upCount);
+        upCard.appendChild(upHeader);
+        const upBox = UI.el("div", "jump-list");
         upBox.setAttribute("id", "upcoming-list");
         upBox.appendChild(UI.loading("Loading\u2026"));
         upCard.appendChild(upBox);
-        const exportRow = UI.el("div", "mt-4");
-        exportRow.appendChild(UI.button("Export calendar (.ics)", "secondary",
-            downloadIcs));
-        exportRow.appendChild(UI.el("span", "text-muted",
-            "  \u2014 for Google Calendar, Outlook, phone calendars"));
-        upCard.appendChild(exportRow);
-        container.appendChild(upCard);
 
+        const exportBtn = UI.el("button", "cp-btn cp-btn-outline");
+        exportBtn.appendChild(UI.icon("download"));
+        exportBtn.appendChild(UI.el("span", null, "Export .ics"));
+        exportBtn.addEventListener("click", downloadIcs);
+        upCard.appendChild(exportBtn);
+        aside.appendChild(upCard);
+
+        layout.appendChild(aside);
+        container.appendChild(layout);
         loadData();
         return null;
     }
 
     async function loadData() {
+        let data;
         try {
-            calendarData = await CampusPulseApi.calendar();
+            data = await CampusPulseApi.calendar();
         } catch (err) {
-            const grid = document.getElementById("calendar-grid");
-            if (grid) {
-                grid.innerHTML = "";
-                grid.appendChild(UI.alert("error", friendly(err)));
-            }
-            const up = document.getElementById("upcoming-list");
-            if (up) {
-                up.innerHTML = "";
+            const body = document.getElementById("agenda-body");
+            if (body) {
+                body.replaceChildren();
+                body.appendChild(UI.alert("error", friendly(err)));
             }
             return;
         }
+        calendarData = data;
+        drawToolbar();
         drawGrid();
-        drawUpcoming();
         drawDay();
+        drawUpcoming();
     }
 
     // ----- month grid -----
@@ -85,89 +142,127 @@ const CalendarPage = (() => {
         return out;
     }
 
+    function drawToolbar() {
+        const toolbar = document.getElementById("calendar-toolbar");
+        if (!toolbar) {
+            return;
+        }
+        toolbar.replaceChildren();
+        toolbar.className = "cal-toolbar";
+
+        const left = UI.el("div", "cal-toolbar-left");
+        const navPair = UI.el("div");
+        navPair.style.display = "flex";
+        navPair.style.alignItems = "center";
+        navPair.style.gap = "6px";
+
+        const prev = UI.el("button", "cal-nav-btn material-symbols-outlined",
+            "chevron_left");
+        prev.setAttribute("aria-label", "Previous month");
+        prev.addEventListener("click", () => shiftMonth(-1));
+        navPair.appendChild(prev);
+
+        const next = UI.el("button", "cal-nav-btn material-symbols-outlined",
+            "chevron_right");
+        next.setAttribute("aria-label", "Next month");
+        next.addEventListener("click", () => shiftMonth(1));
+        navPair.appendChild(next);
+        left.appendChild(navPair);
+
+        const title = UI.el("h2", "cal-month-title",
+            MONTHS[viewMonth] + " " + viewYear);
+        left.appendChild(title);
+
+        const todayBtn = UI.el("button", "cal-today-btn", "Today");
+        todayBtn.addEventListener("click", () => {
+            const now = new Date();
+            viewYear = now.getFullYear();
+            viewMonth = now.getMonth();
+            selectedDate = isoOf(viewYear, viewMonth, now.getDate());
+            drawToolbar();
+            drawGrid();
+            drawDay();
+        });
+        left.appendChild(todayBtn);
+        toolbar.appendChild(left);
+
+        const legend = UI.el("div", "cal-legend");
+        const item1 = UI.el("span", "cal-legend-item");
+        item1.appendChild(UI.el("span", "cal-legend-dot cal-legend-dot-navy"));
+        item1.appendChild(UI.el("span", null, "Registered"));
+        legend.appendChild(item1);
+        const item2 = UI.el("span", "cal-legend-item");
+        item2.appendChild(UI.el("span", "cal-legend-dot cal-legend-dot-gold"));
+        item2.appendChild(UI.el("span", null, "Workshop"));
+        legend.appendChild(item2);
+        toolbar.appendChild(legend);
+    }
+
     function drawGrid() {
         const grid = document.getElementById("calendar-grid");
         if (!grid) {
             return;
         }
-        grid.innerHTML = "";
-
-        // month navigation
-        const nav = UI.el("div", "calendar-nav");
-        nav.appendChild(UI.button("\u2039", "secondary", () => {
-            shiftMonth(-1);
-        }, "btn-sm"));
-        const title = UI.el("strong", null,
-            MONTHS[viewMonth] + " " + viewYear);
-        title.setAttribute("id", "calendar-title");
-        nav.appendChild(title);
-        nav.appendChild(UI.button("\u203A", "secondary", () => {
-            shiftMonth(1);
-        }, "btn-sm"));
-        nav.appendChild(UI.button("Today", "link", () => {
-            viewYear = new Date().getFullYear();
-            viewMonth = new Date().getMonth();
-            selectedDate = null;
-            drawGrid();
-            drawDay();
-        }, "btn-sm"));
-        grid.appendChild(nav);
-
-        // weekday header
-        const head = UI.el("div", "calendar-head");
-        for (const day of ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]) {
-            head.appendChild(UI.el("div", "calendar-dow", day));
-        }
-        grid.appendChild(head);
-
-        // day cells (leading blanks for the first weekday)
+        grid.replaceChildren();
         const first = new Date(viewYear, viewMonth, 1);
         const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
-        const cells = UI.el("div", "calendar-body");
         for (let i = 0; i < first.getDay(); i++) {
-            cells.appendChild(UI.el("div", "calendar-cell calendar-blank"));
+            grid.appendChild(UI.el("div"));
+            grid.lastChild.setAttribute("aria-hidden", "true");
         }
         const today = new Date();
         for (let day = 1; day <= daysInMonth; day++) {
             const iso = isoOf(viewYear, viewMonth, day);
-            const hasEvents = eventsOn(iso).length > 0;
-            const cell = UI.el("div",
-                "calendar-cell" + (hasEvents ? " has-events" : ""));
-            if (today.getFullYear() === viewYear
-                    && today.getMonth() === viewMonth
-                    && today.getDate() === day) {
+            const dayEvents = eventsOn(iso);
+            const cell = UI.el("button", "cal-day");
+            cell.setAttribute("type", "button");
+            cell.setAttribute("data-day", String(day));
+            cell.setAttribute("aria-label",
+                iso + (dayEvents.length ? ", " + dayEvents.length
+                    + " event(s)" : ""));
+
+            const isToday = today.getFullYear() === viewYear
+                && today.getMonth() === viewMonth && today.getDate() === day;
+            if (isToday) {
                 cell.classList.add("today");
             }
             if (selectedDate === iso) {
                 cell.classList.add("selected");
             }
-            const num = UI.el("span", "calendar-day", String(day));
-            cell.appendChild(num);
-            if (hasEvents) {
-                cell.appendChild(UI.el("span", "calendar-dot", "\u2022"));
-                cell.setAttribute("title",
-                    eventsOn(iso).length + " event(s)");
+
+            const numRow = UI.el("div");
+            numRow.style.width = "100%";
+            numRow.style.display = "flex";
+            numRow.style.justifyContent = "space-between";
+            numRow.appendChild(UI.el("span", "cal-day-number cp-num",
+                String(day)));
+            if (isToday) {
+                numRow.appendChild(UI.el("span", "cp-label-sm",
+                    "Today")).style.color = "var(--cp-navy)";
             }
-            cell.setAttribute("role", "button");
-            cell.setAttribute("tabindex", "0");
-            cell.setAttribute("aria-label",
-                iso + (hasEvents ? ", " + eventsOn(iso).length
-                    + " event(s)" : ""));
-            const pick = () => {
+            cell.appendChild(numRow);
+
+            if (dayEvents.length > 0) {
+                const chip = UI.el("span", "cal-day-chip",
+                    chipText(dayEvents[0]));
+                if (dayEvents[0].category === "Workshop") {
+                    chip.classList.add("cal-day-chip-gold");
+                }
+                cell.appendChild(chip);
+            }
+
+            cell.addEventListener("click", () => {
                 selectedDate = iso;
                 drawGrid();
                 drawDay();
-            };
-            cell.addEventListener("click", pick);
-            cell.addEventListener("keydown", (e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    pick();
-                }
             });
-            cells.appendChild(cell);
+            grid.appendChild(cell);
         }
-        grid.appendChild(cells);
+    }
+
+    function chipText(reg) {
+        const title = reg.title || "Event";
+        return title.length > 10 ? title.substring(0, 10) : title;
     }
 
     function shiftMonth(delta) {
@@ -179,8 +274,10 @@ const CalendarPage = (() => {
             viewMonth = 0;
             viewYear++;
         }
+        drawToolbar();
         drawGrid();
         drawDay();
+        drawUpcoming();
     }
 
     function isoOf(year, month, day) {
@@ -189,105 +286,156 @@ const CalendarPage = (() => {
         return year + "-" + mm + "-" + dd;
     }
 
-    // ----- selected day -----
+    // ----- selected day agenda -----
 
     function drawDay() {
-        const card = document.getElementById("day-card");
-        if (!card) {
+        const body = document.getElementById("agenda-body");
+        const dateEl = document.getElementById("agenda-date");
+        const badge = document.getElementById("agenda-badge");
+        if (!body || !dateEl) {
             return;
         }
-        card.innerHTML = "";
-        if (!selectedDate) {
-            card.appendChild(UI.el("p", "text-muted",
-                "Select a day in the calendar to see its events."));
-            return;
-        }
-        card.appendChild(UI.el("h3", "card-title",
-            UI.formatDate(selectedDate)));
+        body.replaceChildren();
+        dateEl.textContent = UI.formatDate(selectedDate);
+
         const events = eventsOn(selectedDate);
         if (events.length === 0) {
-            card.appendChild(UI.el("p", "text-muted",
-                "No events on this day."));
+            badge.textContent = "Free Day";
+            badge.className = "cp-pill cp-pill-soft";
+            const box = UI.el("div", "agenda-event-box");
+            box.appendChild(UI.el("span", "cp-body-md",
+                "No registered events on this day."));
+            const browse = UI.el("button", "cp-btn cp-btn-outline");
+            browse.appendChild(UI.el("span", null, "Browse Event Feed"));
+            browse.appendChild(UI.icon("arrow_forward"));
+            browse.addEventListener("click", () => {
+                CampusPulseRouter.go("/events");
+            });
+            box.appendChild(browse);
+            body.appendChild(box);
             return;
         }
-        const list = UI.el("div", "day-events");
+
+        badge.textContent = events.length === 1 ? "1 Event"
+            : events.length + " Events";
+        badge.className = "cp-pill cp-pill-success";
         for (const reg of events) {
-            list.appendChild(regRow(reg, false));
+            body.appendChild(agendaEvent(reg));
         }
-        card.appendChild(list);
     }
 
-    /** One registration row with reminder edit + cancel + details. */
-    function regRow(reg, withCountdown) {
-        const row = UI.el("div", "reg-row");
+    function agendaEvent(reg) {
+        const box = UI.el("div", "agenda-event-box");
+        const titleRow = UI.el("div", "agenda-event-title-row");
+        titleRow.appendChild(UI.el("span", "agenda-event-title",
+            reg.title || reg.eventId));
+        titleRow.appendChild(UI.el("span", "cp-pill cp-pill-gold",
+            reg.category || "Event"));
+        box.appendChild(titleRow);
 
-        const main = UI.el("div", "reg-main");
-        main.appendChild(UI.el("strong", null, reg.title || reg.eventId));
-        const meta = UI.el("div", "event-meta");
-        meta.appendChild(UI.el("span", null,
-            "\uD83D\uDD52 " + (reg.eventTime || "")));
-        if (reg.venue) {
-            meta.appendChild(UI.el("span", null, "\uD83D\uDCCD " + reg.venue));
-        }
-        if (reg.feeDisplay) {
-            meta.appendChild(UI.el("span", null, reg.feeDisplay));
-        }
-        if (withCountdown && reg.isUpcoming) {
-            meta.appendChild(UI.badge(UI.countdownText(reg.eventDate), "primary"));
-        }
-        if (reg.reminder && reg.reminder !== "NONE") {
-            meta.appendChild(UI.badge("reminder " + reg.reminder, "warning"));
-        }
-        main.appendChild(meta);
-        row.appendChild(main);
+        const meta = UI.el("div", "agenda-meta");
+        meta.appendChild(metaRow("schedule",
+            (reg.eventTime || "") + eventEndText(reg)));
+        meta.appendChild(metaRow("location_on", reg.venue || "-"));
+        meta.appendChild(metaRow("groups",
+            reg.club ? "Hosted by " + reg.club : "Hosted by UM"));
+        box.appendChild(meta);
 
-        const actions = UI.el("div", "reg-actions");
-        actions.appendChild(UI.button("Details", "secondary", () => {
+        const actions = UI.el("div", "agenda-actions");
+        const view = UI.el("button", "cp-btn cp-btn-gold");
+        view.appendChild(UI.el("span", null, "View Event Details"));
+        view.appendChild(UI.icon("arrow_forward"));
+        view.addEventListener("click", () => {
             CampusPulseRouter.go("/event/" + reg.eventId);
-        }, "btn-sm"));
-        actions.appendChild(UI.button("Reminder", "secondary", () => {
+        });
+        actions.appendChild(view);
+        box.appendChild(actions);
+
+        const manage = UI.el("div", "agenda-actions");
+        manage.appendChild(UI.button("Reminder", "secondary", () => {
             reminderFlow(reg);
-        }, "btn-sm"));
-        actions.appendChild(UI.button("Cancel", "danger", () => {
+        }, "cp-btn cp-btn-outline btn-sm"));
+        manage.appendChild(UI.button("Cancel registration", "danger", () => {
             cancelFromCalendar(reg);
-        }, "btn-sm"));
-        row.appendChild(actions);
+        }, "cp-btn cp-btn-outline btn-sm"));
+        box.appendChild(manage);
+        return box;
+    }
+
+    function eventEndText(reg) {
+        return reg.endTime ? " \u2013 " + reg.endTime : "";
+    }
+
+    function metaRow(iconName, text) {
+        const row = UI.el("div", "agenda-meta-row");
+        row.appendChild(UI.icon(iconName));
+        row.appendChild(UI.el("span", null, text));
         return row;
     }
 
-    // ----- upcoming -----
+    // ----- upcoming jump list -----
 
     function drawUpcoming() {
         const box = document.getElementById("upcoming-list");
+        const count = document.getElementById("upcoming-count");
         if (!box) {
             return;
         }
-        box.innerHTML = "";
+        box.replaceChildren();
         const upcoming = (calendarData && calendarData.upcoming) || [];
+        if (count) {
+            count.textContent = upcoming.length
+                + (upcoming.length === 1 ? " event" : " events");
+        }
         if (upcoming.length === 0) {
-            box.appendChild(UI.emptyState(
-                "No upcoming events",
+            box.appendChild(UI.emptyState("No upcoming events",
                 "Register for events from the Event Feed to see them here."));
             return;
         }
-        const list = UI.el("div", "day-events");
         for (const reg of upcoming) {
-            list.appendChild(regRow(reg, true));
+            box.appendChild(jumpRow(reg));
         }
-        box.appendChild(list);
         if (calendarData.remindersDue > 0) {
-            box.appendChild(UI.alert("warning",
+            const note = UI.alert("warning",
                 "You have " + calendarData.remindersDue
-                + " reminder(s) due today."));
+                + " reminder(s) due today.");
+            box.appendChild(note);
         }
     }
 
-    // ----- reminder editor -----
+    function jumpRow(reg) {
+        const btn = UI.el("button", "jump-event-btn");
+        const d = reg.eventDate ? new Date(reg.eventDate + "T00:00:00")
+            : new Date();
+        const block = UI.el("div", "jump-date-block"
+            + (reg.category === "Workshop" ? "" : " jump-navy"));
+        block.appendChild(UI.el("span", "jump-date-day cp-num",
+            String(d.getDate())));
+        block.appendChild(UI.el("span", "jump-date-mon",
+            MONTHS[d.getMonth()].slice(0, 3).toUpperCase()));
+        btn.appendChild(block);
+
+        const titles = UI.el("div", "jump-titles");
+        titles.appendChild(UI.el("span", "jump-title",
+            reg.title || reg.eventId));
+        titles.appendChild(UI.el("span", "jump-sub",
+            (reg.eventTime || "") + " \u00B7 " + (reg.venue || "-")));
+        btn.appendChild(titles);
+
+        btn.addEventListener("click", () => {
+            selectedDate = reg.eventDate;
+            drawGrid();
+            drawDay();
+        });
+        return btn;
+    }
+
+    // ----- reminder editor (Phase 6B, preserved) -----
 
     function reminderFlow(reg) {
-        const field = UI.el("div", "field");
-        field.appendChild(UI.el("label", null, "Reminder"));
-        const sel = UI.el("select", "select");
+        const field = UI.el("div", "cp-field");
+        field.appendChild(UI.el("label", "cp-label cp-label-md", "Reminder"));
+        const sel = UI.el("select", "cp-select");
         const pairs = [["NONE", "No reminder"], ["1H", "1 hour before"],
             ["1D", "1 day before"], ["3D", "3 days before"]];
         for (const pair of pairs) {
@@ -299,7 +447,7 @@ const CalendarPage = (() => {
             sel.appendChild(opt);
         }
         field.appendChild(sel);
-        field.appendChild(UI.el("span", "field-hint",
+        field.appendChild(UI.el("span", "cp-label-sm",
             "Java validates the choice (a reminder must be set before "
             + "it would fire)."));
 
@@ -315,7 +463,7 @@ const CalendarPage = (() => {
                 loadData();
             } catch (err) {
                 save.disabled = false;
-                errorBox.innerHTML = "";
+                errorBox.replaceChildren();
                 errorBox.appendChild(UI.alert("error", friendly(err)));
                 errorBox.style.display = "block";
             }
@@ -343,12 +491,10 @@ const CalendarPage = (() => {
         }
     }
 
-    // ----- .ics export -----
+    // ----- .ics export (Phase 6B, preserved) -----
 
-    /** Triggers a file download of the iCalendar file via the API. */
     function downloadIcs() {
-        const url = "/api/calendar/export.ics";
-        fetch(url, {
+        fetch("/api/calendar/export.ics", {
             method: "GET",
             headers: { "X-Requested-With": "XMLHttpRequest" },
             credentials: "same-origin"
