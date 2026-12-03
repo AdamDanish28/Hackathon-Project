@@ -167,9 +167,13 @@ public class EventManager {
 
     /**
      * Searches by keyword in title, description, venue and category.
-     * Case does not matter. Exact-size result array.
+     * Case does not matter. Exact-size result array. A null or blank
+     * keyword safely returns an empty array (no crash).
      */
     public Event[] searchByKeyword(String keyword) {
+        if (keyword == null || keyword.trim().isEmpty()) {
+            return new Event[0];
+        }
         String lower = keyword.toLowerCase();
         int count = 0;
         for (int i = 0; i < eventCount; i++) {
@@ -303,7 +307,141 @@ public class EventManager {
         }
     }
 
+    // ----- AI / feed support (Phase 5.5) -----
+
+    /**
+     * APPROVED events happening in the next 7 days (today included),
+     * date+time sorted. Feeds the weekly summary (R-AI5) and the
+     * Event Feed's "This Week" section. Plain loops, no Collections.
+     */
+    public Event[] getEventsNext7Days(LocalDate today) {
+        LocalDate lastDay = today.plusDays(6);   // today + 6 = 7 days window
+        Event[] approved = getApprovedEvents();
+        int count = 0;
+        for (int i = 0; i < approved.length; i++) {
+            LocalDate d = approved[i].getDate();
+            if (!d.isBefore(today) && !d.isAfter(lastDay)) {
+                count++;
+            }
+        }
+        Event[] result = new Event[count];
+        int pos = 0;
+        for (int i = 0; i < approved.length; i++) {
+            LocalDate d = approved[i].getDate();
+            if (!d.isBefore(today) && !d.isAfter(lastDay)) {
+                result[pos] = approved[i];
+                pos++;
+            }
+        }
+        sortByDateTime(result);
+        return result;
+    }
+
+    /**
+     * The events the Ask CampusPulse chatbot may use for a question:
+     * keyword matches first; if there are none, the next 20 upcoming
+     * APPROVED events (so the AI can say "not there" honestly).
+     * Selection stays in the backend so students can never see
+     * PENDING/REJECTED events through the chatbot (BUSINESS_RULES §2).
+     */
+    public Event[] getChatbotContext(String question, LocalDate today) {
+        Event[] upcoming = getUpcomingEvents(today);
+        // count keyword matches among upcoming events
+        int matches = 0;
+        for (int i = 0; i < upcoming.length; i++) {
+            if (chatbotMatches(upcoming[i], question)) {
+                matches++;
+            }
+        }
+        if (matches > 0) {
+            Event[] result = new Event[matches];
+            int pos = 0;
+            for (int i = 0; i < upcoming.length; i++) {
+                if (chatbotMatches(upcoming[i], question)) {
+                    result[pos] = upcoming[i];
+                    pos++;
+                }
+            }
+            return result;
+        }
+        // no keyword match: next 20 upcoming, capped
+        int n = Math.min(upcoming.length, 20);
+        Event[] result = new Event[n];
+        for (int i = 0; i < n; i++) {
+            result[i] = upcoming[i];
+        }
+        return result;
+    }
+
+    /**
+     * True when any word of the question (length >= 3, common words
+     * ignored) appears in the event's title, description, venue or
+     * category - same matching logic as the AIFallback chatbot.
+     */
+    private boolean chatbotMatches(Event e, String question) {
+        String[] words = question.toLowerCase().split("\\W+");
+        String hay = (e.getTitle() + " " + e.getDescription() + " "
+                + e.getVenue() + " " + e.getCategory()).toLowerCase();
+        for (int i = 0; i < words.length; i++) {
+            String w = words[i];
+            if (w.length() >= 3 && !isStopWord(w) && hay.contains(w)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Tiny common words that would match everything. */
+    private static boolean isStopWord(String w) {
+        return w.equals("the") || w.equals("and") || w.equals("any")
+                || w.equals("are") || w.equals("for") || w.equals("this")
+                || w.equals("that") || w.equals("when") || w.equals("what")
+                || w.equals("where") || w.equals("which") || w.equals("who")
+                || w.equals("how") || w.equals("event") || w.equals("events")
+                || w.equals("coming") || w.equals("up") || w.equals("there");
+    }
+
     // ----- ID generation -----
+
+    /** Stats helper (Dashboard, Phase 7): count of APPROVED events per category. */
+    public int[] countByCategory() {
+        Event[] approved = getApprovedEvents();
+        int[] counts = new int[Event.CATEGORIES.length];
+        for (int i = 0; i < approved.length; i++) {
+            for (int c = 0; c < Event.CATEGORIES.length; c++) {
+                if (approved[i].getCategory().equalsIgnoreCase(Event.CATEGORIES[c])) {
+                    counts[c]++;
+                }
+            }
+        }
+        return counts;
+    }
+
+    /** Stats helper (Dashboard): titles of the clubs hosting APPROVED events. */
+    public String[] getActiveClubs() {
+        Event[] approved = getApprovedEvents();
+        int count = 0;
+        String[] found = new String[approved.length];
+        for (int i = 0; i < approved.length; i++) {
+            boolean seen = false;
+            for (int j = 0; j < count; j++) {
+                if (found[j].equalsIgnoreCase(approved[i].getClub())) {
+                    seen = true;
+                }
+            }
+            if (!seen) {
+                found[count] = approved[i].getClub();
+                count++;
+            }
+        }
+        String[] result = new String[count];
+        for (int i = 0; i < count; i++) {
+            result[i] = found[i];
+        }
+        return result;
+    }
+
+    // ----- real ID generation -----
 
     /** Next free event ID, e.g. "E007" if E001-E006 exist. */
     public String generateEventId() {

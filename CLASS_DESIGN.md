@@ -124,6 +124,7 @@ public EventFullException()              { this("Event is full"); }    // defaul
 | reminder | `String` | NONE / 1H / 1D / 3D |
 | paymentRef | `String` | for paid events, else "-" |
 | teamName, teamSize | `String` / `int` | for competitions, else "-" / 0 |
+| `validateReminder(Event)` | `void` throws `InvalidEventDataException` | Phase 5.5 fix: `LocalDateTime` + `ChronoUnit.HOURS` against the event START (date + time); 1H needs ≥ 1 h, 1D ≥ 24 h, 3D ≥ 72 h until start; started events reject all reminders |
 | `getFileLine()` | `String` | `RegID\|StudentID\|EventID\|Date\|Extra` (Extra packs reminder+payment+team) |
 
 ## 4. Manager classes (Phase 3, package `campuspulse.manager`)
@@ -145,7 +146,10 @@ All storage is **plain arrays + counters**; all loops are plain `for`.
 - `findById(String id)` → `Event` or `null`
 - `updateEvent(Event e)` — replace by ID
 - `setStatus(String id, String status)` — approve/reject
-- `searchByKeyword(String keyword)` → `Event[]` + count (new small array of matches; storage untouched)
+- `searchByKeyword(String keyword)` → `Event[]` + count (new small array of matches; storage untouched; null/blank keyword returns an empty array — Phase 5.5 fix)
+- `getEventsNext7Days(LocalDate today)` → `Event[]` — APPROVED events in the next 7 days, sorted (weekly summary / This Week; Phase 5.5)
+- `getChatbotContext(String question, LocalDate today)` → `Event[]` — keyword-matching APPROVED upcoming events, else the next 20 upcoming; the chatbot's authorisation stays in the backend (Phase 5.5)
+- `countByCategory()` → `int[7]` aligned to `Event.CATEGORIES`; `getActiveClubs()` → `String[]` (dashboard stats; Phase 5.5)
 - `filterByCategory(String category)` → `Event[]` + count
 - `getApprovedEvents()`, `getPendingEvents()`, `getPastEvents(LocalDate today)` → `Event[]` + count
 - `generateEventId()` → `"E" + (highest number + 1)` padded to 3 digits
@@ -153,11 +157,13 @@ All storage is **plain arrays + counters**; all loops are plain `for`.
 ### RegistrationManager
 - `Registration[1000] registrations; int registrationCount;`
 - `register(User user, String eventId, Registration details)` → runs the rule chain:
-  exists → approved → not past → not full (`EventFullException`) → before deadline
-  (`DeadlinePassedException`) → not duplicate (`DuplicateRegistrationException`) →
-  no clash (`EventClashException`, checked by scanning the student's registrations and
-  calling `event.overlaps(...)`) → `event.validateRegistration(details)` (polymorphism)
-  → then `seatsLeft` recount, add to array, save.
+  exists → approved → not past (`DeadlinePassedException` for past events only —
+  same-day events stay open; the deadline rule is the cutoff, Phase 5.5) → not full
+  (`EventFullException`) → before deadline (`DeadlinePassedException`) → not duplicate
+  (`DuplicateRegistrationException`) → no clash (`EventClashException`, checked by
+  scanning the student's registrations and calling `event.overlaps(...)`) →
+  reminder validity (`validateReminder`, hours-based) → `event.validateRegistration(details)`
+  (polymorphism) → then `seatsLeft` recount, add to array, save.
 - `cancel(String studentId, String eventId)` — removes (shift-left), re-saves
 - `getByStudent(String studentId)` → `Registration[]` + count (My Calendar source)
 - `getByEvent(String eventId)` → `Registration[]` + count (club admin view)

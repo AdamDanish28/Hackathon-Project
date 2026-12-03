@@ -128,6 +128,23 @@ Created: `AIResult.java`, `AIFallback.java` in `src/campuspulse/ai/`; the five f
 - [x] Regressions: Phase 5C 42/42, Phase 2 smoke, Phase 3 46/47 (known T-R17, Q6), Phase 4 38/38; no Collections (grep), key secure (grep + git check-ignore)
 - [x] All T-5.x test cases pass — T-AI1/2/6/7/8/9/10/11 PASS (simulated + live, 5C); T-AI3/4/5 now also verified by simulated failure scenarios (5D); full network-off run still planned for Phase 8
 
+## Phase 5.5 — Backend stabilization and frontend readiness ✅ (3 Dec 2026)
+Review of the whole Phases 0–5 backend; full report in PHASE_5_5_REPORT.md.
+- [x] Baseline independently reproduced: 177/178, only T-R17 failing
+- [x] **Bug fixed — `validateReminder` used `LocalDate.compareTo()` (returns −1/0/1, not days)**: rewritten with `LocalDateTime` + `ChronoUnit.HOURS`; 1H/1D/3D now measured in real hours before the event START; boundary matrix tested (Phase5_5Test)
+- [x] **Bug fixed — T-R17**: root cause was a hardcoded 3 Dec 2026 "today"; all Phase3Test dates converted to today-relative; T-R17 now passes for the RIGHT reason (reminder rule, exact message asserted)
+- [x] **Bug fixed — undocumented same-day rejection removed from `register()`**: BUSINESS_RULES §3 closes only past events; the deadline rule governs cutoff (same-day event with today-deadline is registrable; past-deadline rejected) — both tested
+- [x] **Bug fixed — tests passing via unrelated exceptions**: T-R16 (was PENDING-event → Unauthorized first) now uses a fresh APPROVED event and asserts the reminder message; T-R3's event is now future-dated with a past deadline so ONLY the deadline rule can fire
+- [x] **Bug fixed — `searchByKeyword(null)` NPE**: null/blank now return an empty array (tested)
+- [x] **Credential check**: key absent from all sources/docs (grep), config.txt git-ignored — re-verified
+- [x] **New backend methods for Phase 6** (tested): `EventManager.getEventsNext7Days`, `getChatbotContext` (authorised, APPROVED-only chatbot context — selection stays in the backend), `countByCategory`, `getActiveClubs`
+- [x] **FRONTEND_INTEGRATION.md** created: screen-by-screen contract (classes, methods, parameters, returns, exceptions, permissions) for all 8 screens + dashboard
+- [x] **SeedData.java**: today-relative fictional demo data (all roles/categories/types/statuses, full event, past event, same-day event, registrations); never overwrites; loads through the real FileManager with zero reports; README.md created (compile/run/test instructions)
+- [x] **Final verification**: COMPILE OK (all sources), Phase 2 smoke, Phase 3 **47/47** (was 46/47), Phase 4 38/38, Phase5_5Test **25/25** (new), Phase 5C 42/42, Phase 5D 51/51 → **203/203 offline assertions**; no Collections; key secure
+- [x] **GO recommendation for Phase 6** (PHASE_5_5_REPORT.md §10)
+
+### Frontend tool decision (Q1) — still open, needed before Phase 6 starts
+
 ## Phase 6 — Frontend: core screens (Must list)
 Frontend must be decided by now. Classes: ui package, screens 1–6. AI wiring: Create Event paste box → `extractAnnouncementWithFallback()` → editable form; Event Feed top line → `weeklySummaryWithFallback()`; Event Details translate → `translateWithFallback()`; Ask CampusPulse screen → `askCampusPulseWithFallback()` (all never throw; see ARCHITECTURE.md §7 for the threading rule).
 - [ ] Login screen (routes per role, shows InvalidLoginException message)

@@ -1,6 +1,8 @@
 package campuspulse.model;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 
 /**
  * One registration: a student joined an event.
@@ -39,8 +41,11 @@ public class Registration {
 
     /**
      * Reminder validation (BUSINESS_RULES.md §6):
-     * must be one of the 4 choices, the event must be upcoming,
-     * and the reminder must fire before the event starts.
+     * must be one of the 4 choices, the event must not have started,
+     * and the reminder must fire before the event starts. Time is
+     * measured precisely with LocalDateTime + ChronoUnit hours, so a
+     * 1-hour reminder works for an event later today, and a 1-day
+     * reminder for an event in 2 hours is correctly rejected.
      */
     public void validateReminder(Event event) throws
             campuspulse.exception.InvalidEventDataException {
@@ -51,24 +56,29 @@ public class Registration {
         if (reminder.equals(REMINDER_NONE)) {
             return;   // no reminder - nothing else to check
         }
-        LocalDate today = LocalDate.now();
-        if (event.isPast(today) || event.getDate().equals(today)) {
+        // the moment the event starts (date + time together)
+        LocalDateTime eventStart = event.getDate().atTime(event.getTime());
+        LocalDateTime now = LocalDateTime.now();
+        if (!eventStart.isAfter(now)) {
             throw new campuspulse.exception.InvalidEventDataException(
                     "A reminder can only be set for an upcoming event");
         }
-        // days between today and the event
-        int daysUntil = event.getDate().compareTo(today);   // negative = past
-        if (reminder.equals(REMINDER_1H) && daysUntil < 0) {
-            // 1 hour before is fine for any future event (events are later today
-            // only when daysUntil == 0, which we already rejected above)
-        }
-        if (reminder.equals(REMINDER_1D) && daysUntil < 1) {
+        // whole hours between now and the event start
+        long hoursUntil = ChronoUnit.HOURS.between(now, eventStart);
+        if (reminder.equals(REMINDER_1H) && hoursUntil < 1) {
             throw new campuspulse.exception.InvalidEventDataException(
-                    "A 1-day reminder must be before the event starts");
+                    "A 1-hour reminder must be set at least 1 hour before "
+                    + "the event starts");
         }
-        if (reminder.equals(REMINDER_3D) && daysUntil < 3) {
+        if (reminder.equals(REMINDER_1D) && hoursUntil < 24) {
             throw new campuspulse.exception.InvalidEventDataException(
-                    "A 3-day reminder must be set at least 3 days before the event");
+                    "A 1-day reminder must be set at least 24 hours before "
+                    + "the event starts");
+        }
+        if (reminder.equals(REMINDER_3D) && hoursUntil < 72) {
+            throw new campuspulse.exception.InvalidEventDataException(
+                    "A 3-day reminder must be set at least 3 days before "
+                    + "the event starts");
         }
     }
 

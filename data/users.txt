@@ -1,0 +1,6 @@
+STU|S001|Aiman Hakim|student123|coding,sports
+STU|S002|Nurul Iman|student456|volunteering
+STU|S003|Wei Jie|student789|coding,career
+CLUB|C001|PEKOM Admin|club123|PEKOM
+CLUB|C002|Rovers Admin|rovers123|ROVERS
+SYS|A001|Sys Admin|admin123|-

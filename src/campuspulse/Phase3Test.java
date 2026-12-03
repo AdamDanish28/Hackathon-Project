@@ -68,25 +68,26 @@ public class Phase3Test {
         User admin = um.login("C001", "club456");
         User sysAdmin = um.login("A001", "admin789");
 
-        // E001: free workshop, approved, 12 Dec (far future, deadline 10 Dec)
+        LocalDate today = LocalDate.now();
+        // E001: free workshop, approved, 12 days out (1D reminder testable)
         em.createEvent(admin, new FreeEvent(em.generateEventId(), "Coding Night 2.0",
-                null, "DK1 FSKTM", "Workshop", LocalDate.of(2026, 12, 12),
-                LocalTime.of(20, 0), 60, LocalDate.of(2026, 12, 10),
+                null, "DK1 FSKTM", "Workshop", today.plusDays(12),
+                LocalTime.of(20, 0), 60, today.plusDays(10),
                 Event.STATUS_PENDING, "Free food provided"));
-        // E002: paid career talk, approved, 15 Dec
+        // E002: paid career talk, approved, 15 days out
         em.createEvent(admin, new PaidEvent(em.generateEventId(), "Career Talk",
-                null, "BK1", "Career", LocalDate.of(2026, 12, 15),
-                LocalTime.of(14, 0), 100, LocalDate.of(2026, 12, 13),
+                null, "BK1", "Career", today.plusDays(15),
+                LocalTime.of(14, 0), 100, today.plusDays(13),
                 Event.STATUS_PENDING, "RM15 entry", 15.00));
         // E003: competition, pending (never approved in these tests)
         em.createEvent(admin, new CompetitionEvent(em.generateEventId(), "AI Hackathon",
-                null, "Makmal 1", "Competition", LocalDate.of(2026, 12, 20),
-                LocalTime.of(9, 0), 20, LocalDate.of(2026, 12, 15),
+                null, "Makmal 1", "Competition", today.plusDays(20),
+                LocalTime.of(9, 0), 20, today.plusDays(15),
                 Event.STATUS_PENDING, "Team hackathon", 2, 4, "RM500"));
         // E004: small free event, approved, capacity 1 (for the full test)
         em.createEvent(admin, new FreeEvent(em.generateEventId(), "Tiny Talk",
-                null, "DK2", "Academic Talk", LocalDate.of(2026, 12, 14),
-                LocalTime.of(10, 0), 1, LocalDate.of(2026, 12, 12),
+                null, "DK2", "Academic Talk", today.plusDays(14),
+                LocalTime.of(10, 0), 1, today.plusDays(12),
                 Event.STATUS_PENDING, "One seat only"));
 
         // approve E001, E002, E004 only (E003 stays PENDING on purpose)
@@ -162,8 +163,8 @@ public class Phase3Test {
             // T-P1: student cannot create events
             try {
                 em.createEvent(student, new FreeEvent(em.generateEventId(), "X",
-                        null, "DK1", "Workshop", LocalDate.of(2026, 12, 25),
-                        LocalTime.of(10, 0), 10, LocalDate.of(2026, 12, 20),
+                        null, "DK1", "Workshop", LocalDate.now().plusDays(25),
+                        LocalTime.of(10, 0), 10, LocalDate.now().plusDays(20),
                         Event.STATUS_PENDING, "-"));
                 check("T-P1 student cannot create events", false);
             } catch (CampusPulseException e) {
@@ -173,8 +174,8 @@ public class Phase3Test {
             // T-P2: club admin creates for own club -> PENDING
             Event newEvent = em.createEvent(clubAdmin, new FreeEvent(
                     em.generateEventId(), "New Event", "WRONGCLUB", "DK3",
-                    "Sports", LocalDate.of(2026, 12, 25), LocalTime.of(15, 0),
-                    30, LocalDate.of(2026, 12, 20), Event.STATUS_APPROVED, "-"));
+                    "Sports", LocalDate.now().plusDays(25), LocalTime.of(15, 0),
+                    30, LocalDate.now().plusDays(20), Event.STATUS_APPROVED, "-"));
             check("T-P2/T-P3 club forced from profile",
                     newEvent.getClub().equals("PEKOM")
                     && newEvent.getStatus().equals(Event.STATUS_PENDING));
@@ -182,8 +183,8 @@ public class Phase3Test {
             // T-P4: cannot delete another club's event (simulate: system admin
             // deletes the PEKOM event, then club admin tries a non-own event)
             Event otherClub = new FreeEvent("E900", "Other", "ROBOTSOC", "DK4",
-                    "Workshop", LocalDate.of(2026, 12, 25), LocalTime.of(10, 0),
-                    10, LocalDate.of(2026, 12, 20), Event.STATUS_APPROVED, "-");
+                    "Workshop", LocalDate.now().plusDays(25), LocalTime.of(10, 0),
+                    10, LocalDate.now().plusDays(20), Event.STATUS_APPROVED, "-");
             em.addEvent(otherClub);
             try {
                 em.deleteEvent(clubAdmin, "E900");
@@ -203,8 +204,8 @@ public class Phase3Test {
             // T-P5/T-P6: approve and reject a fresh pending event
             Event fresh = em.createEvent(clubAdmin, new FreeEvent(
                     em.generateEventId(), "Approve Test", null, "DK5", "Career",
-                    LocalDate.of(2026, 12, 26), LocalTime.of(10, 0), 10,
-                    LocalDate.of(2026, 12, 22), Event.STATUS_PENDING, "-"));
+                    LocalDate.now().plusDays(26), LocalTime.of(10, 0), 10,
+                    LocalDate.now().plusDays(22), Event.STATUS_PENDING, "-"));
             em.setStatus(sysAdmin, fresh.getId(), Event.STATUS_APPROVED);
             check("T-P5 approve works",
                     em.findById(fresh.getId()).getStatus()
@@ -234,8 +235,8 @@ public class Phase3Test {
 
             // T-P8: past events move automatically
             Event pastOne = new FreeEvent("E901", "Old Event", "PEKOM", "DK1",
-                    "Workshop", LocalDate.of(2026, 11, 20), LocalTime.of(10, 0),
-                    10, LocalDate.of(2026, 11, 15), Event.STATUS_APPROVED, "-");
+                    "Workshop", LocalDate.now().minusDays(10), LocalTime.of(10, 0),
+                    10, LocalDate.now().minusDays(15), Event.STATUS_APPROVED, "-");
             em.addEvent(pastOne);
             Event[] past = em.getPastEvents(LocalDate.now());
             boolean found = false;
@@ -275,8 +276,8 @@ public class Phase3Test {
             // T-V1 blank title
             try {
                 em.createEvent(clubAdmin, new FreeEvent(em.generateEventId(), "",
-                        null, "DK1", "Workshop", LocalDate.of(2026, 12, 25),
-                        LocalTime.of(10, 0), 10, LocalDate.of(2026, 12, 20),
+                        null, "DK1", "Workshop", LocalDate.now().plusDays(25),
+                        LocalTime.of(10, 0), 10, LocalDate.now().plusDays(20),
                         Event.STATUS_PENDING, "-"));
                 check("T-V1 blank title rejected", false);
             } catch (CampusPulseException e) {
@@ -286,8 +287,8 @@ public class Phase3Test {
             // T-V2 capacity 0
             try {
                 em.createEvent(clubAdmin, new FreeEvent(em.generateEventId(), "C",
-                        null, "DK1", "Workshop", LocalDate.of(2026, 12, 25),
-                        LocalTime.of(10, 0), 0, LocalDate.of(2026, 12, 20),
+                        null, "DK1", "Workshop", LocalDate.now().plusDays(25),
+                        LocalTime.of(10, 0), 0, LocalDate.now().plusDays(20),
                         Event.STATUS_PENDING, "-"));
                 check("T-V2 capacity 0 rejected", false);
             } catch (CampusPulseException e) {
@@ -297,8 +298,8 @@ public class Phase3Test {
             // T-V3 date in the past
             try {
                 em.createEvent(clubAdmin, new FreeEvent(em.generateEventId(), "C",
-                        null, "DK1", "Workshop", LocalDate.of(2026, 11, 1),
-                        LocalTime.of(10, 0), 10, LocalDate.of(2026, 10, 25),
+                        null, "DK1", "Workshop", LocalDate.now().minusDays(30),
+                        LocalTime.of(10, 0), 10, LocalDate.now().minusDays(35),
                         Event.STATUS_PENDING, "-"));
                 check("T-V3 past date rejected", false);
             } catch (CampusPulseException e) {
@@ -308,8 +309,8 @@ public class Phase3Test {
             // T-V5 deadline after event date
             try {
                 em.createEvent(clubAdmin, new FreeEvent(em.generateEventId(), "C",
-                        null, "DK1", "Workshop", LocalDate.of(2026, 12, 25),
-                        LocalTime.of(10, 0), 10, LocalDate.of(2026, 12, 30),
+                        null, "DK1", "Workshop", LocalDate.now().plusDays(25),
+                        LocalTime.of(10, 0), 10, LocalDate.now().plusDays(30),
                         Event.STATUS_PENDING, "-"));
                 check("T-V5 deadline after event date rejected", false);
             } catch (CampusPulseException e) {
@@ -319,8 +320,8 @@ public class Phase3Test {
             // T-V6 invalid category
             try {
                 em.createEvent(clubAdmin, new FreeEvent(em.generateEventId(), "C",
-                        null, "DK1", "Party", LocalDate.of(2026, 12, 25),
-                        LocalTime.of(10, 0), 10, LocalDate.of(2026, 12, 20),
+                        null, "DK1", "Party", LocalDate.now().plusDays(25),
+                        LocalTime.of(10, 0), 10, LocalDate.now().plusDays(20),
                         Event.STATUS_PENDING, "-"));
                 check("T-V6 invalid category rejected", false);
             } catch (CampusPulseException e) {
@@ -405,8 +406,8 @@ public class Phase3Test {
             User admin = um.login("C001", "club456");
             User sysAdmin = um.login("A001", "admin789");
             em.createEvent(admin, new FreeEvent(em.generateEventId(), "Clash Event",
-                    null, "DK9", "Workshop", LocalDate.of(2026, 12, 12),
-                    LocalTime.of(20, 0), 50, LocalDate.of(2026, 12, 10),
+                    null, "DK9", "Workshop", LocalDate.now().plusDays(12),
+                    LocalTime.of(20, 0), 50, LocalDate.now().plusDays(10),
                     Event.STATUS_PENDING, "-"));
             Event[] pending = em.getPendingEvents();
             em.setStatus(sysAdmin, pending[pending.length - 1].getId(),
@@ -458,8 +459,8 @@ public class Phase3Test {
 
             // T-R3: past deadline - event tomorrow, deadline today
             em.createEvent(admin, new FreeEvent(em.generateEventId(), "Closed Event",
-                    null, "DK7", "Sports", LocalDate.of(2026, 12, 3),
-                    LocalTime.of(10, 0), 50, LocalDate.of(2026, 11, 30),
+                    null, "DK7", "Sports", LocalDate.now().plusDays(2),
+                    LocalTime.of(10, 0), 50, LocalDate.now().minusDays(3),
                     Event.STATUS_PENDING, "-"));
             Event[] pending2 = em.getPendingEvents();
             String closedId = pending2[pending2.length - 1].getId();
@@ -490,16 +491,22 @@ public class Phase3Test {
             check("T-R7 paid with payment accepted",
                     rm.getRegistrationCount() == 3);
 
-            // T-R16: invalid reminder value
+            // T-R16: invalid reminder value (fresh APPROVED event so the
+            // reminder rule itself fires, not status/duplicate/clash)
+            em.createEvent(admin, new FreeEvent(em.generateEventId(),
+                    "Reminder Test Event", null, "DK6", "Club Activity",
+                    LocalDate.now().plusDays(9), LocalTime.of(18, 0), 30,
+                    LocalDate.now().plusDays(5), Event.STATUS_PENDING, "-"));
+            Event[] pending3 = em.getPendingEvents();
+            String reminderTestId = pending3[pending3.length - 1].getId();
+            em.setStatus(sysAdmin, reminderTestId, Event.STATUS_APPROVED);
             try {
-                rm.register(student, em, "E003", "BAD", "-", "-", 0);
+                rm.register(student, em, reminderTestId, "BAD", "-", "-", 0);
                 check("T-R16 invalid reminder rejected", false);
             } catch (CampusPulseException e) {
-                // E003 is PENDING so unauthorized fires first - both prove
-                // the chain works; accept either for this check
-                check("T-R16 invalid reminder rejected (or pending first)",
+                check("T-R16 invalid reminder rejected",
                         e instanceof campuspulse.exception.InvalidEventDataException
-                        || e instanceof campuspulse.exception.UnauthorizedActionException);
+                        && e.getMessage().contains("Reminder must be"));
             }
 
             // failed registrations must not change the stored data
@@ -534,17 +541,17 @@ public class Phase3Test {
             check("T-C seats left = 59 on Coding Night",
                     rm.seatsLeft(em, em.findById("E001")) == 59);
 
-            // T-C4: reminder due tomorrow (event 12 Dec, 1D reminder,
-            // so it fires 11 Dec - "today" in the test is 1 Dec, not due yet)
+            // T-C4: reminder due tomorrow (event is today+12 with a 1D
+            // reminder, so it fires today+11)
             Registration[] due = rm.getUpcomingReminders("S001",
-                    LocalDate.of(2026, 12, 11), em);
-            check("T-C4 1-day reminder fires on 11 Dec for 12 Dec event",
+                    LocalDate.now().plusDays(11), em);
+            check("T-C4 1-day reminder fires on the day before the event",
                     due.length == 1);
 
             // not due on other days
-            check("T-C4 not due on 10 Dec",
+            check("T-C4 not due 2 days before the event",
                     rm.getUpcomingReminders("S001",
-                            LocalDate.of(2026, 12, 10), em).length == 0);
+                            LocalDate.now().plusDays(10), em).length == 0);
 
             // T-R17: 3-day reminder for an event only 2 days away
             try {
@@ -552,8 +559,8 @@ public class Phase3Test {
                 User sysAdmin = um.login("A001", "admin789");
                 em.createEvent(admin, new FreeEvent(em.generateEventId(),
                         "Soon Event", null, "DK8", "Career",
-                        LocalDate.of(2026, 12, 3), LocalTime.of(10, 0), 50,
-                        LocalDate.of(2026, 12, 2), Event.STATUS_PENDING, "-"));
+                        LocalDate.now().plusDays(2), LocalTime.of(23, 0), 50,
+                        LocalDate.now().plusDays(1), Event.STATUS_PENDING, "-"));
                 Event[] pending = em.getPendingEvents();
                 String soonId = pending[pending.length - 1].getId();
                 em.setStatus(sysAdmin, soonId, Event.STATUS_APPROVED);
@@ -562,7 +569,8 @@ public class Phase3Test {
                 check("T-R17 3-day reminder too late rejected", false);
             } catch (CampusPulseException e) {
                 check("T-R17 3-day reminder too late rejected",
-                        e instanceof campuspulse.exception.InvalidEventDataException);
+                        e instanceof campuspulse.exception.InvalidEventDataException
+                        && e.getMessage().contains("3 days"));
             }
         } catch (CampusPulseException e) {
             System.out.println("UNEXPECTED failure: " + e.getMessage());

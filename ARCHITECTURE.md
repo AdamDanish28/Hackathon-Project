@@ -55,7 +55,9 @@ phase is written, not all at once.
 CampusPulse2/
 ├── AGENTS.md, REQUIREMENTS.md, ARCHITECTURE.md, BUSINESS_RULES.md,
 │   CLASS_DESIGN.md, TASKS.md, TEST_PLAN.md        (this planning set)
-├── README.md            (how to compile & run; written in Phase 9)
+├── README.md            (how to compile & run)
+├── FRONTEND_INTEGRATION.md  (Phase 6 screen ↔ backend contract)
+├── PHASE_5_5_REPORT.md  (stabilization report, GO/NO-GO for Phase 6)
 ├── config.example.txt   (template: apiKey=, model=, baseUrl=)  [Phase 1]
 ├── config.txt           (real key — NEVER committed/submitted) [user creates]
 ├── data/                                       [Phase 2]
@@ -65,6 +67,8 @@ CampusPulse2/
 ├── src/
 │   └── campuspulse/
 │       ├── CampusPulseApp.java      (main entry; wires managers, loads files) [Phase 2]
+│   ├── SeedData.java            (generates today-relative demo data; never overwrites) [Phase 5.5]
+│   ├── Phase5_5Test.java        (stabilization tests) [Phase 5.5]
 │       ├── model/                   (data + inheritance)              [Phase 2]
 │       │   ├── User.java            (abstract)
 │       │   ├── Student.java

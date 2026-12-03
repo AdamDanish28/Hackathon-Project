@@ -71,8 +71,8 @@ Extra Phase 2 checks (not in original plan, run in the same smoke test): event v
 | T-R13 | Cancel an existing registration | Removed; seats left back up; event leaves My Calendar | **PASS** |
 | T-R14 | Cancel a registration that does not exist | `EventNotFoundException` ("registration not found") | **PASS** |
 | T-R15 | 1001st registration | `StorageFullException` | Not yet tested (needs 1001 registrations; boundary logic identical to T-R2, constants verified) |
-| T-R16 | Reminder not in {none, 1h, 1d, 3d} | `InvalidEventDataException` | **PASS** |
-| T-R17 | Reminder "3 days" for an event in 2 hours | `InvalidEventDataException` (reminder after start) | **PASS** |
+| T-R16 | Reminder not in {none, 1h, 1d, 3d} | `InvalidEventDataException` | **PASS (strengthened 3 Dec 2026, Phase 5.5)**: now asserts the reminder-rule message via a fresh APPROVED event (previously UnauthorizedAction fired first) |
+| T-R17 | Reminder "3 days" for an event in 2 hours | `InvalidEventDataException` (reminder after start) | **PASS (3 Dec 2026, Phase 5.5)**: was FAILING — hardcoded "today" made the old same-day rule fire first; now the hours-based reminder rule fires with the exact message. Boundary matrix (1H/1D/3D edges) added in Phase5_5Test |
 
 ## 6. Calendar (T-C)
 
@@ -81,7 +81,7 @@ Extra Phase 2 checks (not in original plan, run in the same smoke test): event v
 | T-C1 | Student registers for 2 events on different days | Both appear on the correct month-grid days | **PASS (1 Dec 2026, Phase3Test: getByStudent returns both; grid drawing is GUI, Phase 6)** |
 | T-C2 | Click a day with events | That day's events are listed | GUI part Phase 6 |
 | T-C3 | Upcoming list | Joined future events with countdown | GUI part Phase 6 (data source verified via getUpcomingEvents) |
-| T-C4 | Start the app when a reminder (1 day) is due | Pop-up, e.g. "Coding Night 2.0 is tomorrow, 8 pm at DK1" | **PASS (backend: getUpcomingReminders fires exactly on 11 Dec for the 12 Dec event; pop-up itself is Phase 6)** |
+| T-C4 | Start the app when a reminder (1 day) is due | Pop-up, e.g. "Coding Night 2.0 is tomorrow, 8 pm at DK1" | **PASS (backend: getUpcomingReminders fires exactly the day before the event; dates now today-relative; pop-up itself is Phase 6)** |
 | T-C5 | Export calendar → open my_calendar.ics | Valid iCal text; imports into Google Calendar with correct date/time/location | **PASS (backend part, 1 Dec 2026, Phase4Test)**: valid VCALENDAR/VEVENT blocks, DTSTART:20270115T200000, LOCATION, only the student's own events; real Google Calendar import test before submission |
 | T-C6 | Admin changes an event's date; student opens My Calendar | Event shows on the new date (read from the event) | **PASS by design (calendar reads live from events); verified again in Phase 4/6** |
 | T-C7 | Cancel a registration | Event no longer on the calendar; seats left restored | **PASS** |
@@ -124,6 +124,21 @@ Extra Phase 2 checks (not in original plan, run in the same smoke test): event v
 | T-AI9 | Weekly summary with events in the next 7 days | 3–4 line briefing at the top of the Event Feed | **PASS (3 Dec 2026)**: simulated (empty list → fixed message, no API call) + **LIVE** (3-line briefing, only real events) |
 | T-AI10 | Auto-category on a manually typed event | One of the 7 valid categories | **PASS (3 Dec 2026)**: simulated + **LIVE** (Sports); invalid AI category → keyword fallback (simulated) |
 | T-AI11 | Fallback categorise "pertandingan hackathon" | Competition | **PASS (3 Dec 2026, simulated — AIFallback direct)** |
+
+## 9b. Phase 5.5 stabilization tests (T-SS, Phase5_5Test)
+
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| T-SS1 | Reminder boundary matrix: 1H at 3h before (OK) / 30min before (reject); 1D at 3 days (OK) / 23h (reject); 3D at 4 days (OK) / 71h (reject); NONE at 1h before (OK); started event (reject) | Exact accept/reject per rule, hours-based | **PASS (3 Dec 2026, 9 checks)** |
+| T-SS2 | Same-day event, deadline today | Registration OPEN (documented rules: only past events closed; deadline governs) | **PASS** |
+| T-SS3 | Same-day event, deadline yesterday | `DeadlinePassedException` from the deadline rule | **PASS** |
+| T-SS4 | Past event registration | `DeadlinePassedException` ("already happened") | **PASS** |
+| T-SS5 | getEventsNext7Days with events at +1/+3/+6/+10 days (+ pending + past) | Exactly the 3 within 7 days, sorted, APPROVED only | **PASS (3 checks)** |
+| T-SS6 | getChatbotContext with keyword / no-keyword questions | Keyword matches; fallback = next 20 upcoming; PENDING never included | **PASS (3 checks)** |
+| T-SS7 | Fill EventManager to 501st add / RegistrationManager to 1001st row | `StorageFullException` at exactly 500 / 1000 | **PASS (2 checks)** |
+| T-SS8 | searchByKeyword(null/""), filterByCategory("Nope"), findById(null/"") | No crash; empty results; null | **PASS (5 checks)** |
+| T-SS9 | SeedData twice (isolated folder) | Second run keeps existing files (no overwrite) | **PASS** |
+| T-SS10 | Seed data loaded via real FileManager | 6 users, 9 events, 4 regs, zero load-report entries, logins work | **PASS** |
 
 ## 10. GUI end-to-end (T-G, from Phase 6)
 

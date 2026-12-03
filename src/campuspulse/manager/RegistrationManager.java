@@ -74,10 +74,12 @@ public class RegistrationManager {
                     + event.getStatus() + ")");
         }
 
-        // 4. no registering for past events
+        // 4. no registering for events that have already happened.
+        //    An event later TODAY is still open (BUSINESS_RULES.md §3
+        //    closes only past events; the deadline rule decides cutoff).
         LocalDate today = LocalDate.now();
-        if (event.isPast(today) || event.getDate().equals(today)) {
-            throw new DeadlinePassedException("This event has already happened or is today");
+        if (event.isPast(today)) {
+            throw new DeadlinePassedException("This event has already happened");
         }
 
         // 5. capacity check
@@ -86,7 +88,7 @@ public class RegistrationManager {
                     + " is full (capacity " + event.getCapacity() + ")");
         }
 
-        // 6. deadline check
+        // 6. deadline check (same-day cutoff comes from here, not rule 4)
         if (today.isAfter(event.getDeadline())) {
             throw new DeadlinePassedException("Registration deadline for "
                     + event.getTitle() + " was " + event.getDeadline());
