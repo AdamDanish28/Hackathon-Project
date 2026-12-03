@@ -262,6 +262,22 @@ Extra Phase 2 checks (not in original plan, run in the same smoke test): event v
 | T-6D-B7 | Rejection scenario: confirm dialog, queue cleared, student blocked, club sees Rejected + can Edit | correct | **PASS (manual browser)** |
 | T-6D-B8 | User Management: 6 users, role filter, no passwords; Clubs: 2 clubs with counts; Stats: bar charts | correct | **PASS (manual browser)** |
 
+### 10l. Phase 7 login page (designed sign-in + account creation)
+
+Automated in `Phase7LoginTest` (run `java -cp out campuspulse.server.Phase7LoginTest`, isolated temp data, no AI):
+
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| T-7-1..6 | Login by UM email; case-insensitive email; unknown email; wrong email password; no-email account never matches; plain ID login still works | 200 / 401 INVALID_LOGIN exactly like ID login | **PASS (3 Dec 2026, 24/24)** |
+| T-7-7..13 | Register: GET 405; CSRF 400; missing fields 400; non-UM email, short password, duplicate email, SYSTEM_ADMIN role → 409 BUSINESS_RULE | Rejected with the right message | **PASS** |
+| T-7-14..20 | Student + club admin registration: role, generated ID (S###/C###), HttpOnly cookie, auto-login works, duplicate email now rejected | 200 + working session | **PASS** |
+| T-7-21..22 | users.txt gains the 6th email field; reload by email works; old 5-field lines still load | No load report | **PASS** |
+| T-7-23..24 | /js/pages/login.js served; health OK after register calls | 200 | **PASS** |
+| T-7-B1 | Browser: login page renders (hero, tabs, language switcher, dark toggle); sign in with S001/student123 → role nav + welcome toast | correct | **PASS (manual browser)** |
+| T-7-B2 | Browser: Create Account tab → fill name/email/password → Continue → auto-login into Event Feed as the new student | correct | **PASS (manual browser)** |
+| T-7-B3 | Browser: language switcher EN/BM/ZH/TA updates all copy; dark mode toggles | correct | **PASS (manual browser)** |
+| Regression | Phase3 47/47, Phase4 38/38, Phase5_5 25/25, Phase6A 37/37, Phase6B 53/53, Phase6C 51/51, Phase6D 32/32 re-run after the change | No regressions | **PASS (3 Dec 2026)** |
+
 ### 10k. Future phases
 
 | ID | Steps | Expected | Result |

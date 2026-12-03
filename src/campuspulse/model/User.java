@@ -14,11 +14,18 @@ public abstract class User {
     private String id;        // e.g. S001, C001, A001
     private String name;      // full name
     private String password;  // login password (plain text per the project plan)
+    private String email;     // e.g. user@siswa.um.edu.my ("" when not set)
 
     public User(String id, String name, String password) {
+        this(id, name, password, "");
+    }
+
+    /** Full constructor used by the web registration feature. */
+    public User(String id, String name, String password, String email) {
         this.id = id;
         this.name = name;
         this.password = password;
+        this.email = email == null ? "" : email.trim().toLowerCase();
     }
 
     // ----- simple getters and setters -----
@@ -45,6 +52,27 @@ public abstract class User {
 
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    /** The user's UM email, or "" when the account has no email. */
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email == null ? "" : email.trim().toLowerCase();
+    }
+
+    /**
+     * True when the login text matches this user's email.
+     * An account without an email never matches (rule BR-11.4).
+     */
+    public boolean matchesEmail(String loginText) {
+        if (email == null || email.isEmpty()
+                || loginText == null || loginText.trim().isEmpty()) {
+            return false;
+        }
+        return email.equals(loginText.trim().toLowerCase());
     }
 
     // ----- abstract methods: every subclass must provide these -----

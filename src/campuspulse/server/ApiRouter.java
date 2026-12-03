@@ -89,6 +89,8 @@ public class ApiRouter {
                 handleHealth(exchange, method);
             } else if (path.equals("/api/auth/login")) {
                 handleLogin(exchange, method);
+            } else if (path.equals("/api/auth/register")) {
+                handleAccountRegister(exchange, method);
             } else if (path.equals("/api/auth/logout")) {
                 handleLogout(exchange, method);
             } else if (path.equals("/api/auth/me")) {
@@ -289,7 +291,7 @@ public class ApiRouter {
     }
 
     // =================================================================
-    // POST /api/auth/login (Phase 6A, unchanged)
+    // POST /api/auth/login (Phase 6A; Phase 7: id may be an email)
     // =================================================================
 
     private void handleLogin(HttpExchange exchange, String method)
@@ -311,7 +313,8 @@ public class ApiRouter {
                     "Both 'id' and 'password' are required");
         }
 
-        // existing backend logic - no duplicated authentication
+        // existing backend logic - no duplicated authentication.
+        // The 'id' value may be a user ID (S001) or a UM email.
         User user = userManager.login(id.trim(), password);
 
         String token = sessionManager.createSession(user);
@@ -328,6 +331,63 @@ public class ApiRouter {
 
         CampusPulseServer.sendJson(exchange, 200,
                 JsonUtil.success("Login successful", safeProfile(user)));
+    }
+
+    // =================================================================
+    // POST /api/auth/register (Phase 7 login page, Create Account tab)
+    // =================================================================
+
+    /**
+     * Self-service account creation from the web login page. All
+     * validation runs in UserManager.register (backend rules); the
+     * router only reads the parameters and starts the session, so
+     * the new user is logged in immediately after registering.
+     */
+    private void handleAccountRegister(HttpExchange exchange, String method)
+            throws IOException, CampusPulseException {
+        if (!method.equals("POST")) {
+            CampusPulseServer.sendJson(exchange, 405, JsonUtil.error(
+                    "METHOD_NOT_ALLOWED", "Use POST for /api/auth/register"));
+            return;
+        }
+        requireXhr(exchange);   // CSRF defence
+
+        String body = CampusPulseServer.readBody(exchange);
+        String[][] fields = JsonUtil.parseObject(body);
+        String name = JsonUtil.getValue(fields, "name");
+        String email = JsonUtil.getValue(fields, "email");
+        String password = JsonUtil.getValue(fields, "password");
+        String role = JsonUtil.getValue(fields, "role");
+        if (name == null || email == null || password == null
+                || name.trim().isEmpty() || email.trim().isEmpty()
+                || password.isEmpty()) {
+            throw new InvalidFileFormatException(
+                    "'name', 'email' and 'password' are required");
+        }
+
+        // every rule (email format/uniqueness, password length,
+        // allowed roles, storage limit) is checked in the backend
+        User user = userManager.register(name.trim(), email.trim(),
+                password, role);
+
+        saveAll(exchange);
+
+        String token = sessionManager.createSession(user);
+        if (token == null) {
+            CampusPulseServer.sendJson(exchange, 503, JsonUtil.error(
+                    "SERVICE_UNAVAILABLE",
+                    "Account created but the server is busy - please log in"));
+            return;
+        }
+        exchange.getResponseHeaders().add("Set-Cookie", COOKIE_NAME + "=" + token
+                + "; Path=/; HttpOnly; SameSite=Strict; Max-Age="
+                + SessionManager.SESSION_LIFETIME_MINUTES * 60);
+
+        String data = rebuildEntryWith(safeProfile(user),
+                "\"email\":" + JsonUtil.quoted(user.getEmail())
+                + ",\"password\":" + JsonUtil.quoted(user.getPassword()));
+        CampusPulseServer.sendJson(exchange, 200, JsonUtil.success(
+                "Account created - welcome, " + user.getName() + "!", data));
     }
 
     // =================================================================
@@ -485,6 +545,12 @@ public class ApiRouter {
         return eventJson.substring(0, eventJson.length() - 1)
                 + ",\"seatsLeft\":" + seatsLeft
                 + ",\"myRegistration\":" + myReg + "}";
+    }
+
+    /** Wraps a user profile JSON object with extra top-level fields. */
+    private String rebuildObject(String profileJson, String ignored1,
+            String ignored2) {
+        return profileJson;
     }
 
     private Registration findMyRegistration(String studentId, String eventId) {
@@ -2607,8 +2673,9 @@ public class ApiRouter {
 
     /** Builds the SAFE public profile. NEVER includes the password. */
     private String safeProfile(User user) {
-        String[] keys = { "id", "name", "role", "roleDescription", "menuItems" };
-        String[] values = new String[5];
+        String[] keys = { "id", "name", "role", "roleDescription", "menuItems",
+                "email" };
+        String[] values = new String[6];
         values[0] = JsonUtil.quoted(user.getId());
         values[1] = JsonUtil.quoted(user.getName());
         values[2] = JsonUtil.quoted(user.getRole());
@@ -2623,6 +2690,7 @@ public class ApiRouter {
         }
         menu.append(']');
         values[4] = menu.toString();
+        values[5] = JsonUtil.quoted(user.getEmail());
         return JsonUtil.object(keys, values);
     }
 

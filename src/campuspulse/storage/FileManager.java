@@ -87,7 +87,9 @@ public class FileManager {
         }
     }
 
-    // ----- users.txt: TYPE|ID|Name|Password|Extra -----
+    // ----- users.txt: TYPE|ID|Name|Password|Extra|Email -----
+    // The email field (Phase 7 web registration) is optional when
+    // loading, so old 5-field files keep working unchanged.
 
     private void loadUsers(UserManager um) throws IOException {
         String[] lines = readLines(usersFile);
@@ -108,6 +110,10 @@ public class FileManager {
                 String name = f[2];
                 String password = f[3];
                 String extra = f[4];
+                String email = (f.length > 5) ? f[5].trim() : "";
+                if (email.equals("-")) {
+                    email = "";   // saved placeholder for "no email"
+                }
 
                 User user;
                 if (type.equals("STU")) {
@@ -120,6 +126,7 @@ public class FileManager {
                     throw new InvalidFileFormatException(
                             "users.txt line " + (i + 1) + ": unknown type " + type);
                 }
+                user.setEmail(email);
                 um.addLoadedUser(user);
             } catch (InvalidFileFormatException | InvalidEventDataException
                     | StorageFullException e) {
@@ -337,7 +344,8 @@ public class FileManager {
             extra = "-";
         }
         return type + "|" + sanitize(u.getId()) + "|" + sanitize(u.getName()) + "|"
-                + sanitize(u.getPassword()) + "|" + sanitize(extra);
+                + sanitize(u.getPassword()) + "|" + sanitize(extra) + "|"
+                + sanitize(u.getEmail());
     }
 
     /** Builds one events.txt line for any Event subclass. */

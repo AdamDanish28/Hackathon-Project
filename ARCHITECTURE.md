@@ -85,7 +85,9 @@ CampusPulse2/
 │   ├── index.html       (app shell)
 │   ├── css/             (global.css tokens, layout.css, components.css, pages.css)
 │   ├── js/              (api.js API client, router.js, ui.js helpers, app.js shell)
-│   ├── js/pages/        (student: events, event-details, calendar, ask, dashboard, profile [6B];
+│   ├── js/pages/        (login: the designed navy/gold Sign In + Create Account
+│   │                     page with EN/BM/ZH/TA switcher and dark mode [Phase 7];
+│   │                     student: events, event-details, calendar, ask, dashboard, profile [6B];
 │   │                     club admin: club-dashboard, event-form, my-events, registrations [6C];
 │   │                     system admin: admin-dashboard, pending-events, all-events, user-management,
 │   │                     club-management, admin-stats [6D])
@@ -158,8 +160,11 @@ Start-up (web app — the normal way to run CampusPulse now):
    arrays; broken lines are skipped with a report.
 3. The browser loads `http://localhost:8080`; JavaScript calls
    `GET /api/auth/me` to restore a session (or shows the login page).
-4. Login: `POST /api/auth/login` → `UserManager.login(id, password)` →
-   `SessionManager.createSession(user)` → HttpOnly cookie back to the browser.
+4. Login: `POST /api/auth/login` → `UserManager.login(idOrEmail, password)`
+   (ID or UM email) → `SessionManager.createSession(user)` → HttpOnly cookie
+   back to the browser. The login page also offers Create Account:
+   `POST /api/auth/register` → `UserManager.register(...)` (all rules in
+   Java) → new user saved + logged in immediately.
 5. The role navigation is built from the role in the /api/auth/me answer
    (which comes from `User.getMenuItems()` — polymorphism). Real access
    control is always re-checked server-side on every request.

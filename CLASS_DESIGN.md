@@ -64,7 +64,10 @@ public EventFullException()              { this("Event is full"); }    // defaul
 | id | `String` | e.g. S001 / C001 / A001 |
 | name | `String` | |
 | password | `String` | plain text per plan (noted in REQUIREMENTS Q6) |
-| `User(String id, String name, String password)` | constructor | |
+| email | `String` | UM email, `""` when unset (Phase 7 login page; stored lowercase, matched case-insensitively) |
+| `User(String id, String name, String password)` | constructor | email stays `""` (console/tests) |
+| `User(String id, String name, String password, String email)` | constructor | Phase 7 web registration |
+| `getEmail()`, `setEmail(String)`, `matchesEmail(String)` | accessors | `matchesEmail` is the login-by-email rule (BR-11.4) |
 | `getRole()` | abstract `String` | "STUDENT" / "CLUB_ADMIN" / "SYSTEM_ADMIN" |
 | `getRoleDescription()` | abstract `String` | for menus/reports |
 | `getMenuItems()` | abstract `String[]` | each role returns its own menu |
@@ -133,7 +136,11 @@ All storage is **plain arrays + counters**; all loops are plain `for`.
 
 ### UserManager
 - `User[500] users; int userCount;`
-- `login(String id, String password)` → `User`, throws `InvalidLoginException`
+- `login(String idOrEmail, String password)` → `User`, throws `InvalidLoginException` (Phase 7: the login text may be a user ID **or** a UM email — resolved by `findByIdOrEmail`)
+- `findByIdOrEmail(String loginText)` → `User` or `null` (emails match case-insensitively; `@` in the text selects email matching)
+- `register(String name, String email, String password, String role)` → `User` (Phase 7 self-service signup; validates UM email format/uniqueness, password ≥ 6, role ∈ {STUDENT, CLUB_ADMIN}; generates the next `S###`/`C###` ID; a club admin's club is derived from the email local part)
+- `nextUserId(String role)` → `String`, e.g. "S007" when S001–S006 exist
+- `isValidUmEmail(String)`, `findByEmail(String)` → helpers used by `register`
 - `addUser(User u)` throws `StorageFullException`
 - `deleteUser(String id)` throws `EventNotFoundException` (message: "user not found")
 - `findById(String id)` → `User` or `null`
@@ -175,8 +182,11 @@ All storage is **plain arrays + counters**; all loops are plain `for`.
 
 ### FileManager
 - `loadUsers(String path, UserManager um)` — reads lines, splits on `|`, first field
-  picks the subclass (`STU`/`CLUB`/`SYS`); broken line → `InvalidFileFormatException`
-  caught internally: skip + collect a report line.
+  picks the subclass (`STU`/`CLUB`/`SYS`); line format is
+  `TYPE|ID|Name|Password|Extra|Email` where the 6th `Email` field is optional
+  (old 5-field lines load with email `""` — Phase 7 backwards compatibility);
+  broken line → `InvalidFileFormatException` caught internally: skip + collect a
+  report line.
 - `loadEvents(String path, EventManager em)` — `FREE`/`PAID`/`COMP` picks the subclass.
 - `loadRegistrations(String path, RegistrationManager rm)`
 - `saveAll(UserManager um, EventManager em, RegistrationManager rm)` — rewrites the

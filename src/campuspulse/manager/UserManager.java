@@ -27,15 +27,32 @@ public class UserManager {
      * was wrong.
      */
     public User login(String id, String password) throws InvalidLoginException {
-        for (int i = 0; i < userCount; i++) {
-            if (users[i].getId().equals(id)) {
-                if (users[i].getPassword().equals(password)) {
-                    return users[i];   // login OK
-                }
-                break;   // ID found but password wrong
-            }
+        User user = findByIdOrEmail(id);
+        if (user != null && user.getPassword().equals(password)) {
+            return user;   // login OK
         }
         throw new InvalidLoginException("Wrong ID or password");
+    }
+
+    /**
+     * Finds a user by ID, or - when the text looks like an email
+     * (contains '@') - by email instead (rule BR-11.4). Returns null
+     * when nobody matches.
+     */
+    public User findByIdOrEmail(String loginText) {
+        if (loginText == null || loginText.trim().isEmpty()) {
+            return null;
+        }
+        String text = loginText.trim();
+        if (text.indexOf('@') >= 0) {
+            for (int i = 0; i < userCount; i++) {
+                if (users[i].matchesEmail(text)) {
+                    return users[i];
+                }
+            }
+            return null;
+        }
+        return findById(text);
     }
 
     // ----- adding and deleting users -----
@@ -54,6 +71,119 @@ public class UserManager {
         }
         users[userCount] = user;
         userCount++;
+    }
+
+    // ----- self-service registration (web login page, Phase 7) -----
+
+    /**
+     * Creates a new user from the web registration form, with all
+     * rules checked here in the backend (BR-11.5..11.10):
+     * required fields, valid UM email format, email not already used,
+     * password length, storage limit. Returns the stored user so the
+     * caller can start a session immediately.
+     */
+    public User register(String name, String email, String password,
+            String role) throws InvalidEventDataException, StorageFullException {
+        if (name == null || name.trim().isEmpty()) {
+            throw new InvalidEventDataException("Full name is required");
+        }
+        if (email == null || !isValidUmEmail(email.trim())) {
+            throw new InvalidEventDataException(
+                    "Please use a valid UM email (e.g. user@siswa.um.edu.my)");
+        }
+        String normalizedEmail = email.trim().toLowerCase();
+        if (findByEmail(normalizedEmail) != null) {
+            throw new InvalidEventDataException(
+                    "An account with this email already exists");
+        }
+        if (password == null || password.length() < 6) {
+            throw new InvalidEventDataException(
+                    "Password must be at least 6 characters");
+        }
+        if (role != null && !role.equals("STUDENT") && !role.equals("CLUB_ADMIN")) {
+            throw new InvalidEventDataException(
+                    "Accounts can only be created for Student or Club Admin");
+        }
+
+        String id = nextUserId(role);
+        User user;
+        if ("CLUB_ADMIN".equals(role)) {
+            user = new campuspulse.model.ClubAdmin(id, name.trim(), password,
+                    deriveClubName(normalizedEmail));
+        } else {
+            user = new campuspulse.model.Student(id, name.trim(), password, "-");
+        }
+        user.setEmail(normalizedEmail);
+        addUser(user);
+        return user;
+    }
+
+    /**
+     * Next free user ID for a role, e.g. "S007" when S001-S006 exist.
+     * IDs keep their one-letter prefix and 3 digits (BR-7.4).
+     */
+    public String nextUserId(String role) {
+        String prefix = "CLUB_ADMIN".equals(role) ? "C" : "S";
+        char prefixChar = prefix.charAt(0);
+        int highest = 0;
+        for (int i = 0; i < userCount; i++) {
+            String uid = users[i].getId();
+            if (uid.length() == 4 && uid.charAt(0) == prefixChar) {
+                try {
+                    int value = Integer.parseInt(uid.substring(1));
+                    if (value > highest) {
+                        highest = value;
+                    }
+                } catch (NumberFormatException e) {
+                    // non-numeric ID from another format: ignore it
+                }
+            }
+        }
+        return String.format("%s%03d", prefix, highest + 1);
+    }
+
+    /**
+     * True when the text is a plausible Universiti Malaya address:
+     * local part, @, and a domain ending in "um.edu.my"
+     * (covers siswa.um.edu.my and staff um.edu.my).
+     */
+    public boolean isValidUmEmail(String email) {
+        if (email == null || email.isEmpty()) {
+            return false;
+        }
+        int at = email.indexOf('@');
+        return at > 0 && email.indexOf('@', at + 1) < 0
+                && email.endsWith("@um.edu.my")
+                || at > 0 && email.indexOf('@', at + 1) < 0
+                        && email.endsWith(".um.edu.my");
+    }
+
+    /** Returns the user with this email (exact, lowercase), or null. */
+    public User findByEmail(String email) {
+        if (email == null || email.trim().isEmpty()) {
+            return null;
+        }
+        String target = email.trim().toLowerCase();
+        for (int i = 0; i < userCount; i++) {
+            if (users[i].matchesEmail(target)) {
+                return users[i];
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Derives a club name for a new club admin from the local part of
+     * their email: "pekom@um.edu.my" -> "PEKOM" (fallback "CLUB").
+     * A system admin can rename the club later (club management).
+     */
+    private String deriveClubName(String email) {
+        String local = email.substring(0, email.indexOf('@'));
+        String club = local.replaceFirst("[^a-z0-9]+$", "");
+        if (club.isEmpty()) {
+            return "CLUB";
+        }
+        return club.toUpperCase();
     }
 
     /** Deletes a user (plain version, used by file loading/tests). */

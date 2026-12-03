@@ -5,6 +5,9 @@ and the Java backend. Every endpoint below runs on the Java
 `com.sun.net.httpserver` server (same origin as the frontend, default
 `http://localhost:8080`).
 
+Phase 7 additions (3 Dec 2026): email login and self-service account
+registration for the designed login page.
+
 ## Response envelope (all endpoints)
 
 Success (HTTP 2xx):
@@ -67,18 +70,30 @@ Error (4xx/5xx):
 |---|---|
 | Purpose | Log a user in, create a session |
 | Role required | none (public) |
-| Request | `{"id":"S001","password":"student123"}` |
+| Request | `{"id":"S001","password":"student123"}` — the `id` may be a user ID **or** a UM email (`aiman@siswa.um.edu.my`); emails match case-insensitively; accounts without an email never match an email login |
 | Response data | safe profile (see below) |
-| Backend methods | `UserManager.login(id, password)` (the ONLY authentication logic — nothing is duplicated), `SessionManager.createSession(user)` |
+| Backend methods | `UserManager.login(idOrEmail, password)` (the ONLY authentication logic — nothing is duplicated; `findByIdOrEmail` resolves the text), `SessionManager.createSession(user)` |
 | Errors | 400 `INVALID_INPUT` (missing fields / malformed JSON / missing CSRF header), 401 `INVALID_LOGIN`, 503 `SERVICE_UNAVAILABLE` |
 
-Response data (safe profile — password NEVER included):
+Response data (safe profile — password NEVER included; `email` is `""` for accounts without one):
 
 ```json
 { "id": "S001", "name": "Aiman Hakim", "role": "STUDENT",
   "roleDescription": "Student - browse, search, register and ask CampusPulse",
-  "menuItems": ["Event Feed", "My Calendar", "Ask CampusPulse"] }
+  "menuItems": ["Event Feed", "My Calendar", "Ask CampusPulse"],
+  "email": "" }
 ```
+
+### POST /api/auth/register (Phase 7)
+
+| | |
+|---|---|
+| Purpose | Create a new account from the login page's Create Account tab (also logs the new user in) |
+| Role required | none (public, self-service) |
+| Request | `{"name":"Aiman Hakim","email":"aiman@siswa.um.edu.my","password":"secret123","role":"STUDENT"}` — `role` is `STUDENT` or `CLUB_ADMIN` (never `SYSTEM_ADMIN`; a club admin's club name is derived from the email's local part, e.g. `pekom@um.edu.my` → `PEKOM`) |
+| Response data | safe profile **plus** `email` and `password` (the password is returned exactly once so the new user can see the account they just created — the same convention the console app uses) |
+| Backend methods | `UserManager.register(name, email, password, role)` (ALL rules checked in Java: required fields, UM email format `*.um.edu.my`, email uniqueness, password ≥ 6 chars, allowed roles, storage limit, generated `S###`/`C###` ID), then `SessionManager.createSession`, then `FileManager.saveAll` |
+| Errors | 400 `INVALID_INPUT` (missing fields / malformed JSON / missing CSRF header), 405 wrong method, 409 `BUSINESS_RULE` (invalid/duplicate email, short password, bad role), 503 `SERVICE_UNAVAILABLE` |
 
 ### POST /api/auth/logout
 

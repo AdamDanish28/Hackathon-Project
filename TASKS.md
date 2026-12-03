@@ -207,6 +207,15 @@ the student scope is complete).
 - [ ] Video recording, report template, submission package (see Phase 9 list)
 
 ## Phase 7 — Frontend: extras (Should / Nice)
+
+### Phase 7a — Designed login page (3 Dec 2026)
+- [x] Login page implemented from the `design-references/Login Page` navy/gold design: two-panel editorial layout (navy hero + auth card), Sign In / Create Account tabs, account-type segmented control, EN/BM/ZH/TA language switcher, dark-mode toggle — adapted to project rules (no Tailwind CDN, no external fonts; plain CSS on the Phase 6A tokens; [login.js](frontend/js/pages/login.js) + styles in pages.css)
+- [x] Backend: `User.email` field (new 6th users.txt field, old 5-field lines still load); `UserManager.login` now accepts a UM email or ID; `UserManager.register` (self-service Student/Club Admin accounts, email format + uniqueness + password rules, generated S###/C### IDs, club derived from email); `POST /api/auth/register` (CSRF-protected, auto-login, saves users.txt)
+- [x] System Admin accounts cannot be self-created (register rejects SYSTEM_ADMIN)
+- [x] Tests: `Phase7LoginTest` **24/24** (email login incl. case-insensitivity + back-compat; register validation matrix; auto-login; users.txt persistence + old-format reload; login page served); full regression Phase3 47/47, Phase4 38/38, Phase5_5 25/25, Phase6A 37/37, Phase6B 53/53, Phase6C 51/51, Phase6D 32/32; browser-verified live: sign-in (S001), tab switch, create-account → auto-login → feed, language switch, logout
+- [x] Docs updated: API_CONTRACT.md, CLASS_DESIGN.md, ARCHITECTURE.md, BUSINESS_RULES.md §5/§5a, TEST_PLAN.md, TASKS.md
+
+### Phase 7 — Frontend: extras (Should / Nice)
 - [x] Ask CampusPulse chat screen (Should) — completed in Phase 6B
 - [x] Dashboard stats (Nice to have) — completed in Phase 6B
 - [ ] GUI polish: final visual theme (deferred until all screens exist, per the Phase 6B brief)

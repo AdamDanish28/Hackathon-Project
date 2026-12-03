@@ -418,3 +418,336 @@
     .calendar-cell { min-height: 36px; }
     .chat-msg { max-width: 95%; }
 }
+
+/* ============================================================
+   Login page (Phase 7) — "navy/gold editorial" design
+   (design-references/Login Page/sign_in_to_campuspulse_navy_gold)
+   Two-panel layout: navy hero on the left, auth card on the right.
+   Built only on the Phase 6A tokens - no frameworks, no CDN.
+   ============================================================ */
+
+.login-page {
+    display: grid;
+    grid-template-columns: 5fr 7fr;
+    min-height: 100vh;
+}
+
+/* ----- left hero panel ----- */
+
+.login-hero {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-8);
+    padding: var(--space-8);
+    background: linear-gradient(170deg, var(--color-secondary) 0%,
+            #102154 100%);
+    color: var(--color-text-on-dark);
+}
+
+.login-brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-bold);
+}
+
+.login-brand-mark { font-size: var(--font-size-lg); }
+
+.login-brand-campus { color: #ffffff; }
+
+.login-brand-pulse { color: var(--color-accent); }
+
+.login-hero-copy {
+    max-width: 26rem;
+    margin: auto 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.login-hero-title {
+    font-size: 2.4rem;
+    line-height: 1.15;
+    color: #ffffff;
+    text-wrap: balance;
+}
+
+.login-hero-subtitle {
+    font-size: var(--font-size-md);
+    color: #c8d3ec;
+    margin: 0;
+    text-wrap: pretty;
+}
+
+/* ----- right panel ----- */
+
+.login-main {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-6);
+}
+
+.login-utility {
+    width: 100%;
+    max-width: 28rem;
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+}
+
+.login-icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 9999px;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    cursor: pointer;
+    font-size: var(--font-size-md);
+    line-height: 1;
+    color: var(--color-text);
+}
+
+.login-icon-btn:hover { background: var(--color-surface-alt); }
+
+.login-langs {
+    display: flex;
+    gap: 2px;
+}
+
+.login-lang-btn {
+    font-family: inherit;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    color: var(--color-text);
+    cursor: pointer;
+}
+
+.login-lang-btn:hover { background: var(--color-surface-alt); }
+
+.login-lang-btn.active {
+    background: var(--color-secondary);
+    border-color: var(--color-secondary);
+    color: #ffffff;
+}
+
+/* ----- the auth card ----- */
+
+.login-card {
+    width: 100%;
+    max-width: 28rem;
+    margin: auto 0;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    padding: var(--space-8);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.login-card-heading {
+    margin: 0;
+    color: var(--color-text);
+}
+
+.login-alert-box {
+    min-height: 0;
+}
+
+.login-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.login-panel.hidden { display: none; }
+
+/* segmented tabs (Create Account / Sign In) */
+
+.login-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    padding: 3px;
+    border-radius: var(--radius-md);
+    background: var(--color-surface-alt);
+}
+
+.login-tab {
+    font-family: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    padding: var(--space-2) var(--space-3);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-text-muted);
+    cursor: pointer;
+}
+
+.login-tab:hover { color: var(--color-text); }
+
+.login-tab.active {
+    background: var(--color-surface);
+    color: var(--color-text);
+    box-shadow: var(--shadow-sm);
+}
+
+/* segmented account-type control (Create Account panel) */
+
+.login-roles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    padding: 3px;
+    border-radius: var(--radius-md);
+    background: var(--color-surface-alt);
+}
+
+.login-role-btn {
+    font-family: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    padding: var(--space-2) var(--space-3);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-text-muted);
+    cursor: pointer;
+}
+
+.login-role-btn:hover { color: var(--color-text); }
+
+.login-role-btn.active {
+    background: var(--color-surface);
+    color: var(--color-text);
+    box-shadow: var(--shadow-sm);
+}
+
+/* gold primary button for the auth card */
+
+.btn-gold {
+    background: var(--color-accent);
+    color: #13234e;
+    border-color: var(--color-accent);
+    font-weight: var(--font-weight-medium);
+}
+
+.btn-gold:hover:not(:disabled) {
+    background: #e0b410;
+    filter: none;
+}
+
+/* card footer notes */
+
+.login-privacy {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-muted);
+    margin: 0;
+    text-wrap: pretty;
+}
+
+.login-demo {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-muted);
+    margin: 0;
+}
+
+/* ----- dark mode (scoped to the login page via body class) ----- */
+
+body.login-dark .login-page {
+    background: #0d1324;
+}
+
+body.login-dark .login-main,
+body.login-dark .login-icon-btn,
+body.login-dark .login-lang-btn,
+body.login-dark .login-card,
+body.login-dark .login-tab.active,
+body.login-dark .login-role-btn.active {
+    background: #151d33;
+    color: #edf1fa;
+}
+
+body.login-dark .login-hero {
+    background: linear-gradient(170deg, #102154 0%, #0d1324 100%);
+}
+
+body.login-dark .login-icon-btn,
+body.login-dark .login-lang-btn,
+body.login-dark .login-card,
+body.login-dark .login-tab.active,
+body.login-dark .login-role-btn.active {
+    border-color: #2a3657;
+    box-shadow: none;
+}
+
+body.login-dark .login-lang-btn.active {
+    background: var(--color-accent);
+    color: #13234e;
+    border-color: var(--color-accent);
+}
+
+body.login-dark .login-card-heading,
+body.login-dark .login-tab:hover,
+body.login-dark .login-role-btn:hover {
+    color: #edf1fa;
+}
+
+body.login-dark .login-privacy,
+body.login-dark .login-demo,
+body.login-dark .login-tab,
+body.login-dark .login-role-btn {
+    color: #a7b4ce;
+}
+
+body.login-dark .login-tabs,
+body.login-dark .login-roles {
+    background: #1d2742;
+}
+
+body.login-dark .login-card .input,
+body.login-dark .login-card .field label,
+body.login-dark .login-card .field-hint {
+    background: #1d2742;
+    border-color: #2a3657;
+    color: #edf1fa;
+}
+
+/* ----- responsive: single column under 960px ----- */
+
+@media (max-width: 960px) {
+    .login-page {
+        grid-template-columns: 1fr;
+    }
+
+    .login-hero {
+        padding: var(--space-6);
+        gap: var(--space-4);
+    }
+
+    .login-hero-title {
+        font-size: var(--font-size-xl);
+    }
+
+    .login-hero-copy {
+        margin: 0;
+    }
+
+    .login-main {
+        padding: var(--space-4);
+    }
+
+    .login-card {
+        padding: var(--space-6);
+    }
+}

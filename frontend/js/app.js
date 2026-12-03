@@ -305,123 +305,23 @@
         renderShellForRoute();
     }
 
+    /**
+     * Login view (Phase 7): the designed navy/gold login page with
+     * Sign In + Create Account tabs, implemented in
+     * js/pages/login.js. On success the app shell takes over.
+     */
     function renderLoginView() {
-        app.innerHTML = "";
-        const layout = el("div", "login-layout");
-
-        const card = el("div", "login-card");
-        const brand = el("div", "brand");
-        brand.appendChild(el("h1", null, "\uD83C\uDF93 CampusPulse"));
-        brand.appendChild(el("p", null, "Campus events hub \u00B7 Universiti Malaya"));
-        card.appendChild(brand);
-
-        const alertBox = el("div");
-        alertBox.setAttribute("id", "login-alert");
-        alertBox.style.display = "none";
-        card.appendChild(alertBox);
-
-        const form = el("form");
-        form.setAttribute("novalidate", "novalidate");
-
-        const idField = el("div", "field");
-        const idLabel = el("label", null, "User ID");
-        idLabel.setAttribute("for", "login-id");
-        const idInput = el("input", "input");
-        idInput.setAttribute("id", "login-id");
-        idInput.setAttribute("name", "id");
-        idInput.setAttribute("autocomplete", "username");
-        idInput.setAttribute("placeholder", "e.g. S001");
-        idInput.setAttribute("required", "required");
-        idField.appendChild(idLabel);
-        idField.appendChild(idInput);
-        form.appendChild(idField);
-
-        const pwField = el("div", "field");
-        const pwLabel = el("label", null, "Password");
-        pwLabel.setAttribute("for", "login-password");
-        const pwInput = el("input", "input");
-        pwInput.setAttribute("id", "login-password");
-        pwInput.setAttribute("name", "password");
-        pwInput.setAttribute("type", "password");
-        pwInput.setAttribute("autocomplete", "current-password");
-        pwInput.setAttribute("placeholder", "Your password");
-        pwInput.setAttribute("required", "required");
-        // show/hide password toggle (eye button, keyboard accessible)
-        const pwRow = el("div", "password-row");
-        pwRow.appendChild(pwInput);
-        const pwToggle = el("button", "password-toggle", "Show");
-        pwToggle.setAttribute("type", "button");
-        pwToggle.setAttribute("aria-label", "Show password");
-        pwToggle.setAttribute("aria-pressed", "false");
-        pwToggle.addEventListener("click", () => {
-            const hidden = pwInput.getAttribute("type") === "password";
-            pwInput.setAttribute("type", hidden ? "text" : "password");
-            pwToggle.textContent = hidden ? "Hide" : "Show";
-            pwToggle.setAttribute("aria-label",
-                hidden ? "Hide password" : "Show password");
-            pwToggle.setAttribute("aria-pressed", hidden ? "true" : "false");
-            pwInput.focus();
-        });
-        pwRow.appendChild(pwToggle);
-        pwField.appendChild(pwLabel);
-        pwField.appendChild(pwRow);
-        form.appendChild(pwField);
-
-        const submit = el("button", "btn btn-primary btn-block", "Log in");
-        submit.setAttribute("type", "submit");
-        form.appendChild(submit);
-
-        form.addEventListener("submit", async (event) => {
-            event.preventDefault();
-            alertBox.style.display = "none";
-            const id = idInput.value.trim();
-            const password = pwInput.value;
-            if (!id || !password) {
-                showLoginError("Please enter both your user ID and password.");
-                return;
-            }
-            submit.disabled = true;
-            submit.textContent = "Logging in\u2026";
-            try {
-                const user = await CampusPulseApi.login(id, password);
+        document.body.classList.remove("login-dark");
+        window.LoginPage.show({
+            onSuccess: (user) => {
                 currentUser = user;
+                document.body.classList.remove("login-dark");
                 toast("Welcome, " + user.name + "!", "success");
                 CampusPulseRouter.replace(homePathFor(user.role));
                 renderShell();
                 CampusPulseRouter.start();
-            } catch (err) {
-                if (CampusPulseApi.isNetworkError(err)) {
-                    showLoginError("Cannot reach the CampusPulse server. "
-                        + "Please check that the server is running (see README).");
-                } else {
-                    showLoginError(err.message || "Login failed.");
-                }
-            } finally {
-                submit.disabled = false;
-                submit.textContent = "Log in";
             }
         });
-
-        card.appendChild(form);
-        card.appendChild(el("p", "text-muted mt-4",
-            "Demo accounts: S001/student123 (student), C001/club123 "
-            + "(club admin), A001/admin123 (system admin)."));
-        layout.appendChild(card);
-        app.appendChild(layout);
-        idInput.focus();
-    }
-
-    function showLoginError(message) {
-        const box = document.getElementById("login-alert");
-        if (!box) {
-            toast(message, "error");
-            return;
-        }
-        box.innerHTML = "";
-        const alertEl = el("div", "alert alert-error", message);
-        alertEl.setAttribute("role", "alert");
-        box.appendChild(alertEl);
-        box.style.display = "block";
     }
 
     // =================================================================

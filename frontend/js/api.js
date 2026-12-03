@@ -111,8 +111,13 @@ const CampusPulseApi = (() => {
     const put    = (path, body)   => request("PUT", path, body);
     const del    = (path, body)   => request("DELETE", path, body);
 
-    // login helper: body shape { id, password }
+    // login helper: body shape { id, password } - the 'id' may be a
+    // user ID (S001) or a UM email (aiman@siswa.um.edu.my)
     const login  = (id, password) => post("/api/auth/login", { id, password });
+    // create a new account (login page Create Account tab):
+    // body shape { name, email, password, role: "STUDENT"|"CLUB_ADMIN" }
+    const registerAccount = (name, email, password, role) =>
+        post("/api/auth/register", { name, email, password, role });
     const logout = ()             => post("/api/auth/logout", {});
     const me     = ()             => get("/api/auth/me");
     const health = ()             => get("/api/health");
@@ -250,7 +255,7 @@ const CampusPulseApi = (() => {
 
     return {
         request, get, post, put, del,
-        login, logout, me, health,
+        login, registerAccount, logout, me, health,
         events, eventDetails, register, cancelRegistration,
         calendar, setReminder, exportCalendar,
         profile, dashboard,
