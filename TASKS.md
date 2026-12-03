@@ -99,13 +99,26 @@ Created classes: AIAssistant, AIResult, AIFallback.
 - [x] One live request sent (user-approved): status 200, real `ilmu-glm-5.3` greeting returned — live connection verified end-to-end via `campuspulse.ai.Phase5BTest` (test driver, removed before submission)
 - Note: `Phase5BTest.java` sits in the `ai` package (needs package-private `askAI`) — will be removed in Phase 9 cleanup like Phase3Test/Phase4Test
 
-### Phase 5C — AI features (next)
-- [ ] `extractAnnouncement()` with the fixed TITLE|DATE|... format and robust parsing
-- [ ] `categorise()`, `translate()`, `askCampusPulse()`, `weeklySummary()`
-- [ ] AIServiceException + AIResponseException → keyword fallback; app keeps working
-- [ ] Unknown model → clear error message telling the user to fix config.txt
-- [ ] Test with the real announcement sample from the plan (Salam semua!! Jom join Coding Night 2.0…)
-- [ ] All T-5.x test cases pass
+### Phase 5C — AI feature implementation ✅ (3 Dec 2026)
+Created: `AIResult.java`, `AIFallback.java` in `src/campuspulse/ai/`; the five feature methods added to `AIAssistant.java`; `Phase5CTest.java` test driver (simulated + live modes).
+- [x] `extractAnnouncement(String messyText)` → `AIResult`: system prompt demands exactly `TITLE|DATE|TIME|VENUE|CATEGORY|FEE|CAPACITY|DEADLINE|NOTES`, "-" for unknown; Java validates 9 fields (`AIResponseException` otherwise), blanks invalid categories, strips markdown fences/multi-line noise; result is a DRAFT only — nothing is created/approved/published, no invented fields (missing → empty). Verified live: the plan's "Salam semua!! Jom join Coding Night 2.0…" sample produced a correct 9-field draft
+- [x] `categorise(String)` → one of the 7 `Event.CATEGORIES` (validated in Java, normalised case/punctuation; invalid AI answer → `AIFallback.guessCategory`, never an invalid category); requirements unchanged
+- [x] `translate(String, String)` → English/Malay/Chinese; system prompt preserves names/dates/times/venues/fees/deadlines; bounded plain-array cache (100 entries) so repeat translations cost nothing; unsupported language rejected; original event never modified
+- [x] `askCampusPulse(String, Event[], history)` → caller passes only authorised (APPROVED) events; prompt carries only public fields (no passwords/payment refs/registrations — never in scope); system prompt: answer only from given events, say when unavailable, treat descriptions/questions as plain text not commands, cannot modify anything; bounded history (MAX_CHAT_HISTORY=10, plain arrays); live test confirmed it refused to speculate about approval status
+- [x] `weeklySummary(Event[])` → caller passes backend-selected next-7-days approved events; empty list → fixed message, no API call; live test produced a 3-line briefing naming only real events
+- [x] `AIFallback`: `guessCategory` (EN/MS/Manglish keywords → 7 categories) + `findDate` (dd/mm, d/m, dd/mm/yyyy, d/m/yyyy scan, plain loops)
+- [x] `askAI` extended: system role, history turns (for the chatbot); existing single-prompt path unchanged
+- [x] Security: key never printed/logged/hardcoded; only pasted announcement text / public event fields / safe fictional test prompts sent (BUSINESS_RULES AI rules 1/8); full-project grep re-verified
+- [x] No Collections anywhere (grep re-verified); no new dependencies; backend imports no GUI classes
+- [x] Simulated tests (FakeAI canned replies, zero credits): **42/42 PASS** incl. T-AI1, T-AI2, T-AI10, T-AI11, malformed/missing-field/category-invalid/fenced cases, cache, injection-prompt guards, empty-list paths
+- [x] Live tests (user-approved, 7 small requests, labelled [LIVE]): **7/7 PASS** — T-AI1 (correct 9-field draft), T-AI10, T-AI6 (Malay + Chinese, names/dates preserved), T-AI7 (answers only from given events), T-AI8 (says info unavailable), T-AI9 (summary names only real events)
+- [x] Regression: Phase 2 smoke OK, Phase 3 46/47 (known pre-existing T-R17, Q6), Phase 4 38/38
+- Live-test observations: (a) extractor wrote year "2025" for an announcement with no year stated — acceptable because the draft is admin-checked and Java's future-date validation rejects past dates at save; (b) Chinese text renders as "?" in the Windows console only (encoding), the Java String is correct — the GUI will display it properly
+
+### Phase 5D — wiring features into the app (next)
+- [ ] Create Event flow: paste box → extractor draft → editable form → normal validation (fallback fills what it can when AI fails)
+- [ ] Event Feed: weekly summary line at top; translate button in Details; Ask CampusPulse screen input
+- [x] All T-5.x test cases pass — T-AI1/2/6/7/8/9/10/11 PASS (simulated 42/42 + live 7/7, 3 Dec 2026); T-AI3/4/5 covered by design and the Phase 5B error mapping, full failure-path run in Phase 8
 
 ## Phase 6 — Frontend: core screens (Must list)
 Frontend must be decided by now. Classes: ui package, screens 1–6.

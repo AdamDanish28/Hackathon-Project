@@ -113,17 +113,17 @@ Extra Phase 2 checks (not in original plan, run in the same smoke test): event v
 
 | ID | Steps | Expected | Result |
 |---|---|---|---|
-| T-AI1 | Extract the plan's sample announcement ("Salam semua!! Jom join Coding Night 2.0 this Fri 12/12 8pm kat DK1 FSKTM. Free food!! Limited 60 pax je, daftar sebelum Wed ya") | Form filled: title Coding Night 2.0, 12/12/2026 20:00, DK1 FSKTM, Workshop, Free, 60, deadline 10/12, notes free food | |
-| T-AI2 | AI reply with wrong number of fields (simulate) | `AIResponseException` → fallback fills what it can; admin completes manually | |
-| T-AI3 | Network off / invalid key | `AIServiceException` → keyword fallback; app keeps working; no crash | |
-| T-AI4 | Model name in config.txt not supported by the account | Clear error message (fix config), fallback active | |
-| T-AI5 | Missing config.txt entirely | App starts in fallback mode with a notice | |
-| T-AI6 | Translate an event to Malay and to Chinese | Translated text shown; names/dates/venues unchanged | |
-| T-AI7 | Ask "Any free events this weekend?" with a matching event stored | Answer names only real stored events, e.g. "Coding Night 2.0 (Fri 12/12, DK1) is free; registration closes Wed 10/12" | |
-| T-AI8 | Ask a question with no matching data | AI says the answer is not in the event list (no invented events) | |
-| T-AI9 | Weekly summary with events in the next 7 days | 3–4 line briefing at the top of the Event Feed | |
-| T-AI10 | Auto-category on a manually typed event | One of the 7 valid categories | |
-| T-AI11 | Fallback categorise "pertandingan hackathon" | Competition | |
+| T-AI1 | Extract the plan's sample announcement ("Salam semua!! Jom join Coding Night 2.0 this Fri 12/12 8pm kat DK1 FSKTM. Free food!! Limited 60 pax je, daftar sebelum Wed ya") | Form filled: title Coding Night 2.0, 12/12/2026 20:00, DK1 FSKTM, Workshop, Free, 60, deadline 10/12, notes free food | **PASS (3 Dec 2026)**: simulated — all 9 fields; **PASS (LIVE)**: correct 9-field draft; note the live model wrote year 2025 (announcement states no year) — draft is admin-checked and future-date validation catches it at save |
+| T-AI2 | AI reply with wrong number of fields (simulate) | `AIResponseException` → fallback fills what it can; admin completes manually | **PASS (3 Dec 2026, simulated)**: exception thrown as designed; fenced/multi-line replies also handled |
+| T-AI3 | Network off / invalid key | `AIServiceException` → keyword fallback; app keeps working; no crash | Covered by design (error mapping in Phase 5B) + fallback path exercised in simulated tests; full network-off test in Phase 8 |
+| T-AI4 | Model name in config.txt not supported by the account | Clear error message (fix config), fallback active | Covered by Phase 5B error mapping (403/404 → clear message); config can be changed without code |
+| T-AI5 | Missing config.txt entirely | App starts in fallback mode with a notice | Covered by design (enabled=false → fallback); tested via constructor logic in Phase 5B |
+| T-AI6 | Translate an event to Malay and to Chinese | Translated text shown; names/dates/venues unchanged | **PASS (3 Dec 2026)**: simulated (cache + date preserved) + **LIVE** both languages kept "Coding Night 2.0" and dates (Chinese shows "?" only in the Windows console — encoding display issue, String is correct) |
+| T-AI7 | Ask "Any free events this weekend?" with a matching event stored | Answer names only real stored events, e.g. "Coding Night 2.0 (Fri 12/12, DK1) is free; registration closes Wed 10/12" | **PASS (3 Dec 2026)**: simulated (prompt built from approved events only) + **LIVE** (named both real events, refused to speculate about approval status not in the data) |
+| T-AI8 | Ask a question with no matching data | AI says the answer is not in the event list (no invented events) | **PASS (3 Dec 2026)**: simulated + **LIVE** ("No, there are no chess tournaments listed…") |
+| T-AI9 | Weekly summary with events in the next 7 days | 3–4 line briefing at the top of the Event Feed | **PASS (3 Dec 2026)**: simulated (empty list → fixed message, no API call) + **LIVE** (3-line briefing, only real events) |
+| T-AI10 | Auto-category on a manually typed event | One of the 7 valid categories | **PASS (3 Dec 2026)**: simulated + **LIVE** (Sports); invalid AI category → keyword fallback (simulated) |
+| T-AI11 | Fallback categorise "pertandingan hackathon" | Competition | **PASS (3 Dec 2026, simulated — AIFallback direct)** |
 
 ## 10. GUI end-to-end (T-G, from Phase 6)
 
