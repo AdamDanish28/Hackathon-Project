@@ -86,8 +86,20 @@ Created classes: AIAssistant, AIResult, AIFallback.
 - [x] Docs updated: AGENTS.md, ARCHITECTURE.md, CLASS_DESIGN.md, config.example.txt
 - No new dependencies, no AI feature code yet — AIAssistant/AIResult/AIFallback are Phase 5B
 
-### Phase 5B — AIAssistant implementation (next)
-- [ ] `askAI()` with java.net.http.HttpClient; key + model from env vars (ILMU_API_KEY/ILMU_MODEL) with config.txt fallback; never in code
+### Phase 5B — AIAssistant connection layer ✅ (3 Dec 2026)
+- [x] `AIAssistant.java` created in `src/campuspulse/ai/` per CLASS_DESIGN.md — constructor, config lookup, private `askAI()` helper only; the five feature methods are Phase 5C
+- [x] Config resolution: `System.getenv()` first (`ILMU_API_KEY`, `ILMU_MODEL`, `ILMU_BASE_URL`), then config.txt, then defaults; AI disabled (fallback mode) when no key found — per AGENTS.md rules 8/10
+- [x] `java.net.http.HttpClient` (built-in, zero new dependencies): POST to `baseUrl + "/chat/completions"`, Bearer auth header, non-streaming, 10 s connect + 100 s request timeout (under ILMU's ~110 s non-streaming cutoff, per official docs)
+- [x] Request built as OpenAI-compatible JSON with user-escaped prompt + `reasoning_effort:"low"` (GLM models always reason; docs confirm low/high/max tiers)
+- [x] Reply parsed without any JSON library (simple `String.indexOf`/`substring` extraction — first-year friendly); GLM's `reasoning_content` field ignored, only `message.content` returned as a Java String
+- [x] Error handling per the official ILMU error reference: 401 invalid key, 402 quota exhausted, 403/404 model unavailable, 429 rate limit, 5xx service down, network/timeout → all `AIServiceException` with clear messages; 200-but-unreadable reply → `AIResponseException`; API's own error message included, key never included
+- [x] Security verified: key never printed/logged/hardcoded; grep of all source + docs finds zero occurrences; `config.txt` still git-ignored; only the safe test prompt sent to the API (no student data)
+- [x] Whole project compiles (`javac -d out src\...` → COMPILE OK, Java 25)
+- [x] Regression: Phase 3 suite 46/47 (T-R17 fails identically on the pre-5B committed code — pre-existing bug, unrelated to 5B); Phase 4 suite 38/38 PASS
+- [x] One live request sent (user-approved): status 200, real `ilmu-glm-5.3` greeting returned — live connection verified end-to-end via `campuspulse.ai.Phase5BTest` (test driver, removed before submission)
+- Note: `Phase5BTest.java` sits in the `ai` package (needs package-private `askAI`) — will be removed in Phase 9 cleanup like Phase3Test/Phase4Test
+
+### Phase 5C — AI features (next)
 - [ ] `extractAnnouncement()` with the fixed TITLE|DATE|... format and robust parsing
 - [ ] `categorise()`, `translate()`, `askCampusPulse()`, `weeklySummary()`
 - [ ] AIServiceException + AIResponseException → keyword fallback; app keeps working
@@ -143,3 +155,4 @@ Frontend must be decided by now. Classes: ui package, screens 1–6.
 | Q3 | ILMUconsole key + supported models — **RESOLVED 3 Dec 2026**: key verified working; model list discovered (`ilmu-glm-5.3` selected). Remaining: other team members' keys if they test AI locally | Adam | Phase 5B |
 | Q4 | Group number | Leader | Phase 9 |
 | Q5 | Maven not installed (not required — javac/java is enough) | Team | decide only if lecturer requires a build tool |
+| Q6 | **Pre-existing bug found 3 Dec**: T-R17 (3-day reminder for an event only 2 days away) — `rm.register(...)` accepts it; the test expects `InvalidEventDataException`. Present since Phase 3; unrelated to AI. Needs a look in `Registration.validateReminder` or the register rule chain | Adam/Azzam | before Phase 8 |

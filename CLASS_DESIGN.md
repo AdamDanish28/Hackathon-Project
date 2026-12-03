@@ -188,6 +188,18 @@ All storage is **plain arrays + counters**; all loops are plain `for`.
   `baseUrl + "/chat/completions"` (baseUrl is the base `https://api.ilmu.ai/v1`).
   If no key is found anywhere, `enabled = false` (app runs in fallback mode).
   The key is never printed, logged or written anywhere.
+- Implemented in Phase 5B: the constructor, config lookup (env var → config.txt →
+  defaults; key never stored in any file), the private `askAI(String prompt)` helper
+  (builds the OpenAI-style JSON request with `java.net.http.HttpClient`, POST,
+  `Authorization: Bearer` header, 10s connect + 100s request timeout, non-streaming,
+  `reasoning_effort:"low"` because the GLM models always reason), the `Message` parser
+  (no external JSON library - simple `String.indexOf` / `String.split` extraction), and
+  clear error handling per the ILMU docs: 401 invalid key, 402 insufficient quota,
+  403/404 model unavailable/not found, 429 rate limit, 5xx service down, network
+  failure, malformed reply → `AIServiceException` / `AIResponseException` as documented
+  in CLASS_DESIGN.md. Verified live 3 Dec 2026: one request, status 200, real GLM
+  greeting returned. The five feature methods (extractAnnouncement, categorise,
+  translate, askCampusPulse, weeklySummary) are Phase 5C - not implemented yet.
 - `private String askAI(String prompt)` throws `AIServiceException`, `AIResponseException`
   — builds the request with `java.net.http.HttpClient` (POST, JSON body with `model`
   and `prompt`/messages), sends, reads the reply text. HTTP/network errors →
