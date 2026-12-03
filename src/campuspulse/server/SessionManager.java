@@ -23,10 +23,18 @@ public class SessionManager {
     /** Maximum simultaneous sessions (matches backend array limits). */
     public static final int MAX_SESSIONS = 500;
 
+    /** Chat history cap per session (same as AIAssistant). */
+    public static final int MAX_CHAT_HISTORY = 10;
+
     private String[] tokens = new String[MAX_SESSIONS];
     private User[] users = new User[MAX_SESSIONS];
     private long[] lastUsedMillis = new long[MAX_SESSIONS];
     private int sessionCount = 0;
+
+    // chat history per session (parallel plain arrays + counters)
+    private String[][] chatHistoryUser = new String[MAX_SESSIONS][];
+    private String[][] chatHistoryAssistant = new String[MAX_SESSIONS][];
+    private int[] chatHistoryCount = new int[MAX_SESSIONS];
 
     private final SecureRandom random = new SecureRandom();
 
@@ -81,9 +89,15 @@ public class SessionManager {
                     tokens[j] = tokens[j + 1];
                     users[j] = users[j + 1];
                     lastUsedMillis[j] = lastUsedMillis[j + 1];
+                    chatHistoryUser[j] = chatHistoryUser[j + 1];
+                    chatHistoryAssistant[j] = chatHistoryAssistant[j + 1];
+                    chatHistoryCount[j] = chatHistoryCount[j + 1];
                 }
                 tokens[sessionCount - 1] = null;
                 users[sessionCount - 1] = null;
+                chatHistoryUser[sessionCount - 1] = null;
+                chatHistoryAssistant[sessionCount - 1] = null;
+                chatHistoryCount[sessionCount - 1] = 0;
                 sessionCount--;
                 return;
             }
@@ -108,6 +122,76 @@ public class SessionManager {
         }
     }
 
+    // ----- chat history (Ask CampusPulse, Phase 6B) -----
+
+    /** The session's user-side chat history (exact size, may be empty). */
+    public String[] getChatHistoryUser(String token) {
+        int i = indexOf(token);
+        if (i < 0) {
+            return new String[0];
+        }
+        int n = chatHistoryCount[i];
+        String[] out = new String[n];
+        for (int j = 0; j < n; j++) {
+            out[j] = chatHistoryUser[i][j];
+        }
+        return out;
+    }
+
+    /** The session's assistant-side chat history (exact size). */
+    public String[] getChatHistoryAssistant(String token) {
+        int i = indexOf(token);
+        if (i < 0) {
+            return new String[0];
+        }
+        int n = chatHistoryCount[i];
+        String[] out = new String[n];
+        for (int j = 0; j < n; j++) {
+            out[j] = chatHistoryAssistant[i][j];
+        }
+        return out;
+    }
+
+    /**
+     * Stores one question/answer exchange for this session, capped at
+     * MAX_CHAT_HISTORY (oldest dropped when full). Plain arrays only.
+     */
+    public void appendChatHistory(String token, String question, String answer) {
+        int i = indexOf(token);
+        if (i < 0) {
+            return;   // no session (e.g. expired meanwhile): just skip
+        }
+        if (chatHistoryUser[i] == null) {
+            chatHistoryUser[i] = new String[MAX_CHAT_HISTORY];
+            chatHistoryAssistant[i] = new String[MAX_CHAT_HISTORY];
+        }
+        int n = chatHistoryCount[i];
+        if (n >= MAX_CHAT_HISTORY) {
+            // shift left (drop the oldest exchange)
+            for (int j = 1; j < MAX_CHAT_HISTORY; j++) {
+                chatHistoryUser[i][j - 1] = chatHistoryUser[i][j];
+                chatHistoryAssistant[i][j - 1] = chatHistoryAssistant[i][j];
+            }
+            n = MAX_CHAT_HISTORY - 1;
+        }
+        chatHistoryUser[i][n] = question;
+        chatHistoryAssistant[i][n] = answer;
+        chatHistoryCount[i] = n + 1;
+    }
+
+    /** Index of the session with this token, or -1. */
+    private int indexOf(String token) {
+        if (token == null || token.isEmpty()) {
+            return -1;
+        }
+        for (int i = 0; i < sessionCount; i++) {
+            if (tokens[i].equals(token)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
     /** Deletes every session whose lifetime has passed. */
     private void removeExpired() {
         long cutoff = System.currentTimeMillis()
@@ -118,9 +202,15 @@ public class SessionManager {
                     tokens[j] = tokens[j + 1];
                     users[j] = users[j + 1];
                     lastUsedMillis[j] = lastUsedMillis[j + 1];
+                    chatHistoryUser[j] = chatHistoryUser[j + 1];
+                    chatHistoryAssistant[j] = chatHistoryAssistant[j + 1];
+                    chatHistoryCount[j] = chatHistoryCount[j + 1];
                 }
                 tokens[sessionCount - 1] = null;
                 users[sessionCount - 1] = null;
+                chatHistoryUser[sessionCount - 1] = null;
+                chatHistoryAssistant[sessionCount - 1] = null;
+                chatHistoryCount[sessionCount - 1] = 0;
                 sessionCount--;
                 i--;   // re-check this slot after the shift
             }

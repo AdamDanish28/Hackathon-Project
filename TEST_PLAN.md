@@ -159,7 +159,48 @@ Extra Phase 2 checks (not in original plan, run in the same smoke test): event v
 | T-6A-B2 | Browser: http://localhost:8080/config.txt | 404 JSON, no key | **PASS (manual browser test)** |
 | T-6A-B3 | Responsive layout under 900px (sidebar collapses, menu toggle) | works | **PASS (3 Dec 2026, manual browser resize)** |
 
-### 10b. Feature screens (T-G, Phase 6B)
+### 10c. Student web interface (T-6B, Phase 6B) — automated in `Phase6BTest` (53 checks)
+
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| T-6B-1–4 | Feed: approved-only, fields, PENDING hidden, past view | correct | **PASS (3 Dec 2026, automated)** |
+| T-6B-5–8 | Search, category filter, fee filter, empty results | correct | **PASS (automated)** |
+| T-6B-9–11 | Details with seats; PENDING details 404; unknown id 404 | correct | **PASS (automated)** |
+| T-6B-12–13 | Feed auth required (401); POST rejected (405) | correct | **PASS (automated)** |
+| T-6B-14 | Free registration → 201 | correct | **PASS (automated)** |
+| T-6B-15–18 | Duplicate (409), full (409), deadline (409), PENDING (403) | correct, nothing persisted | **PASS (automated)** |
+| T-6B-19–23 | Paid w/o payment (409), paid with payment (201), competition no team (409), wrong size (409), valid team (201) | correct | **PASS (automated)** |
+| T-6B-24–26 | Clash (409), club admin cannot register (403), failed regs not persisted | correct | **PASS (automated)** |
+| T-6B-27 | Registration without CSRF header (400) | correct | **PASS (automated)** |
+| T-6B-28–30 | Cancel frees seat; cancel missing (404); cannot cancel others' (404) | correct | **PASS (automated)** |
+| T-6B-31–33 | Calendar lists registrations; upcoming countdown; cancelled event gone | correct | **PASS (automated)** |
+| T-6B-34–36 | Reminder valid (200); invalid (409); not registered (404) | correct, failed change rolled back | **PASS (automated)** |
+| T-6B-37–38 | .ics export valid VCALENDAR with own events only | correct | **PASS (automated)** |
+| T-6B-39–41 | Profile safe (no password); dashboard counts; dashboard 403 for admin | correct | **PASS (automated)** |
+| T-6B-42–44 | Translate/ask/summary fall back on simulated AI outage (SIMULATED — no live calls) | fallback text + badge | **PASS (automated)** |
+| T-6B-45–49 | Summary uses simulated AI reply (1 call); cached (0 calls); translate/ask simulated replies; JSON escaping | correct | **PASS (automated)** |
+| T-6B-50–52 | Chat history grows; AI auth (401); AI does not block ordinary requests | correct | **PASS (automated)** |
+| T-6B-53 | Restart server → registrations persisted (text files + API) | correct | **PASS (automated)** |
+
+### 10d. Student web interface — browser tests (manual, 3 Dec 2026)
+
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| T-6B-B1 | Login page: branding, validation, show/hide password, login S001 | shell with student nav | **PASS (manual browser)** |
+| T-6B-B2 | Event Feed: weekly summary, 5 event cards, search "career" → 1 card | real backend data | **PASS (manual browser)** |
+| T-6B-B3 | Event Details E001: info table, description, seats, Registered badge | correct | **PASS (manual browser)** |
+| T-6B-B4 | Translate E001 to Malay (LIVE AI — 2 calls, user's configured key) | Malay translation shown | **PASS (manual browser, live AI)** |
+| T-6B-B5 | Register paid E002: empty payment → 409 message; then TXN-DEMO-123 → success, redirect to calendar | Java rule enforced + friendly error | **PASS (manual browser)** |
+| T-6B-B6 | Calendar: dots on event days, day 15 click shows event, countdown badges | correct | **PASS (manual browser)** |
+| T-6B-B7 | Ask CampusPulse: "free workshops this week?" (LIVE AI) | grounded AI answer | **PASS (manual browser, live AI)** |
+| T-6B-B8 | Dashboard + Profile: counts and safe fields | correct | **PASS (manual browser)** |
+| T-6B-B9 | Cancel registration via confirm dialog | event leaves calendar + dot removed | **PASS (manual browser)** |
+| T-6B-B10 | Reminder change 1D → 3D | persists, badge updates | **PASS (manual browser)** |
+| T-6B-B11 | .ics export via fetch | valid VCALENDAR, 2 events, text/calendar | **PASS (manual browser)** |
+| T-6B-B12 | Logout → login page; no console errors (beyond expected test 401/409s) | clean | **PASS (manual browser)** |
+| T-6B-B13 | Responsive 500px: sidebar collapses, menu toggle; skip-link keyboard focus | accessible | **PASS (manual browser)** |
+
+### 10e. Feature screens (T-G, Phase 6C+)
 
 | ID | Steps | Expected | Result |
 |---|---|---|---|

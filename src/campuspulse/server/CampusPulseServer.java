@@ -13,6 +13,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
+import campuspulse.ai.AIAssistant;
 import campuspulse.manager.EventManager;
 import campuspulse.manager.RegistrationManager;
 import campuspulse.manager.UserManager;
@@ -53,7 +54,10 @@ public class CampusPulseServer {
 
     private HttpServer server;
     private ExecutorService executor;
+    private ExecutorService aiExecutor;
     private final AtomicInteger requestCount = new AtomicInteger(0);
+    private final AIAssistant aiAssistant;
+    private ApiRouter router;
 
     /**
      * @param dataFolder   folder containing users.txt / events.txt /
@@ -62,8 +66,29 @@ public class CampusPulseServer {
      *                     "frontend")
      */
     public CampusPulseServer(String dataFolder, String frontendRoot) {
+        this(dataFolder, frontendRoot, new AIAssistant());
+    }
+
+    /**
+     * Test constructor: lets Phase6BTest inject a simulated AI
+     * (campuspulse.ai.FakeAIAssistant) so tests never touch the real
+     * ILMU API. Production code uses the 2-argument constructor.
+     */
+    CampusPulseServer(String dataFolder, String frontendRoot,
+            AIAssistant aiAssistant) {
         this.fileManager = new FileManager(dataFolder);
         this.frontendRoot = Path.of(frontendRoot).toAbsolutePath().normalize();
+        this.aiAssistant = aiAssistant;
+    }
+
+    /** The AI assistant (read by tests to check AI status). */
+    public AIAssistant getAiAssistant() {
+        return aiAssistant;
+    }
+
+    /** The API router (used by tests to reset the AI summary cache). */
+    public ApiRouter getApiRouter() {
+        return router;
     }
 
     /** Number of requests handled so far (health check / tests). */
@@ -108,9 +133,15 @@ public class CampusPulseServer {
         }
 
         ApiRouter router = new ApiRouter(this, userManager, eventManager,
-                registrationManager, fileManager, sessionManager);
+                registrationManager, fileManager, sessionManager, aiAssistant);
+        this.router = router;
 
         server.setExecutor(executor = Executors.newSingleThreadExecutor());
+        // AI calls can take ~100 s. They run on their OWN single
+        // thread so a slow AI request never blocks the ordinary
+        // request queue. AI only READS the event arrays (fallback
+        // wrappers are read-only), so this cannot corrupt state.
+        aiExecutor = Executors.newSingleThreadExecutor();
         server.createContext("/", exchange -> {
             requestCount.incrementAndGet();
             try {
@@ -138,6 +169,20 @@ public class CampusPulseServer {
         if (executor != null) {
             executor.shutdown();
         }
+        if (aiExecutor != null) {
+            aiExecutor.shutdown();
+        }
+    }
+
+    /**
+     * Runs an AI task on the dedicated AI thread. Used for simulated
+     * AI in tests; production AI happens synchronously inside the
+     * router handlers on the AI-routed paths (see handleApi note).
+     * Keeping the executor separate lets us measure that ordinary
+     * requests continue while AI work is queued.
+     */
+    public java.util.concurrent.Future<?> runAiTask(Runnable task) {
+        return aiExecutor.submit(task);
     }
 
     // =================================================================

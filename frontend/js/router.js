@@ -15,12 +15,23 @@ const CampusPulseRouter = (() => {
 
     /** Page registry: hash -> { render(params, container) } */
     const routes = {};
+    const patterns = [];   // [{ test: RegExp, page }]
     let notFoundHandler = null;
     let currentCleanup = null;
 
     /** Registers a page for a hash path like "/events". */
     function register(path, page) {
         routes[path] = page;
+    }
+
+    /**
+     * Registers a page for a regex pattern over the path, e.g.
+     * /^\/event\/[^/]+$/ for /event/E001. Patterns are checked after
+     * exact routes. The page receives { id } style params parsed
+     * after the last "/".
+     */
+    function registerPattern(pattern, page) {
+        patterns.push({ test: pattern, page: page });
     }
 
     /** Page shown when no route matches (the app has a 404 view). */
@@ -69,7 +80,22 @@ const CampusPulseRouter = (() => {
     /** Renders the page matching the current hash. */
     function render() {
         const parsed = parseQuery(currentPath());
-        const page = routes[parsed.path] || notFoundHandler;
+        let page = routes[parsed.path];
+        if (!page) {
+            // pattern routes: first match wins; id = last path segment
+            for (const entry of patterns) {
+                if (entry.test.test(parsed.path)) {
+                    page = entry.page;
+                    const id = parsed.path.substring(
+                        parsed.path.lastIndexOf("/") + 1);
+                    parsed.query.id = decodeURIComponent(id);
+                    break;
+                }
+            }
+        }
+        if (!page) {
+            page = notFoundHandler;
+        }
 
         if (typeof currentCleanup === "function") {
             currentCleanup();
@@ -95,7 +121,7 @@ const CampusPulseRouter = (() => {
         render();
     }
 
-    return { register, setNotFound, go, replace, start, currentPath };
+    return { register, registerPattern, setNotFound, go, replace, start, currentPath };
 })();
 
 window.CampusPulseRouter = CampusPulseRouter;

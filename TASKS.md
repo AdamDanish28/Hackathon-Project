@@ -156,21 +156,35 @@ Review of the whole Phases 0–5 backend; full report in PHASE_5_5_REPORT.md.
 - [x] Browser-verified: page/CSS/JS load, login/logout, role nav, all 8 connection checks pass live, config.txt 404s in browser; docs updated (ARCHITECTURE.md, API_CONTRACT.md, FRONTEND_INTEGRATION.md, README.md, TEST_PLAN.md, PHASE_6A_REPORT.md, export-project.ps1)
 - [x] **GO recommendation for Phase 6B** (PHASE_6A_REPORT.md §16)
 
-## Phase 6B — Frontend: core screens (Must list)
-Frontend is HTML/CSS/JS on the Java server. Screens live in `frontend/` (new pages registered in app.js; data via the api.js client against API_CONTRACT.md endpoints — add endpoints to ApiRouter as each screen is built). AI wiring: Create Event paste box → `/api/ai/extract` → `extractAnnouncementWithFallback()`; Event Feed top line → `weeklySummaryWithFallback()`; Event Details translate → `translateWithFallback()`; Ask CampusPulse screen → `askCampusPulseWithFallback()` (all never throw; run AI calls off the request thread per ARCHITECTURE.md §5).
-- [ ] Login screen polish (the Phase 6A temporary login already routes per role and shows InvalidLoginException messages)
-- [ ] Event Feed (cards, category colour, filter, search, This Week summary) + `GET /api/events`
-- [ ] Event Details (register/cancel, translate, seats left; every exception → friendly dialog) + registration endpoints
-- [ ] My Calendar (month grid; day click; upcoming + countdown; export button; reminder toast on login) + calendar endpoints
-- [ ] Create Event (manual form + paste box + "Extract with AI" that fills the form, editable before save) + `POST /api/events`
+## Phase 6B — Student web interface (COMPLETE, 3 Dec 2026)
+All student screens and their API endpoints are implemented and tested
+(NOTE: Club Admin Create Event and the System Admin Panel were re-scoped
+to Phase 6C — the original Phase 6B list mixed student and admin screens;
+the student scope is complete).
+- [x] Login polish: show/hide password toggle, validation, loading state, invalid-credential and server-unreachable messages, session restoration, logout, role-based redirect
+- [x] API endpoints (13 new): `GET /api/events` (q/category/when/fee filters), `GET /api/events/{id}` (+ seats, own registration; PENDING → 404), `POST /api/registrations` (full Java rule chain; free/paid/competition fields), `DELETE /api/registrations/{eventId}` (ownership in Java), `GET /api/calendar` (+ countdowns, remindersDue), `PUT /api/calendar/reminder` (Java-validated), `GET /api/calendar/export.ics` (file download), `GET /api/me/profile`, `GET /api/me/dashboard`, `POST /api/ai/translate`, `POST /api/ai/ask` (server-side chat history, Java-selected context), `GET /api/ai/weekly-summary` (10-min cache); all documented in API_CONTRACT.md
+- [x] Event Feed page: weekly AI summary (fallback badge), debounced search, category/when/fee filters, past-events view, event cards with interest highlight, empty/loading/error states
+- [x] Event Details page: full info table, description, competition extras, register dialog per event type (payment ref for paid, team name/size for competition), cancel with confirm dialog, translate (English/Malay/Chinese) with loading + fallback badge
+- [x] My Calendar page: month grid with event dots, prev/next/today navigation, day selection, upcoming list with countdowns, reminder editor (Java-validated), `.ics` export download
+- [x] Ask CampusPulse chat page: message log, suggestions, loading indicator, fallback badge, clear conversation; chat history per session (server-side)
+- [x] Dashboard (joined/upcoming counts, per-category table) + Profile (safe fields only)
+- [x] Slow AI calls run on a dedicated AI executor thread — ordinary requests never block
+- [x] EventNotFoundException → 404 mapping fixed; registration data never leaks payment/team fields
+- [x] Tests: `Phase6BTest` **53/53** (isolated temp data; AI simulated via `FakeAIAssistant` — zero credits, zero live calls); regression: Phase 2 smoke + 47 + 38 + 25 + 42 + 51 + Phase6ATest 37 — **293/293 offline checks pass**
+- [x] Browser-verified live: login, feed/search/filters, details, paid registration (validation error then success), translation (live AI), chatbot (live AI), calendar day pick, reminder change, cancellation, .ics export (2 events, valid VCALENDAR), dashboard, profile, logout, responsive 500px, keyboard focus — no unexpected console errors
+- [x] **GO recommendation for Phase 6C** (PHASE_6B_REPORT.md §18)
+
+## Phase 6C — Club Admin & System Admin screens (next)
+- [ ] Create Event (manual form + paste box + "Extract with AI" that fills the form, editable before save) + `POST /api/events` + `POST /api/ai/extract`
+- [ ] My Events (own club's events, edit/delete) + PUT/DELETE endpoints
+- [ ] Registration list for own events
 - [ ] Admin Panel (approve/reject pending; user list) + admin endpoints
-- [ ] Backend is called via the HTTP API only — verify no rule lives in the frontend
-- [ ] All T-6.x test cases pass
+- [ ] Backend stays authoritative — verify no rule moves to the frontend
 
 ## Phase 7 — Frontend: extras (Should / Nice)
-- [ ] Ask CampusPulse chat screen (Should)
-- [ ] Dashboard stats (Nice to have — only if time allows)
-- [ ] GUI polish: colours, spacing, empty states
+- [x] Ask CampusPulse chat screen (Should) — completed in Phase 6B
+- [x] Dashboard stats (Nice to have) — completed in Phase 6B
+- [ ] GUI polish: final visual theme (deferred until all screens exist, per the Phase 6B brief)
 - [ ] [Optional, bonus] Telegram live feed — **5 Dec checkpoint: drop if not end-to-end working**
 
 ## Phase 8 — End-to-end testing and fixes

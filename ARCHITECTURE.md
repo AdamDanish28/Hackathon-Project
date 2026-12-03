@@ -83,8 +83,9 @@ CampusPulse2/
 ├── export-project.ps1   (safe submission ZIP builder)         [Phase 5.5]
 ├── frontend/                                   [Phase 6A]
 │   ├── index.html       (app shell)
-│   ├── css/             (global.css tokens, layout.css, components.css)
-│   ├── js/              (api.js API client, router.js, app.js)
+│   ├── css/             (global.css tokens, layout.css, components.css, pages.css)
+│   ├── js/              (api.js API client, router.js, ui.js helpers, app.js shell)
+│   ├── js/pages/        (events, event-details, calendar, ask, dashboard, profile) [Phase 6B]
 │   └── assets/icons/    (self-contained favicon.svg; no CDNs)
 ├── data/                                       [Phase 2]
 │   ├── users.txt
@@ -129,13 +130,14 @@ CampusPulse2/
 │       │   ├── InvalidFileFormatException.java
 │       │   ├── AIServiceException.java
 │       │   └── AIResponseException.java
-│       └── server/                  (Java web server)                [Phase 6A]
+│       ├── server/                  (Java web server)               [Phase 6A]
 │           ├── CampusPulseServer.java  (HTTP server + static files)
 │           ├── ApiRouter.java          (JSON API endpoints)
 │           ├── SessionManager.java     (sessions: plain array + counter)
 │           ├── JsonUtil.java           (JSON writer + real parser)
 │           ├── WebMain.java            (web app entry point)
-│           └── Phase6ATest.java        (integration tests, 37 checks)
+│           ├── Phase6ATest.java        (foundation integration tests, 37 checks)
+│           └── Phase6BTest.java        (student API integration tests, 53 checks)
 └── out/                            (compiled .class output — never submitted)
 ```
 

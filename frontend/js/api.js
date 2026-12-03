@@ -117,6 +117,54 @@ const CampusPulseApi = (() => {
     const me     = ()             => get("/api/auth/me");
     const health = ()             => get("/api/health");
 
+    // ---- Phase 6B: events ----
+    const events = (filters) => {
+        const parts = [];
+        if (filters) {
+            const keys = Object.keys(filters);
+            for (let i = 0; i < keys.length; i++) {
+                const v = filters[keys[i]];
+                if (v !== undefined && v !== null && v !== "") {
+                    parts.push(encodeURIComponent(keys[i]) + "="
+                        + encodeURIComponent(v));
+                }
+            }
+        }
+        const qs = parts.length ? "?" + parts.join("&") : "";
+        return get("/api/events" + qs);
+    };
+    const eventDetails = (id) => get("/api/events/" + encodeURIComponent(id));
+
+    // ---- Phase 6B: registrations ----
+    const register = (eventId, options) => {
+        const body = { eventId: eventId };
+        if (options) {
+            if (options.reminder)  { body.reminder = options.reminder; }
+            if (options.paymentRef){ body.paymentRef = options.paymentRef; }
+            if (options.teamName)  { body.teamName = options.teamName; }
+            if (options.teamSize !== undefined) { body.teamSize = options.teamSize; }
+        }
+        return post("/api/registrations", body);
+    };
+    const cancelRegistration = (eventId) =>
+        request("DELETE", "/api/registrations/" + encodeURIComponent(eventId), null);
+
+    // ---- Phase 6B: calendar ----
+    const calendar = ()          => get("/api/calendar");
+    const setReminder = (eventId, reminder) =>
+        put("/api/calendar/reminder", { eventId: eventId, reminder: reminder });
+    const exportCalendar = ()    => get("/api/calendar/export.ics");
+
+    // ---- Phase 6B: profile / dashboard ----
+    const profile   = () => get("/api/me/profile");
+    const dashboard = () => get("/api/me/dashboard");
+
+    // ---- Phase 6B: AI ----
+    const translate = (eventId, language) =>
+        post("/api/ai/translate", { eventId: eventId, language: language });
+    const ask       = (question) => post("/api/ai/ask", { question: question });
+    const weeklySummary = () => get("/api/ai/weekly-summary");
+
     function clientError(code, message, extra) {
         const err = new Error(message);
         err.errorCode = code;
@@ -131,6 +179,10 @@ const CampusPulseApi = (() => {
     return {
         request, get, post, put, del,
         login, logout, me, health,
+        events, eventDetails, register, cancelRegistration,
+        calendar, setReminder, exportCalendar,
+        profile, dashboard,
+        translate, ask, weeklySummary,
         isNetworkError, errorCode
     };
 })();

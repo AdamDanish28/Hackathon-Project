@@ -104,21 +104,148 @@ Response data (safe profile — password NEVER included):
 
 ---
 
-## Proposed endpoints (NOT implemented in Phase 6A — status: PROPOSED)
+## Implemented endpoints (Phase 6B, 3 Dec 2026)
+
+All student-facing endpoints below are implemented, tested (Phase6BTest,
+53 checks) and documented with their real request/response shapes.
+
+### GET /api/events
+
+| | |
+|---|---|
+| Purpose | Event feed: search + filters (APPROVED only) |
+| Role required | any logged-in user |
+| Query params | `q` (keyword), `category`, `when=upcoming/past` (default upcoming), `fee=free/paid` |
+| Response data | JSON array of event objects: id, title, club, category, date, time, venue, feeDisplay, deadline, capacity, status, highlight, type, (description omitted; teamMin/teamMax/prize for competitions, fee for paid) |
+| Backend methods | `EventManager.getUpcomingEvents/getPastEvents/searchByKeyword`, `filterByCategory` (feed re-filters the status/date-filtered set), `Student.highlightEvent` |
+| Errors | 401 AUTH_REQUIRED, 405 |
+
+### GET /api/events/{id}
+
+| | |
+|---|---|
+| Purpose | One approved event's details |
+| Role required | any logged-in user |
+| Response data | event fields + description + `seatsLeft` + `myRegistration` (the student's own registration or null; payment/team fields are NEVER included) |
+| Backend methods | `EventManager.findById`, `RegistrationManager.seatsLeft`, `getByStudent` |
+| Errors | 401, 404 NOT_FOUND (unknown id OR not approved - students cannot learn pending events exist), 405 |
+
+### POST /api/registrations
+
+| | |
+|---|---|
+| Purpose | Register for an event (the full Java rule chain) |
+| Role required | STUDENT (403 otherwise) |
+| Request | `{"eventId","reminder","paymentRef","teamName","teamSize"}` (type-specific fields optional for other types) |
+| Response data | the new registration (safe fields), HTTP 201 |
+| Backend methods | `RegistrationManager.register(...)` - ALL rules run in Java: approval, past, capacity, deadline, duplicate, clash, reminder, payment/team (polymorphism). Then `FileManager.saveAll` |
+| Errors | 400 INVALID_INPUT (missing eventId / malformed / CSRF), 401, 403 (non-student / not approved), 409 BUSINESS_RULE (full/deadline/duplicate/clash/payment/team/reminder), 503 |
+
+### DELETE /api/registrations/{eventId}
+
+| | |
+|---|---|
+| Purpose | Cancel the logged-in student's own registration |
+| Role required | STUDENT |
+| Response data | null |
+| Backend methods | `RegistrationManager.cancel(user, eventId)` (ownership enforced in Java), then `FileManager.saveAll` |
+| Errors | 400, 401, 403, 404 (no such own registration), 405 |
+
+### GET /api/calendar
+
+| | |
+|---|---|
+| Purpose | The student's calendar + upcoming list |
+| Role required | STUDENT |
+| Response data | `{registrations:[...joined with event fields], upcoming:[...+countdownDays], remindersDue}` |
+| Backend methods | `RegistrationManager.getByStudent`, `getUpcomingReminders` |
+| Errors | 401, 403, 405 |
+
+### PUT /api/calendar/reminder
+
+| | |
+|---|---|
+| Purpose | Change a reminder on the student's own registration |
+| Role required | STUDENT |
+| Request | `{"eventId","reminder":"NONE/1H/1D/3D"}` |
+| Backend methods | `Registration.validateReminder(event)` (Java validates; a failed change is rolled back), `FileManager.saveAll` |
+| Errors | 400, 401, 403, 404 (not registered), 409 (invalid reminder) |
+
+### GET /api/calendar/export.ics
+
+| | |
+|---|---|
+| Purpose | Download the student's calendar as iCalendar |
+| Role required | STUDENT |
+| Response | `text/calendar` file download (NOT JSON) |
+| Backend methods | `FileManager.exportICS(studentId, tempFile, em, rm)` (the existing tested implementation) |
+| Errors | 401, 403, 405 |
+
+### GET /api/me/profile
+
+| | |
+|---|---|
+| Purpose | Safe profile (id, name, role, roleDescription, interests for students) |
+| Role required | any logged-in user (password NEVER included) |
+| Errors | 401, 405 |
+
+### GET /api/me/dashboard
+
+| | |
+|---|---|
+| Purpose | Student statistics |
+| Role required | STUDENT |
+| Response data | `{registeredCount, upcomingCount, myCategories{}, campusCategories{}}` |
+| Backend methods | computed in Java over the arrays; `EventManager.countByCategory` |
+| Errors | 401, 403, 405 |
+
+### POST /api/ai/translate
+
+| | |
+|---|---|
+| Purpose | Translate an approved event's text (English/Malay/Chinese) |
+| Role required | any logged-in user |
+| Request | `{"eventId","language"}` |
+| Response data | `{eventId, language, text, fromFallback}` |
+| Backend methods | `AIAssistant.translateWithFallback` (never throws; caches per event+language server-side) |
+| Notes | runs on the dedicated AI thread; the language list comes from `AIAssistant.LANGUAGES` |
+| Errors | 400, 401, 404 (unknown/unapproved event), 405 |
+
+### POST /api/ai/ask
+
+| | |
+|---|---|
+| Purpose | Ask CampusPulse chatbot |
+| Role required | any logged-in user |
+| Request | `{"question"}` |
+| Response data | `{answer, fromFallback}` |
+| Backend methods | `EventManager.getChatbotContext(question, today)` (Java selects the authorised APPROVED events), `AIAssistant.askCampusPulseWithFallback` with the session's server-side chat history (capped at 10, plain arrays) |
+| Errors | 400, 401, 405 |
+
+### GET /api/ai/weekly-summary
+
+| | |
+|---|---|
+| Purpose | Weekly briefing for the Event Feed |
+| Role required | any logged-in user |
+| Response data | `{text, fromFallback, cached}` |
+| Backend methods | `EventManager.getEventsNext7Days(today)`, `AIAssistant.weeklySummaryWithFallback`; result cached 10 minutes server-side so page re-renders do not spend API credits |
+| Errors | 401, 405 |
+
+---
+
+## Proposed endpoints (NOT implemented — Phase 6C/6D)
+
+Status: PROPOSED. Club Admin and System Admin screens come next.
+(The former Phase 6A student proposals — events, registrations,
+calendar, translate, ask, weekly summary — are all IMPLEMENTED now,
+see the sections above.)
 
 All follow the same envelope, cookie session and CSRF-header rules.
 Role names match `User.getRole()`: STUDENT, CLUB_ADMIN, SYSTEM_ADMIN.
 
 | Method & path | Purpose | Role | Backend method (existing) | Status |
 |---|---|---|---|---|
-| GET /api/events | Event feed (approved, upcoming, sorted) | any | `EventManager.getUpcomingEvents(date)` | PROPOSED |
-| GET /api/events/{id} | Event details + seats left | any | `EventManager.findById`, `RegistrationManager.seatsLeft` | PROPOSED |
-| GET /api/events?search=&category= | Search & filtering | any | `EventManager.searchByTitle`, `filterByCategory` | PROPOSED |
-| POST /api/registrations | Register for an event | STUDENT | `RegistrationManager.register(user, em, eventId, reminder, payment, team, size)` | PROPOSED |
-| DELETE /api/registrations/{regId} | Cancel a registration | STUDENT | `RegistrationManager.cancel(...)` | PROPOSED |
-| GET /api/calendar | My registrations / calendar view | STUDENT | `RegistrationManager.getByStudent(id)` | PROPOSED |
-| GET /api/calendar/reminders | Upcoming reminders | STUDENT | `RegistrationManager.getUpcomingReminders(id, today, em)` | PROPOSED |
-| GET /api/calendar/export.ics | Calendar export (iCal) | STUDENT | `FileManager.exportICS(studentId, path, em, rm)` | PROPOSED |
 | POST /api/events | Create event (from AI draft or form) | CLUB_ADMIN | `EventManager.createEvent(user, event)` | PROPOSED |
 | PUT /api/events/{id} | Edit own club's event | CLUB_ADMIN | `EventManager.updateEvent(user, event)` | PROPOSED |
 | DELETE /api/events/{id} | Delete own club's event | CLUB_ADMIN | `EventManager.deleteEvent(id)` | PROPOSED |

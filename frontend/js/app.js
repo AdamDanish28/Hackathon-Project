@@ -142,6 +142,13 @@
             const link = el("a", "nav-item", item.label);
             link.href = "#" + item.path;
             link.dataset.path = item.path;
+            if (isActive(item.path)) {
+                link.classList.add("active");
+            }
+            link.addEventListener("click", () => {
+                markActive(item.path);
+                closeSidebar();
+            });
             nav.appendChild(link);
         }
 
@@ -152,9 +159,36 @@
         testLink.dataset.path = "/connection-test";
         nav.appendChild(testLink);
 
-        const footer = el("div", "sidebar-footer", "Phase 6A \u2014 foundation build");
+        const footer = el("div", "sidebar-footer", "CampusPulse \u00B7 FOP project");
         sidebar.appendChild(footer);
         return sidebar;
+    }
+
+    /** True when the nav item matches the current route. */
+    function isActive(path) {
+        const current = CampusPulseRouter.currentPath();
+        return current === path || current.indexOf(path + "/") === 0
+            || (path === "/events" && current.indexOf("/event/") === 0);
+    }
+
+    /** Highlights the nav item + updates the topbar page title. */
+    function markActive(path) {
+        const links = document.querySelectorAll(".nav-item");
+        for (let i = 0; i < links.length; i++) {
+            const linkPath = links[i].getAttribute("data-path") || "";
+            if (linkPath) {
+                links[i].classList.toggle("active", linkPath === path);
+            }
+        }
+        const title = document.getElementById("page-title");
+        if (title) {
+            const items = (NAV_BY_ROLE[currentUser.role] || []);
+            for (const item of items) {
+                if (item.path === path) {
+                    title.textContent = item.label;
+                }
+            }
+        }
     }
 
     function buildTopbar() {
@@ -297,8 +331,25 @@
         pwInput.setAttribute("autocomplete", "current-password");
         pwInput.setAttribute("placeholder", "Your password");
         pwInput.setAttribute("required", "required");
+        // show/hide password toggle (eye button, keyboard accessible)
+        const pwRow = el("div", "password-row");
+        pwRow.appendChild(pwInput);
+        const pwToggle = el("button", "password-toggle", "Show");
+        pwToggle.setAttribute("type", "button");
+        pwToggle.setAttribute("aria-label", "Show password");
+        pwToggle.setAttribute("aria-pressed", "false");
+        pwToggle.addEventListener("click", () => {
+            const hidden = pwInput.getAttribute("type") === "password";
+            pwInput.setAttribute("type", hidden ? "text" : "password");
+            pwToggle.textContent = hidden ? "Hide" : "Show";
+            pwToggle.setAttribute("aria-label",
+                hidden ? "Hide password" : "Show password");
+            pwToggle.setAttribute("aria-pressed", hidden ? "true" : "false");
+            pwInput.focus();
+        });
+        pwRow.appendChild(pwToggle);
         pwField.appendChild(pwLabel);
-        pwField.appendChild(pwInput);
+        pwField.appendChild(pwRow);
         form.appendChild(pwField);
 
         const submit = el("button", "btn btn-primary btn-block", "Log in");
@@ -338,7 +389,8 @@
 
         card.appendChild(form);
         card.appendChild(el("p", "text-muted mt-4",
-            "Temporary Phase 6A login \u2014 the polished login screen comes in Phase 6B."));
+            "Demo accounts: S001/student123 (student), C001/club123 "
+            + "(club admin), A001/admin123 (system admin)."));
         layout.appendChild(card);
         app.appendChild(layout);
         idInput.focus();
@@ -524,12 +576,19 @@
         CampusPulseRouter.register("/login", { render: renderLoginPage });
         CampusPulseRouter.register("/connection-test", connectionTestPage);
 
+        // ---- Phase 6B student pages ----
+        CampusPulseRouter.register("/events", window.EventsPage);
+        CampusPulseRouter.register("/calendar", window.CalendarPage);
+        CampusPulseRouter.register("/ask", window.AskPage);
+        CampusPulseRouter.register("/dashboard", window.DashboardPage);
+        CampusPulseRouter.register("/profile", window.ProfilePage);
+        // event details: /event/{id}
+        CampusPulseRouter.register("/event", window.EventDetailsPage);
+        CampusPulseRouter.registerPattern(/^\/event\/[^/]+$/,
+            window.EventDetailsPage);
+
+        // placeholder pages for the Phase 6C/6D (admin) screens
         const placeholders = [
-            ["/events", "Event Feed"],
-            ["/calendar", "My Calendar"],
-            ["/ask", "Ask CampusPulse"],
-            ["/dashboard", "Student Dashboard"],
-            ["/profile", "My Profile"],
             ["/my-events", "My Events"],
             ["/create-event", "Create Event"],
             ["/registrations", "Registrations"],
@@ -538,8 +597,8 @@
             ["/users", "User Management"],
             ["/clubs", "Club Management"]
         ];
-        for (const [path, title] of placeholders) {
-            CampusPulseRouter.register(path, placeholderPage(title));
+        for (const pair of placeholders) {
+            CampusPulseRouter.register(pair[0], placeholderPage(pair[1]));
         }
 
         CampusPulseRouter.setNotFound({
