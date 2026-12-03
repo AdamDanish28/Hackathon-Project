@@ -24,12 +24,34 @@ java -cp out campuspulse.CampusPulseApp
 Demo logins (fictional): S001/student123, S002/student456, S003/student789,
 C001/club123, C002/rovers123, A001/admin123.
 
-## Configuration (AI)
+## Configuration (AI) — how to set up the API key
 
-Copy `config.example.txt` to `config.txt` and fill in your ILMU API key, **or** set
-the Windows environment variables `ILMU_API_KEY` and `ILMU_MODEL` (env vars win over
-the file). Never commit or submit `config.txt`; it is git-ignored. The app runs fine
-without any key — AI features fall back to keyword mode automatically.
+Two options; environment variables win over the file:
+
+**Option A — config.txt (per-project file):**
+1. Copy `config.example.txt` to `config.txt` in the project root.
+2. Open `config.txt` and replace `PUT_YOUR_ILMU_API_KEY_HERE` with your real ILMU
+   API key (it starts with `sk-`).
+3. Adjust `model=` / `baseUrl=` only if needed (defaults: `ilmu-glm-5.3`,
+   `https://api.ilmu.ai/v1`).
+
+**Option B — Windows environment variables (no file needed):**
+```powershell
+setx ILMU_API_KEY "sk-your-key-here"     # set once; new terminals see it
+setx ILMU_MODEL "ilmu-glm-5.3"
+```
+
+**Security rules — important:**
+- `config.txt` is **git-ignored** and must NEVER be committed, pushed or included
+  in the submission zip. Only `config.example.txt` (placeholders) is shared.
+- The key is never hardcoded in any `.java` file, never printed in terminal
+  output, logs or test reports, and never appears in Git history.
+- No key configured? The app still runs fully — every AI feature falls back to
+  offline keyword mode (verified by tests).
+- Submission zip (Phase 9): include source + `data/*.txt` + README +
+  `config.example.txt` — **exclude `config.txt` and the `out/` folder**. If Git is
+  used to package, `git archive` respects `.gitignore`-excluded files being absent;
+  when zipping manually, double-check the zip contents before submitting.
 
 ## Run the tests
 
