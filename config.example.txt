@@ -2,12 +2,18 @@
 # Copy this file to config.txt and fill in your real API key.
 # config.txt is NEVER committed or submitted with the project.
 
-# Your ILMUconsole API key (secret - do not share, do not commit)
-apiKey=PUT_YOUR_ILMUCONSOLE_API_KEY_HERE
+# Your ILMU API key (secret - do not share, do not commit).
+# Alternative: set the ILMU_API_KEY environment variable instead of this line.
+apiKey=PUT_YOUR_ILMU_API_KEY_HERE
 
-# The AI model to use. Change this if your account supports a different model.
-# Do not assume a model works - test it in Phase 1 and update this line.
-model=ilmucode/ilmu-glm-5.3-flash
+# The AI model to use.
+# Verified 3 Dec 2026 - this account supports ilmu-glm-5.3 and
+# ilmu-glm-5.3-flash (chat), plus ilmu-vision-v1.3, ilmu-embedding-v1, etc.
+# Selected model: ilmu-glm-5.3 (the non-flash GLM model).
+# Alternative: set the ILMU_MODEL environment variable.
+model=ilmu-glm-5.3
 
-# The ILMUconsole API endpoint.
-baseUrl=https://console.ilmu.ai/v1/chat/completions
+# The ILMU API base endpoint (OpenAI-compatible).
+# Chat calls go to baseUrl + "/chat/completions"
+# (i.e. https://api.ilmu.ai/v1/chat/completions).
+baseUrl=https://api.ilmu.ai/v1

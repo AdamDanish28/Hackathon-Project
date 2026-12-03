@@ -17,7 +17,7 @@ questions about events. Track 2 (Campus Life & Student Services), Universiti Mal
 | Language | Java 25 (backend only) |
 | IDE | Visual Studio Code |
 | Frontend | **Not decided yet.** The backend must stay frontend-independent until it is chosen. |
-| AI provider | ILMUconsole (HTTP API) |
+| AI provider | ILMU (HTTP API, https://api.ilmu.ai/v1, OpenAI-compatible) |
 | Data storage | Plain Java arrays with counters + text files (.txt) |
 | Telegram integration | Optional bonus only — never blocks the core project |
 | Submission deadline | 11 Dec 2026 (core must work by 4 Dec 2026) |
@@ -48,10 +48,12 @@ questions about events. Track 2 (Campus Life & Student Services), Universiti Mal
 7. **AI via HttpClient only.** All AI calls go through the `AIAssistant` class using
    `java.net.http.HttpClient`.
 8. **Never hardcode API keys.** The API key is read at runtime from the `config.txt` file
-   (or an environment variable), never written in source code, never committed.
+   (or the `ILMU_API_KEY` environment variable), never written in source code, never
+   committed, never printed or logged.
 9. **Do not assume which ILMU model the account supports.** The model name is a setting in
-   `config.txt` (default `ilmucode/ilmu-glm-5.3-flash`); it can be changed without editing
-   code. If the API rejects the model, report a clear error.
+   `config.txt` (currently `ilmu-glm-5.3`, verified 3 Dec 2026; the account also supports
+   `ilmu-glm-5.3-flash`) or the `ILMU_MODEL` environment variable; it can be changed
+   without editing code. If the API rejects the model, report a clear error.
 10. **AI is optional at runtime.** If the AI service fails (`AIServiceException`) or the
     reply is badly formatted (`AIResponseException`), the app falls back to the
     rule-based/keyword fallback and keeps working. The app must never crash because of AI.
@@ -65,7 +67,8 @@ questions about events. Track 2 (Campus Life & Student Services), Universiti Mal
 - One class per `.java` file, named exactly after the class.
 - Data files live in `data/` (users.txt, events.txt, registrations.txt) and
   `config.txt` in the project root. `config.txt` is git-ignored / never submitted
-  with a real key — submit `config.example.txt` instead.
+  with a real key — submit `config.example.txt` instead. Env vars `ILMU_API_KEY` /
+  `ILMU_MODEL` are the alternative source.
 - Text-file fields are `|`-separated; any `|` typed by a user is replaced with `/`
   before saving.
 

@@ -131,11 +131,16 @@ Shutdown / every mutation:
   builds the JSON request body, POSTs with `java.net.http.HttpClient`, reads the reply
   text, returns it. All five AI features call `askAI` with different prompts and then
   parse with `String.split()`.
+- Provider confirmed (Phase 5A, 3 Dec 2026): the ILMU API at
+  `https://api.ilmu.ai/v1` is OpenAI-compatible (chat completions at
+  `baseUrl + "/chat/completions"`). The account supports `ilmu-glm-5.3` (selected)
+  and `ilmu-glm-5.3-flash`; verified live with one tiny request.
 - Configuration (never hardcoded):
   - `config.txt` keys: `apiKey=`, `model=`, `baseUrl=`.
-  - Default model: `ilmucode/ilmu-glm-5.3-flash` — changeable, because we must not
-    assume which models the ILMU account supports.
-  - If config.txt is missing, AI features are disabled gracefully (fallback mode) and
+  - Environment variables as an alternative/override: `ILMU_API_KEY`, `ILMU_MODEL`
+    (both set on the team Windows machines). Precedence for Phase 5B:
+    env variable if set, else config.txt value; AI is enabled only if a key is found.
+  - If no key is found, AI features are disabled gracefully (fallback mode) and
     the app still runs.
 - Every call is guarded: network/HTTP error → `AIServiceException`; reply not in the
   expected format → `AIResponseException`. Both trigger the keyword fallback.

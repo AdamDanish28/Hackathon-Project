@@ -11,7 +11,7 @@ Telegram-bonus checkpoint. Mark a box only when it is truly done and tested.
 - [x] Read both PDFs
 - [x] AGENTS.md, REQUIREMENTS.md, ARCHITECTURE.md, BUSINESS_RULES.md, CLASS_DESIGN.md, TASKS.md, TEST_PLAN.md
 - [ ] **Decide the frontend tool** (JavaFX is the plan's default; brief allows any) — needed by Phase 6, earlier is better
-- [ ] Get the ILMUconsole API key from every team member who will test AI features
+- [ ] Get the ILMUconsole API key from every team member who will test AI features — **one key verified working (3 Dec 2026); other team members' keys still needed if they test AI on their machines**
 - [ ] Ask the lecturer the ObservableList question (only if a Java frontend is chosen)
 - [ ] Get the group number (for `G??_T2_CampusPulse.zip`)
 
@@ -20,7 +20,7 @@ Telegram-bonus checkpoint. Mark a box only when it is truly done and tested.
 - [x] Verify `java -version` shows Java 25 and `javac` compiles a Hello World — **verified 1 Dec 2026**: Temurin OpenJDK 25.0.4.1; `Main.java` compiled with `javac -d out` and ran with `java -cp out campuspulse.Main` (output: "CampusPulse Phase 1 setup OK")
 - [x] Create folder skeleton: `src/campuspulse/…` packages, `data/`, `out/` (folders only; classes come in Phase 2) — created with `.gitkeep` placeholders so empty folders survive Git; `.vscode/settings.json` added for Java project recognition
 - [x] Create `config.example.txt` (apiKey=, model=ilmucode/ilmu-glm-5.3-flash, baseUrl=) — real `config.txt` stays local; `.gitignore` created to keep `config.txt` and `out/` out of any repo/submission
-- [ ] Test the ILMUconsole API with one tiny request (e.g. from VS Code / a small script) to confirm the key works and note **which models the account supports** → set the right model name in config — **blocked**: no API key available yet; needs the user's ILMUconsole key (owner: Adam per plan; TASKS Phase 0 item)
+- [x] Test the ILMUconsole API with one tiny request (e.g. from VS Code / a small script) to confirm the key works and note **which models the account supports** → set the right model name in config — **done 3 Dec 2026 (moved up into Phase 5A)**: key verified via `GET /v1/models` and a one-line chat completion; account supports `ilmu-glm-5.3`, `ilmu-glm-5.3-flash`, `ilmu-mini-v3.3`, `ilmu-v3.1`, `ilmu-vision-v1.3`, `ilmu-embedding-v1`, `bge-m3`, `bge-reranker`, `ilmu-tts-v2`, `ilmu-tts-v2.1`, `ilmu-asr-v4.2`; selected model `ilmu-glm-5.3` (see Phase 5A below)
 - [ ] Team agreement: naming, ID formats (E001/S001/R001), file formats (as in CLASS_DESIGN.md) — **team action**: confirm at the next group meeting; formats are already written in REQUIREMENTS.md §6
 
 Phase 1 tool findings (1 Dec 2026): Java 25 ✔ (Temurin 25.0.4.1), javac ✔, Git ✔ (2.55.0), **Maven ✘ not installed — not required** (plain `javac`/`java` keeps the project first-year-simple and avoids build-tool complexity; install Apache Maven only if the lecturer requires it). Not a git repository yet — `git init` can be run later for team version control.
@@ -69,9 +69,25 @@ Phase 4 extras created:
 - `data/sample-data.txt` + `seed-data.bat` — fictional sample data (all user roles, free/paid/competition events, pending+approved, existing registrations); the .bat only creates missing files, never overwrites.
 - Missing/empty data files = fresh start (no crash); duplicate IDs and unknown references in files are rejected, never silently discarded.
 
-## Phase 5 — AI integration (ILMUconsole)
+## Phase 5 — AI integration (ILMU)
 Created classes: AIAssistant, AIResult, AIFallback.
-- [ ] `askAI()` with java.net.http.HttpClient; key + model from config.txt; never in code
+
+### Phase 5A — AI API configuration ✅ (3 Dec 2026)
+- [x] Provider and endpoint confirmed: ILMU, `https://api.ilmu.ai/v1`, OpenAI-compatible;
+  chat completions at `POST /v1/chat/completions`, auth header `Authorization: Bearer <key>`
+- [x] Key verified live (`GET /v1/models` + one tiny chat request) — never printed or logged anywhere
+- [x] Model family selected: GLM → `ilmu-glm-5.3` (account also has `ilmu-glm-5.3-flash`);
+  set in `ILMU_MODEL` env var and in `config.example.txt` / `config.txt`
+- [x] Windows environment variables set and verified accessible: `ILMU_API_KEY`, `ILMU_MODEL`
+  (env vars override config.txt; AI enabled only if a key is found in either place)
+- [x] `config.example.txt` updated: `model=ilmu-glm-5.3`, `baseUrl=https://api.ilmu.ai/v1`
+  (base URL, not the full chat URL — Phase 5B appends `/chat/completions`)
+- [x] `config.txt` confirmed git-ignored (`git check-ignore` verified); no key anywhere in source/docs
+- [x] Docs updated: AGENTS.md, ARCHITECTURE.md, CLASS_DESIGN.md, config.example.txt
+- No new dependencies, no AI feature code yet — AIAssistant/AIResult/AIFallback are Phase 5B
+
+### Phase 5B — AIAssistant implementation (next)
+- [ ] `askAI()` with java.net.http.HttpClient; key + model from env vars (ILMU_API_KEY/ILMU_MODEL) with config.txt fallback; never in code
 - [ ] `extractAnnouncement()` with the fixed TITLE|DATE|... format and robust parsing
 - [ ] `categorise()`, `translate()`, `askCampusPulse()`, `weeklySummary()`
 - [ ] AIServiceException + AIResponseException → keyword fallback; app keeps working
@@ -124,6 +140,6 @@ Frontend must be decided by now. Classes: ui package, screens 1–6.
 |---|---|---|---|
 | Q1 | Frontend tool (JavaFX default) | Team | before Phase 6 |
 | Q2 | ObservableList-for-display-only permission | Leader | Phase 1 |
-| Q3 | ILMUconsole key + supported models — **key not yet provided; API not yet tested** | Adam | Phase 1 |
+| Q3 | ILMUconsole key + supported models — **RESOLVED 3 Dec 2026**: key verified working; model list discovered (`ilmu-glm-5.3` selected). Remaining: other team members' keys if they test AI locally | Adam | Phase 5B |
 | Q4 | Group number | Leader | Phase 9 |
 | Q5 | Maven not installed (not required — javac/java is enough) | Team | decide only if lecturer requires a build tool |

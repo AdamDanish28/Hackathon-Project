@@ -183,8 +183,11 @@ All storage is **plain arrays + counters**; all loops are plain `for`.
 ## 6. AI (Phase 5, package `campuspulse.ai`)
 
 ### AIAssistant
-- Constructor reads `config.txt` → `apiKey`, `model`, `baseUrl`; if the file or key is
-  missing, `enabled = false` (app runs in fallback mode).
+- Constructor reads `config.txt` → `apiKey`, `model`, `baseUrl`; environment variables
+  `ILMU_API_KEY` / `ILMU_MODEL` override the file values. The chat endpoint is
+  `baseUrl + "/chat/completions"` (baseUrl is the base `https://api.ilmu.ai/v1`).
+  If no key is found anywhere, `enabled = false` (app runs in fallback mode).
+  The key is never printed, logged or written anywhere.
 - `private String askAI(String prompt)` throws `AIServiceException`, `AIResponseException`
   — builds the request with `java.net.http.HttpClient` (POST, JSON body with `model`
   and `prompt`/messages), sends, reads the reply text. HTTP/network errors →
