@@ -51,7 +51,7 @@ $topFiles = @(
     "AGENTS.md", "ARCHITECTURE.md", "BUSINESS_RULES.md", "CLASS_DESIGN.md",
     "REQUIREMENTS.md", "TASKS.md", "TEST_PLAN.md", "README.md",
     "FRONTEND_INTEGRATION.md", "PHASE_5_5_REPORT.md", "PHASE_6A_REPORT.md",
-    "PHASE_6B_REPORT.md",
+    "PHASE_6B_REPORT.md", "PHASE_6C_REPORT.md", "PHASE_6D_REPORT.md",
     "API_CONTRACT.md",
     "config.example.txt", "config.txt.example",
     ".gitignore",

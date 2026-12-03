@@ -200,7 +200,69 @@ Extra Phase 2 checks (not in original plan, run in the same smoke test): event v
 | T-6B-B12 | Logout → login page; no console errors (beyond expected test 401/409s) | clean | **PASS (manual browser)** |
 | T-6B-B13 | Responsive 500px: sidebar collapses, menu toggle; skip-link keyboard focus | accessible | **PASS (manual browser)** |
 
-### 10e. Feature screens (T-G, Phase 6C+)
+### 10f. Club admin web interface (T-6C, Phase 6C) — automated in `Phase6CTest` (51 checks)
+
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| T-6C-1–7 | Auth: club login, student denied (dashboard/events/create/extract/categorise), unauthenticated 401 | correct | **PASS (3 Dec 2026, automated)** |
+| T-6C-8–11 | Other-club admin: cannot see/edit/delete PEKOM events or registrations (403/404) | correct | **PASS (automated)** |
+| T-6C-12 | Club admin cannot approve own event (no route: 404/405) | correct | **PASS (automated)** |
+| T-6C-13–14 | Dashboard: club stats with correct counts | correct | **PASS (automated)** |
+| T-6C-15–19 | Create free/paid/competition: 201 + PENDING + club forced from profile + type fields | correct | **PASS (automated)** |
+| T-6C-20–26 | Creation rejected: missing title, invalid date, capacity 0 (Java 409), deadline after date, bad category, paid w/o fee, bad team range | nothing persisted | **PASS (automated)** |
+| T-6C-27–28 | Failed creations not persisted; create without CSRF 400 | correct | **PASS (automated)** |
+| T-6C-29–33 | My Events: own-club only, status/when/q filters, registration counts | correct | **PASS (automated)** |
+| T-6C-34–36 | Edit: succeeds + status resets to PENDING; invalid edit 400; registrations preserved | correct | **PASS (automated)** |
+| T-6C-37–39 | Delete: own event; gone from list; registrations cleaned (file consistent, other events' regs untouched) | correct | **PASS (automated)** |
+| T-6C-40–42 | Registrations: names shown, totals/seats correct, no passwords | correct | **PASS (automated)** |
+| T-6C-43–48 | AI extraction (SIMULATED): draft fields; creates nothing; outage→keyword fallback flagged; malformed reply→fallback; bad category blanked | correct | **PASS (automated, no live calls)** |
+| T-6C-49–50 | Categorise (SIMULATED): valid category; invalid answer→keyword fallback | correct | **PASS (automated)** |
+| T-6C-51 | Created events persist across restart | correct | **PASS (automated)** |
+
+### 10g. Club admin web interface — browser tests (manual, 3 Dec 2026)
+
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| T-6C-B1 | Login C001 → club dashboard with real PEKOM stats + quick actions | correct | **PASS (manual browser)** |
+| T-6C-B2 | Create Event: paste Manglish announcement → live AI extraction | title/venue/capacity/description/category filled + highlighted; date/time/fee as hints | **PASS (manual browser, live AI — 1 call)** |
+| T-6C-B3 | Review hints, set PAID + RM10, submit → PENDING toast, redirect to My Events | correct | **PASS (manual browser)** |
+| T-6C-B4 | My Events: status filter (Pending), search "hackathon" → 1 result, reset → all | correct | **PASS (manual browser)** |
+| T-6C-B5 | Edit AI Workshop: form populated (title+fee), rename, save → PENDING again | correct | **PASS (manual browser)** |
+| T-6C-B6 | AI category suggestion (live): futsal text → Sports; does not overwrite chosen category | correct | **PASS (manual browser, live AI — 1 call)** |
+| T-6C-B7 | Registrations: E001 table (names, reminder); E002 payment refs for owning admin | correct | **PASS (manual browser)** |
+| T-6C-B8 | Delete Research Talk: confirm dialog mentions registrations; event gone | correct | **PASS (manual browser)** |
+| T-6C-B9 | Student regression: new PENDING event hidden (feed+search), deleted event gone, calendar intact, club APIs 403 | correct | **PASS (manual browser)** |
+
+### 10i. System Admin web interface (T-6D, Phase 6D) — automated in `Phase6DTest` (32 checks)
+
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| T-6D-1–7 | Auth: admin login; student/club-admin denied all admin endpoints (403); unauthenticated 401 | correct | **PASS (3 Dec 2026, automated)** |
+| T-6D-8 | Dashboard stats correct (users by role, events by status, registrations) | correct | **PASS (automated)** |
+| T-6D-9–10 | Pending queue lists pending events with submitter; excludes decided | correct | **PASS (automated)** |
+| T-6D-11–14 | Approve works; approved visible to students; duplicate approval 409; missing event 404 | correct | **PASS (automated)** |
+| T-6D-15–19 | Reject works; rejected hidden from students; status visible to club admin; invalid status 400; no-CSRF 400 | correct | **PASS (automated)** |
+| T-6D-20–22 | All events across clubs + status/category filters | correct | **PASS (automated)** |
+| T-6D-23–28 | Users list (no passwords), role filter, search; self-delete 409; last-admin 409; student delete persists | correct | **PASS (automated)** |
+| T-6D-29 | Clubs overview with admins + counts | correct | **PASS (automated)** |
+| T-6D-30 | Statistics: categories + club activity | correct | **PASS (automated)** |
+| T-6D-31 | Cross-role lifecycle: create→PENDING→hidden→approve→visible→register→calendar→seats→club-sees→files | all 22 steps | **PASS (automated)** |
+| T-6D-32 | Approvals + deletions persist across restart | correct | **PASS (automated)** |
+
+### 10j. System Admin — browser tests (manual, 3 Dec 2026)
+
+| ID | Steps | Expected | Result |
+|---|---|---|---|
+| T-6D-B1 | Login A001 → admin dashboard (real stats) + 7-item nav | correct | **PASS (manual browser)** |
+| T-6D-B2 | Pending queue with submitter shown; detail dialog (12 rows) | correct | **PASS (manual browser)** |
+| T-6D-B3 | Approve from detail dialog → removed from queue | correct | **PASS (manual browser)** |
+| T-6D-B4 | Student sees approved event, registers, calendar + seats 25→24 | correct | **PASS (manual browser)** |
+| T-6D-B5 | Club admin sees the registration in Registrations | correct | **PASS (manual browser)** |
+| T-6D-B6 | Restart → approved event + registration + seats persist | correct | **PASS (manual browser)** |
+| T-6D-B7 | Rejection scenario: confirm dialog, queue cleared, student blocked, club sees Rejected + can Edit | correct | **PASS (manual browser)** |
+| T-6D-B8 | User Management: 6 users, role filter, no passwords; Clubs: 2 clubs with counts; Stats: bar charts | correct | **PASS (manual browser)** |
+
+### 10k. Future phases
 
 | ID | Steps | Expected | Result |
 |---|---|---|---|

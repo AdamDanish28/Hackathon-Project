@@ -130,6 +130,50 @@ public class ApiRouter {
                     || path.equals("/api/ai/weekly-summary")) {
                 runOnAiThread(exchange, path, method);
 
+            // ---- Phase 6C: club admin dashboard / events ----
+            } else if (path.equals("/api/club/dashboard")) {
+                handleClubDashboard(exchange, method);
+            } else if (path.equals("/api/club/events")) {
+                handleClubEvents(exchange, method);
+            } else if (path.equals("/api/club/create-event")) {
+                handleCreateEvent(exchange, method);
+            } else if (path.startsWith("/api/club/events/")
+                    && path.length() > "/api/club/events/".length()) {
+                String sub = path.substring("/api/club/events/".length());
+                if (sub.equals("registrations")) {
+                    handleClubRegistrationsQuery(exchange, method);
+                } else {
+                    handleClubEventItem(exchange, method, sub);
+                }
+
+            // ---- Phase 6C: AI for club admins ----
+            } else if (path.equals("/api/ai/extract")) {
+                runOnAiThread(exchange, path, method);
+            } else if (path.equals("/api/ai/categorise")) {
+                runOnAiThread(exchange, path, method);
+
+            // ---- Phase 6D: System Admin ----
+            } else if (path.equals("/api/admin/dashboard")) {
+                handleAdminDashboard(exchange, method);
+            } else if (path.equals("/api/admin/pending")) {
+                handleAdminPending(exchange, method);
+            } else if (path.equals("/api/admin/events")) {
+                handleAdminEvents(exchange, method);
+            } else if (path.startsWith("/api/admin/events/")
+                    && path.length() > "/api/admin/events/".length()) {
+                handleAdminEventItem(exchange, method,
+                        path.substring("/api/admin/events/".length()));
+            } else if (path.equals("/api/admin/users")) {
+                handleAdminUsers(exchange, method);
+            } else if (path.startsWith("/api/admin/users/")
+                    && path.length() > "/api/admin/users/".length()) {
+                handleAdminUserDelete(exchange, method,
+                        path.substring("/api/admin/users/".length()));
+            } else if (path.equals("/api/admin/clubs")) {
+                handleAdminClubs(exchange, method);
+            } else if (path.equals("/api/admin/stats")) {
+                handleAdminStats(exchange, method);
+
             } else {
                 CampusPulseServer.sendJson(exchange, 404, JsonUtil.error(
                         "NOT_FOUND", "Unknown API endpoint: " + path));
@@ -174,6 +218,10 @@ public class ApiRouter {
                     handleTranslate(exchange, method);
                 } else if (path.equals("/api/ai/ask")) {
                     handleAsk(exchange, method);
+                } else if (path.equals("/api/ai/extract")) {
+                    handleExtract(exchange, method);
+                } else if (path.equals("/api/ai/categorise")) {
+                    handleCategorise(exchange, method);
                 } else {
                     handleWeeklySummary(exchange, method);
                 }
@@ -654,7 +702,7 @@ public class ApiRouter {
         String oldReminder = reg.getReminder();
         reg.setReminder(reminder.trim().toUpperCase());
         try {
-            // validation happens in the model (BUSINESS_RULES §6)
+            // validation happens in the model (BUSINESS_RULES Ã‚Â§6)
             reg.validateReminder(event);
         } catch (InvalidEventDataException e) {
             // failed change never persists: restore, then rethrow
@@ -998,6 +1046,1362 @@ public class ApiRouter {
         weeklySummaryCacheText = null;
         weeklySummaryCacheAt = 0;
         weeklySummaryCacheIsFallback = false;
+    }
+
+    /**
+     * Rejects non-Club-Admins with 403 (FORBIDDEN). Returns the
+     * ClubAdmin, or null after sending the error.
+     */
+    private campuspulse.model.ClubAdmin requireClubAdmin(HttpExchange exchange,
+            User user) throws IOException {
+        if (!(user instanceof campuspulse.model.ClubAdmin)) {
+            CampusPulseServer.sendJson(exchange, 403, JsonUtil.error(
+                    "FORBIDDEN", "This action is only available to club admins"));
+            return null;
+        }
+        return (campuspulse.model.ClubAdmin) user;
+    }
+
+    // =================================================================
+    // GET /api/club/dashboard (Phase 6C)
+    // =================================================================
+
+    /**
+     * Club dashboard statistics, all computed in Java over the real
+     * arrays: the club's events by status/date, total registrations
+     * for those events, and events with upcoming deadlines.
+     */
+    private void handleClubDashboard(HttpExchange exchange, String method)
+            throws IOException {
+        if (!method.equals("GET")) {
+            CampusPulseServer.sendJson(exchange, 405, JsonUtil.error(
+                    "METHOD_NOT_ALLOWED", "Use GET for /api/club/dashboard"));
+            return;
+        }
+        User user = requireUser(exchange);
+        if (user == null) {
+            return;
+        }
+        campuspulse.model.ClubAdmin admin = requireClubAdmin(exchange, user);
+        if (admin == null) {
+            return;
+        }
+
+        Event[] mine = clubEvents(admin);
+        LocalDate today = LocalDate.now();
+        int total = mine.length;
+        int approved = 0;
+        int pending = 0;
+        int rejected = 0;
+        int upcoming = 0;
+        int past = 0;
+        int registrations = 0;
+        int deadlineSoon = 0;
+        for (int i = 0; i < mine.length; i++) {
+            Event e = mine[i];
+            if (e.getStatus().equals(Event.STATUS_APPROVED)) {
+                approved++;
+            } else if (e.getStatus().equals(Event.STATUS_PENDING)) {
+                pending++;
+            } else if (e.getStatus().equals(Event.STATUS_REJECTED)) {
+                rejected++;
+            }
+            if (e.isPast(today)) {
+                past++;
+            } else {
+                upcoming++;
+                if (!e.getDeadline().isBefore(today)
+                        && !e.getDeadline().isAfter(today.plusDays(7))) {
+                    deadlineSoon++;
+                }
+            }
+            registrations += registrationManager.getByEvent(e.getId()).length;
+        }
+
+        String[] keys = { "club", "total", "approved", "pending", "rejected",
+                "upcoming", "past", "registrations", "deadlineSoon" };
+        String[] values = {
+                JsonUtil.quoted(admin.getClub()),
+                String.valueOf(total), String.valueOf(approved),
+                String.valueOf(pending), String.valueOf(rejected),
+                String.valueOf(upcoming), String.valueOf(past),
+                String.valueOf(registrations), String.valueOf(deadlineSoon) };
+        CampusPulseServer.sendJson(exchange, 200, JsonUtil.success(
+                "Club dashboard loaded", JsonUtil.object(keys, values)));
+    }
+
+    // =================================================================
+    // GET /api/club/events (Phase 6C)
+    // =================================================================
+
+    /**
+     * The club's own events with per-event registration counts and
+     * seats. Query params: status (PENDING/APPROVED/REJECTED),
+     * when (upcoming/past), q (keyword in title/venue).
+     * Ownership is decided in Java from the session - the browser
+     * never supplies a club.
+     */
+    private void handleClubEvents(HttpExchange exchange, String method)
+            throws IOException {
+        if (!method.equals("GET")) {
+            CampusPulseServer.sendJson(exchange, 405, JsonUtil.error(
+                    "METHOD_NOT_ALLOWED", "Use GET for /api/club/events"));
+            return;
+        }
+        User user = requireUser(exchange);
+        if (user == null) {
+            return;
+        }
+        campuspulse.model.ClubAdmin admin = requireClubAdmin(exchange, user);
+        if (admin == null) {
+            return;
+        }
+
+        String query = exchange.getRequestURI().getRawQuery();
+        String status = getQueryParam(query, "status");
+        String when = getQueryParam(query, "when");
+        String q = getQueryParam(query, "q");
+
+        LocalDate today = LocalDate.now();
+        Event[] mine = clubEvents(admin);
+        int count = 0;
+        for (int i = 0; i < mine.length; i++) {
+            if (eventMatchesFilters(mine[i], status, when, q, today)) {
+                count++;
+            }
+        }
+        Event[] filtered = new Event[count];
+        int pos = 0;
+        for (int i = 0; i < mine.length; i++) {
+            if (eventMatchesFilters(mine[i], status, when, q, today)) {
+                filtered[pos] = mine[i];
+                pos++;
+            }
+        }
+
+        String[] items = new String[filtered.length];
+        for (int i = 0; i < filtered.length; i++) {
+            Event e = filtered[i];
+            int regs = registrationManager.getByEvent(e.getId()).length;
+            items[i] = rebuildObject(eventJson(e, false, true),
+                    e.getCapacity() - regs, "null")
+                    .replaceFirst("\\}$",
+                            ",\"registrations\":" + regs + "}");
+        }
+        CampusPulseServer.sendJson(exchange, 200, JsonUtil.success(
+                "Club events loaded", jsonArray(items)));
+    }
+
+    /** All events belonging to this admin's club (Java-side filter). */
+    private Event[] clubEvents(campuspulse.model.ClubAdmin admin) {
+        Event[] all = eventManager.getEvents();
+        int count = 0;
+        for (int i = 0; i < eventManager.getEventCount(); i++) {
+            if (all[i].getClub().equals(admin.getClub())) {
+                count++;
+            }
+        }
+        Event[] mine = new Event[count];
+        int pos = 0;
+        for (int i = 0; i < eventManager.getEventCount(); i++) {
+            if (all[i].getClub().equals(admin.getClub())) {
+                mine[pos] = all[i];
+                pos++;
+            }
+        }
+        return mine;
+    }
+
+    /** One event against the My Events filters (Java-side). */
+    private boolean eventMatchesFilters(Event e, String status, String when,
+            String q, LocalDate today) {
+        if (status != null && !status.trim().isEmpty()
+                && !e.getStatus().equalsIgnoreCase(status.trim())) {
+            return false;
+        }
+        if (when != null && !when.trim().isEmpty()) {
+            boolean isPast = e.isPast(today);
+            if (when.equalsIgnoreCase("past") && !isPast) {
+                return false;
+            }
+            if ((when.equalsIgnoreCase("upcoming")) && isPast) {
+                return false;
+            }
+        }
+        if (q != null && !q.trim().isEmpty()) {
+            String lower = q.trim().toLowerCase();
+            if (!e.getTitle().toLowerCase().contains(lower)
+                    && !e.getVenue().toLowerCase().contains(lower)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // =================================================================
+    // POST /api/club/create-event (Phase 6C)
+    // =================================================================
+
+    /**
+     * Creates an event from the form data. The club is FORCED from
+     * the admin's profile (an admin can never create for another
+     * club); the status is always PENDING (createEvent does both in
+     * Java). Type-specific fields:
+     *   FREE: no extras
+     *   PAID: fee (number, RM)
+     *   COMPETITION: teamMin, teamMax, prize
+     */
+    private void handleCreateEvent(HttpExchange exchange, String method)
+            throws IOException, CampusPulseException {
+        if (!method.equals("POST")) {
+            CampusPulseServer.sendJson(exchange, 405, JsonUtil.error(
+                    "METHOD_NOT_ALLOWED", "Use POST for /api/club/create-event"));
+            return;
+        }
+        User user = requireUser(exchange);
+        if (user == null) {
+            return;
+        }
+        campuspulse.model.ClubAdmin admin = requireClubAdmin(exchange, user);
+        if (admin == null) {
+            return;
+        }
+        requireXhr(exchange);
+
+        String body = CampusPulseServer.readBody(exchange);
+        String[][] fields = JsonUtil.parseObject(body);
+
+        String type = orDefault(JsonUtil.getValue(fields, "type"), "FREE")
+                .trim().toUpperCase();
+        String title = JsonUtil.getValue(fields, "title");
+        String venue = JsonUtil.getValue(fields, "venue");
+        String category = JsonUtil.getValue(fields, "category");
+        String description = orDefault(JsonUtil.getValue(fields, "description"), "");
+        LocalDate date = parseDate(JsonUtil.getValue(fields, "date"));
+        java.time.LocalTime time = parseTime(JsonUtil.getValue(fields, "time"));
+        LocalDate deadline = parseDate(JsonUtil.getValue(fields, "deadline"));
+        Integer capacity = parseInt(JsonUtil.getValue(fields, "capacity"));
+        if (title == null || title.trim().isEmpty()) {
+            throw new InvalidFileFormatException("'title' is required");
+        }
+        if (venue == null || venue.trim().isEmpty()) {
+            throw new InvalidFileFormatException("'venue' is required");
+        }
+        if (date == null) {
+            throw new InvalidFileFormatException(
+                    "'date' is required (yyyy-mm-dd)");
+        }
+        if (time == null) {
+            throw new InvalidFileFormatException(
+                    "'time' is required (HH:MM, 24-hour)");
+        }
+        if (capacity == null) {
+            throw new InvalidFileFormatException(
+                    "'capacity' is required (a whole number)");
+        }
+        if (deadline == null) {
+            throw new InvalidFileFormatException(
+                    "'deadline' is required (yyyy-mm-dd)");
+        }
+
+        // build the right subclass (the polymorphism stays in Java)
+        Event event;
+        if (type.equals("PAID")) {
+            Double fee = parseDouble(JsonUtil.getValue(fields, "fee"));
+            if (fee == null || fee <= 0) {
+                throw new InvalidFileFormatException(
+                        "Paid events need a fee greater than 0 (RM)");
+            }
+            event = new campuspulse.model.PaidEvent(
+                    eventManager.generateEventId(), title.trim(),
+                    admin.getClub(), venue.trim(), category, date, time,
+                    capacity, deadline, Event.STATUS_PENDING,
+                    description, fee);
+        } else if (type.equals("COMPETITION")) {
+            Integer teamMin = parseInt(JsonUtil.getValue(fields, "teamMin"));
+            Integer teamMax = parseInt(JsonUtil.getValue(fields, "teamMax"));
+            String prize = orDefault(JsonUtil.getValue(fields, "prize"), "-");
+            if (teamMin == null || teamMax == null || teamMin < 1
+                    || teamMax < teamMin) {
+                throw new InvalidFileFormatException(
+                        "Competitions need a team size range (min >= 1, max >= min)");
+            }
+            event = new campuspulse.model.CompetitionEvent(
+                    eventManager.generateEventId(), title.trim(),
+                    admin.getClub(), venue.trim(), category, date, time,
+                    capacity, deadline, Event.STATUS_PENDING,
+                    description, teamMin, teamMax, prize);
+        } else {
+            event = new campuspulse.model.FreeEvent(
+                    eventManager.generateEventId(), title.trim(),
+                    admin.getClub(), venue.trim(), category, date, time,
+                    capacity, deadline, Event.STATUS_PENDING, description);
+        }
+
+        // Java enforces every rule: valid data, PENDING status, own club
+        eventManager.createEvent(user, event);
+        saveAll(exchange);
+
+        String data = rebuildObject(eventJson(event, false, true),
+                registrationManager.seatsLeft(eventManager, event), "null");
+        CampusPulseServer.sendJson(exchange, 201, JsonUtil.success(
+                "Event created as PENDING", data));
+    }
+
+    // =================================================================
+    // GET/PUT/DELETE /api/club/events/{id} (Phase 6C)
+    // =================================================================
+
+    /**
+     * One own-club event (GET), edit (PUT) or delete (DELETE).
+     * Ownership is checked in the Java managers (updateEvent /
+     * deleteEvent throw UnauthorizedActionException for other clubs).
+     */
+    private void handleClubEventItem(HttpExchange exchange, String method,
+            String id) throws IOException, CampusPulseException {
+        User user = requireUser(exchange);
+        if (user == null) {
+            return;
+        }
+        campuspulse.model.ClubAdmin admin = requireClubAdmin(exchange, user);
+        if (admin == null) {
+            return;
+        }
+
+        if (method.equals("GET")) {
+            Event event = eventManager.findById(id);
+            if (event == null || !event.getClub().equals(admin.getClub())) {
+                // unknown OR another club's event: same answer
+                throw new EventNotFoundException("No event with ID " + id
+                        + " for your club");
+            }
+            int regs = registrationManager.getByEvent(id).length;
+            String data = rebuildObject(eventJson(event, false, true),
+                    event.getCapacity() - regs, "null")
+                    .replaceFirst("\\}$", ",\"registrations\":" + regs + "}");
+            CampusPulseServer.sendJson(exchange, 200,
+                    JsonUtil.success("Event loaded", data));
+            return;
+        }
+
+        if (method.equals("PUT")) {
+            requireXhr(exchange);
+            String body = CampusPulseServer.readBody(exchange);
+            String[][] fields = JsonUtil.parseObject(body);
+
+            Event existing = eventManager.findById(id);
+            if (existing == null || !existing.getClub().equals(admin.getClub())) {
+                throw new EventNotFoundException("No event with ID " + id
+                        + " for your club");
+            }
+
+            String type = orDefault(JsonUtil.getValue(fields, "type"),
+                    eventTypeOf(existing)).trim().toUpperCase();
+            String title = JsonUtil.getValue(fields, "title");
+            String venue = JsonUtil.getValue(fields, "venue");
+            String category = JsonUtil.getValue(fields, "category");
+            String description = orDefault(
+                    JsonUtil.getValue(fields, "description"),
+                    existing.getDescription());
+            LocalDate date = parseDate(JsonUtil.getValue(fields, "date"));
+            java.time.LocalTime time = parseTime(JsonUtil.getValue(fields, "time"));
+            LocalDate deadline = parseDate(JsonUtil.getValue(fields, "deadline"));
+            Integer capacity = parseInt(JsonUtil.getValue(fields, "capacity"));
+            if (title == null || title.trim().isEmpty()) {
+                throw new InvalidFileFormatException("'title' is required");
+            }
+            if (venue == null || venue.trim().isEmpty()) {
+                throw new InvalidFileFormatException("'venue' is required");
+            }
+            if (date == null) {
+                throw new InvalidFileFormatException(
+                        "'date' is required (yyyy-mm-dd)");
+            }
+            if (time == null) {
+                throw new InvalidFileFormatException(
+                        "'time' is required (HH:MM, 24-hour)");
+            }
+            if (capacity == null) {
+                throw new InvalidFileFormatException(
+                        "'capacity' is required (a whole number)");
+            }
+            if (deadline == null) {
+                throw new InvalidFileFormatException(
+                        "'deadline' is required (yyyy-mm-dd)");
+            }
+
+            // rebuild with the SAME id; updateEvent re-checks ownership
+            // and resets the status to PENDING for re-approval (Java rule)
+            Event updated;
+            if (type.equals("PAID")) {
+                Double fee = parseDouble(JsonUtil.getValue(fields, "fee"));
+                double oldFee = (existing instanceof campuspulse.model.PaidEvent)
+                        ? ((campuspulse.model.PaidEvent) existing).getFee() : 0;
+                double feeValue = (fee == null) ? oldFee : fee;
+                if (feeValue <= 0) {
+                    throw new InvalidFileFormatException(
+                            "Paid events need a fee greater than 0 (RM)");
+                }
+                updated = new campuspulse.model.PaidEvent(existing.getId(),
+                        title.trim(), existing.getClub(), venue.trim(),
+                        category, date, time, capacity, deadline,
+                        existing.getStatus(), description, feeValue);
+            } else if (type.equals("COMPETITION")) {
+                Integer teamMin = parseInt(JsonUtil.getValue(fields, "teamMin"));
+                Integer teamMax = parseInt(JsonUtil.getValue(fields, "teamMax"));
+                int oldMin = 1;
+                int oldMax = 1;
+                if (existing instanceof campuspulse.model.CompetitionEvent) {
+                    campuspulse.model.CompetitionEvent c =
+                            (campuspulse.model.CompetitionEvent) existing;
+                    oldMin = c.getTeamMin();
+                    oldMax = c.getTeamMax();
+                }
+                String prize = orDefault(JsonUtil.getValue(fields, "prize"), "-");
+                int min = (teamMin == null) ? oldMin : teamMin;
+                int max = (teamMax == null) ? oldMax : teamMax;
+                if (min < 1 || max < min) {
+                    throw new InvalidFileFormatException(
+                            "Competitions need a team size range "
+                            + "(min >= 1, max >= min)");
+                }
+                updated = new campuspulse.model.CompetitionEvent(
+                        existing.getId(), title.trim(), existing.getClub(),
+                        venue.trim(), category, date, time, capacity,
+                        deadline, existing.getStatus(), description,
+                        min, max, prize);
+            } else {
+                updated = new campuspulse.model.FreeEvent(existing.getId(),
+                        title.trim(), existing.getClub(), venue.trim(),
+                        category, date, time, capacity, deadline,
+                        existing.getStatus(), description);
+            }
+
+            eventManager.updateEvent(user, updated);
+            saveAll(exchange);
+
+            Event saved = eventManager.findById(id);
+            int regs = registrationManager.getByEvent(id).length;
+            String data = rebuildObject(eventJson(saved, false, true),
+                    saved.getCapacity() - regs, "null")
+                    .replaceFirst("\\}$", ",\"registrations\":" + regs + "}");
+            CampusPulseServer.sendJson(exchange, 200, JsonUtil.success(
+                    "Event updated (status reset to PENDING for re-approval)",
+                    data));
+            return;
+        }
+
+        if (method.equals("DELETE")) {
+            requireXhr(exchange);
+
+            // ownership check is inside deleteEvent (Java)
+            eventManager.deleteEvent(user, id);
+
+            // remove the event's registrations so registrations.txt
+            // never references a deleted event (consistency)
+            registrationManager.removeByEvent(id);
+            saveAll(exchange);
+
+            CampusPulseServer.sendJson(exchange, 200, JsonUtil.success(
+                    "Event deleted", null));
+            return;
+        }
+
+        CampusPulseServer.sendJson(exchange, 405, JsonUtil.error(
+                "METHOD_NOT_ALLOWED", "Use GET, PUT or DELETE"));
+    }
+
+    // =================================================================
+    // GET /api/club/events/registrations?eventId=... (Phase 6C)
+    // =================================================================
+
+    /**
+     * The registration list for one of the club's own events.
+     * Ownership is enforced in Java. Student names come from
+     * UserManager; passwords are never included. Payment refs and
+     * team details ARE shown to the owning club admin (they manage
+     * their own event), but only for their own events.
+     */
+    private void handleClubRegistrationsQuery(HttpExchange exchange, String method)
+            throws IOException, CampusPulseException {
+        if (!method.equals("GET")) {
+            CampusPulseServer.sendJson(exchange, 405, JsonUtil.error(
+                    "METHOD_NOT_ALLOWED", "Use GET"));
+            return;
+        }
+        User user = requireUser(exchange);
+        if (user == null) {
+            return;
+        }
+        campuspulse.model.ClubAdmin admin = requireClubAdmin(exchange, user);
+        if (admin == null) {
+            return;
+        }
+
+        String query = exchange.getRequestURI().getRawQuery();
+        String eventId = getQueryParam(query, "eventId");
+        if (eventId == null || eventId.trim().isEmpty()) {
+            throw new InvalidFileFormatException(
+                    "'eventId' query parameter is required");
+        }
+
+        Event event = eventManager.findById(eventId.trim());
+        if (event == null || !event.getClub().equals(admin.getClub())) {
+            throw new EventNotFoundException("No event with ID " + eventId
+                    + " for your club");
+        }
+
+        Registration[] regs = registrationManager.getByEvent(eventId.trim());
+        String[] items = new String[regs.length];
+        for (int i = 0; i < regs.length; i++) {
+            Registration r = regs[i];
+            User student = userManager.findById(r.getStudentId());
+            String studentName = student == null ? r.getStudentId()
+                    : student.getName();
+            String[] keys = { "regId", "studentId", "studentName",
+                    "registeredOn", "reminder" };
+            String[] values = {
+                    JsonUtil.quoted(r.getRegId()),
+                    JsonUtil.quoted(r.getStudentId()),
+                    JsonUtil.quoted(studentName),
+                    JsonUtil.quoted(String.valueOf(r.getDate())),
+                    JsonUtil.quoted(r.getReminder()) };
+            String json = JsonUtil.object(keys, values);
+            // competition/paid extras (the owning admin may see them)
+            String extra = "";
+            if (event instanceof campuspulse.model.CompetitionEvent) {
+                extra = ",\"teamName\":" + JsonUtil.quoted(r.getTeamName())
+                        + ",\"teamSize\":" + r.getTeamSize();
+            } else if (event instanceof campuspulse.model.PaidEvent) {
+                extra = ",\"paymentRef\":" + JsonUtil.quoted(r.getPaymentRef());
+            }
+            json = json.substring(0, json.length() - 1) + extra + "}";
+            items[i] = json;
+        }
+
+        int seats = event.getCapacity() - regs.length;
+        String data = "{"
+                + "\"event\":" + eventJson(event, false, true) + ","
+                + "\"registrations\":" + jsonArray(items) + ","
+                + "\"total\":" + regs.length + ","
+                + "\"capacity\":" + event.getCapacity() + ","
+                + "\"seatsLeft\":" + seats + "}";
+        CampusPulseServer.sendJson(exchange, 200, JsonUtil.success(
+                "Registrations loaded", data));
+    }
+
+    // =================================================================
+    // POST /api/ai/extract (Phase 6C)
+    // =================================================================
+
+    /**
+     * AI announcement extraction for the Create Event form. Returns
+     * the DRAFT fields only - no event is created, approved or
+     * published. The caller (form) reviews and edits every field.
+     */
+    private void handleExtract(HttpExchange exchange, String method)
+            throws IOException, CampusPulseException {
+        if (!method.equals("POST")) {
+            CampusPulseServer.sendJson(exchange, 405, JsonUtil.error(
+                    "METHOD_NOT_ALLOWED", "Use POST for /api/ai/extract"));
+            return;
+        }
+        User user = requireUser(exchange);
+        if (user == null) {
+            return;
+        }
+        campuspulse.model.ClubAdmin admin = requireClubAdmin(exchange, user);
+        if (admin == null) {
+            return;
+        }
+        requireXhr(exchange);
+
+        String body = CampusPulseServer.readBody(exchange);
+        String[][] fields = JsonUtil.parseObject(body);
+        String announcement = JsonUtil.getValue(fields, "announcement");
+        if (announcement == null || announcement.trim().isEmpty()) {
+            throw new InvalidFileFormatException(
+                    "'announcement' is required");
+        }
+
+        // never throws: falls back to keyword extraction with a note
+        campuspulse.ai.AIResult draft = aiAssistant
+                .extractAnnouncementWithFallback(announcement.trim());
+
+        String[] keys = { "title", "date", "time", "venue", "category",
+                "fee", "capacity", "deadline", "notes", "fromFallback",
+                "fallbackNote" };
+        String[] values = {
+                JsonUtil.quoted(draft.getTitle()),
+                JsonUtil.quoted(draft.getDate()),
+                JsonUtil.quoted(draft.getTime()),
+                JsonUtil.quoted(draft.getVenue()),
+                JsonUtil.quoted(draft.getCategory()),
+                JsonUtil.quoted(draft.getFee()),
+                JsonUtil.quoted(draft.getCapacity()),
+                JsonUtil.quoted(draft.getDeadline()),
+                JsonUtil.quoted(draft.getNotes()),
+                String.valueOf(draft.isFromFallback()),
+                JsonUtil.quoted(draft.getFallbackNote()) };
+        CampusPulseServer.sendJson(exchange, 200, JsonUtil.success(
+                "Draft extracted (review before creating)",
+                JsonUtil.object(keys, values)));
+    }
+
+    // =================================================================
+    // POST /api/ai/categorise (Phase 6C)
+    // =================================================================
+
+    /**
+     * AI category suggestion for the Create Event form. The answer is
+     * always one of the 7 valid categories (Java validates; keyword
+     * fallback when the AI is unavailable or answers oddly).
+     */
+    private void handleCategorise(HttpExchange exchange, String method)
+            throws IOException, CampusPulseException {
+        if (!method.equals("POST")) {
+            CampusPulseServer.sendJson(exchange, 405, JsonUtil.error(
+                    "METHOD_NOT_ALLOWED", "Use POST for /api/ai/categorise"));
+            return;
+        }
+        User user = requireUser(exchange);
+        if (user == null) {
+            return;
+        }
+        campuspulse.model.ClubAdmin admin = requireClubAdmin(exchange, user);
+        if (admin == null) {
+            return;
+        }
+        requireXhr(exchange);
+
+        String body = CampusPulseServer.readBody(exchange);
+        String[][] fields = JsonUtil.parseObject(body);
+        String text = JsonUtil.getValue(fields, "text");
+        if (text == null || text.trim().isEmpty()) {
+            throw new InvalidFileFormatException("'text' is required");
+        }
+
+        // never returns an invalid category (validated + fallback in Java)
+        String category = aiAssistant.categorise(text.trim());
+
+        String data = "{"
+                + "\"category\":" + JsonUtil.quoted(category) + ","
+                + "\"fromFallback\":false}";
+        CampusPulseServer.sendJson(exchange, 200, JsonUtil.success(
+                "Category suggested", data));
+    }
+
+    // ----- small parse helpers for form input (Java-side validation) -----
+
+    /** Parses yyyy-MM-dd; returns null when blank/invalid. */
+    private LocalDate parseDate(String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(value.trim());
+        } catch (java.time.format.DateTimeParseException e) {
+            return null;
+        }
+    }
+
+    /** Parses HH:MM (24-hour); returns null when blank/invalid. */
+    private java.time.LocalTime parseTime(String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            return java.time.LocalTime.parse(value.trim());
+        } catch (java.time.format.DateTimeParseException e) {
+            return null;
+        }
+    }
+
+    /** Parses a whole number; null when blank/invalid. */
+    private Integer parseInt(String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(value.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /** Parses a decimal; null when blank/invalid. */
+    private Double parseDouble(String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            return Double.valueOf(value.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /** "FREE"/"PAID"/"COMPETITION" for an existing event. */
+    private String eventTypeOf(Event e) {
+        if (e instanceof campuspulse.model.FreeEvent) {
+            return "FREE";
+        }
+        if (e instanceof campuspulse.model.PaidEvent) {
+            return "PAID";
+        }
+        return "COMPETITION";
+    }
+
+    /**
+     * Rejects non-System-Admins with 403 (FORBIDDEN). Returns the
+     * SystemAdmin, or null after sending the error.
+     */
+    private campuspulse.model.SystemAdmin requireSystemAdmin(
+            HttpExchange exchange, User user) throws IOException {
+        if (!(user instanceof campuspulse.model.SystemAdmin)) {
+            CampusPulseServer.sendJson(exchange, 403, JsonUtil.error(
+                    "FORBIDDEN", "This action is only available to "
+                    + "system admins"));
+            return null;
+        }
+        return (campuspulse.model.SystemAdmin) user;
+    }
+
+    // =================================================================
+    // GET /api/admin/dashboard (Phase 6D)
+    // =================================================================
+
+    /**
+     * Platform-wide statistics for the System Admin dashboard, all
+     * computed in Java over the real arrays.
+     */
+    private void handleAdminDashboard(HttpExchange exchange, String method)
+            throws IOException {
+        if (!method.equals("GET")) {
+            CampusPulseServer.sendJson(exchange, 405, JsonUtil.error(
+                    "METHOD_NOT_ALLOWED", "Use GET for /api/admin/dashboard"));
+            return;
+        }
+        User user = requireUser(exchange);
+        if (user == null) {
+            return;
+        }
+        campuspulse.model.SystemAdmin admin = requireSystemAdmin(exchange, user);
+        if (admin == null) {
+            return;
+        }
+
+        // user counts by role (plain counting loops)
+        User[] allUsers = userManager.getUsers();
+        int userCount = userManager.getUserCount();
+        int students = 0;
+        int clubAdmins = 0;
+        int systemAdmins = 0;
+        for (int i = 0; i < userCount; i++) {
+            String role = allUsers[i].getRole();
+            if (role.equals("STUDENT")) {
+                students++;
+            } else if (role.equals("CLUB_ADMIN")) {
+                clubAdmins++;
+            } else {
+                systemAdmins++;
+            }
+        }
+
+        // event counts
+        Event[] allEvents = eventManager.getEvents();
+        int eventCount = eventManager.getEventCount();
+        int pending = 0;
+        int approved = 0;
+        int rejected = 0;
+        int upcoming = 0;
+        int past = 0;
+        LocalDate today = LocalDate.now();
+        for (int i = 0; i < eventCount; i++) {
+            Event e = allEvents[i];
+            if (e.getStatus().equals(Event.STATUS_APPROVED)) {
+                approved++;
+            } else if (e.getStatus().equals(Event.STATUS_PENDING)) {
+                pending++;
+            } else if (e.getStatus().equals(Event.STATUS_REJECTED)) {
+                rejected++;
+            }
+            if (e.isPast(today)) {
+                past++;
+            } else {
+                upcoming++;
+            }
+        }
+
+        String[] keys = { "students", "clubAdmins", "systemAdmins", "clubs",
+                "totalEvents", "pendingEvents", "approvedEvents",
+                "rejectedEvents", "upcomingEvents", "pastEvents",
+                "registrations", "recentPending" };
+        String[] values = {
+                String.valueOf(students), String.valueOf(clubAdmins),
+                String.valueOf(systemAdmins),
+                String.valueOf(eventManager.getActiveClubs().length),
+                String.valueOf(eventCount), String.valueOf(pending),
+                String.valueOf(approved), String.valueOf(rejected),
+                String.valueOf(upcoming), String.valueOf(past),
+                String.valueOf(registrationManager.getRegistrationCount()),
+                String.valueOf(pending) };
+        CampusPulseServer.sendJson(exchange, 200, JsonUtil.success(
+                "Admin dashboard loaded", JsonUtil.object(keys, values)));
+    }
+
+    // =================================================================
+    // GET /api/admin/pending (Phase 6D)
+    // =================================================================
+
+    /**
+     * The pending-events review queue. Submitter names come from
+     * UserManager by matching the club to a ClubAdmin (the events
+     * store the club, not the submitter - documented).
+     */
+    private void handleAdminPending(HttpExchange exchange, String method)
+            throws IOException {
+        if (!method.equals("GET")) {
+            CampusPulseServer.sendJson(exchange, 405, JsonUtil.error(
+                    "METHOD_NOT_ALLOWED", "Use GET for /api/admin/pending"));
+            return;
+        }
+        User user = requireUser(exchange);
+        if (user == null) {
+            return;
+        }
+        campuspulse.model.SystemAdmin admin = requireSystemAdmin(exchange, user);
+        if (admin == null) {
+            return;
+        }
+
+        Event[] pending = eventManager.getPendingEvents();
+        String[] items = new String[pending.length];
+        for (int i = 0; i < pending.length; i++) {
+            String submitter = findClubAdminName(pending[i].getClub());
+            items[i] = rebuildEntryWith(eventJson(pending[i], false, true),
+                    "\"submittedBy\":" + JsonUtil.quoted(submitter));
+        }
+        CampusPulseServer.sendJson(exchange, 200, JsonUtil.success(
+                "Pending events loaded", jsonArray(items)));
+    }
+
+    /** Name of the first ClubAdmin of this club, or the club itself. */
+    private String findClubAdminName(String club) {
+        User[] users = userManager.getUsers();
+        int count = userManager.getUserCount();
+        for (int i = 0; i < count; i++) {
+            if (users[i] instanceof campuspulse.model.ClubAdmin
+                    && ((campuspulse.model.ClubAdmin) users[i]).getClub()
+                            .equals(club)) {
+                return users[i].getName() + " (" + users[i].getId() + ")";
+            }
+        }
+        return club + " (no admin found)";
+    }
+
+    // =================================================================
+    // GET /api/admin/events (Phase 6D)
+    // =================================================================
+
+    /**
+     * All events across the platform with registration counts.
+     * Query: status, when (upcoming/past), category, club, q.
+     */
+    private void handleAdminEvents(HttpExchange exchange, String method)
+            throws IOException {
+        if (!method.equals("GET")) {
+            CampusPulseServer.sendJson(exchange, 405, JsonUtil.error(
+                    "METHOD_NOT_ALLOWED", "Use GET for /api/admin/events"));
+            return;
+        }
+        User user = requireUser(exchange);
+        if (user == null) {
+            return;
+        }
+        campuspulse.model.SystemAdmin admin = requireSystemAdmin(exchange, user);
+        if (admin == null) {
+            return;
+        }
+
+        String query = exchange.getRequestURI().getRawQuery();
+        String status = getQueryParam(query, "status");
+        String when = getQueryParam(query, "when");
+        String category = getQueryParam(query, "category");
+        String club = getQueryParam(query, "club");
+        String q = getQueryParam(query, "q");
+
+        LocalDate today = LocalDate.now();
+        Event[] all = eventManager.getEvents();
+        int count = 0;
+        for (int i = 0; i < eventManager.getEventCount(); i++) {
+            if (adminEventMatches(all[i], status, when, category, club, q,
+                    today)) {
+                count++;
+            }
+        }
+        Event[] filtered = new Event[count];
+        int pos = 0;
+        for (int i = 0; i < eventManager.getEventCount(); i++) {
+            if (adminEventMatches(all[i], status, when, category, club, q,
+                    today)) {
+                filtered[pos] = all[i];
+                pos++;
+            }
+        }
+
+        String[] items = new String[filtered.length];
+        for (int i = 0; i < filtered.length; i++) {
+            int regs = registrationManager.getByEvent(filtered[i].getId())
+                    .length;
+            items[i] = rebuildObject(eventJson(filtered[i], false, true),
+                    filtered[i].getCapacity() - regs, "null")
+                    .replaceFirst("\\}$",
+                            ",\"registrations\":" + regs + "}");
+        }
+        CampusPulseServer.sendJson(exchange, 200, JsonUtil.success(
+                "Events loaded", jsonArray(items)));
+    }
+
+    /** One event against the admin filters (Java-side). */
+    private boolean adminEventMatches(Event e, String status, String when,
+            String category, String club, String q, LocalDate today) {
+        if (status != null && !status.trim().isEmpty()
+                && !e.getStatus().equalsIgnoreCase(status.trim())) {
+            return false;
+        }
+        if (when != null && !when.trim().isEmpty()) {
+            boolean isPast = e.isPast(today);
+            if (when.equalsIgnoreCase("past") && !isPast) {
+                return false;
+            }
+            if (when.equalsIgnoreCase("upcoming") && isPast) {
+                return false;
+            }
+        }
+        if (category != null && !category.trim().isEmpty()
+                && !e.getCategory().equalsIgnoreCase(category.trim())) {
+            return false;
+        }
+        if (club != null && !club.trim().isEmpty()
+                && !e.getClub().equalsIgnoreCase(club.trim())) {
+            return false;
+        }
+        if (q != null && !q.trim().isEmpty()) {
+            String lower = q.trim().toLowerCase();
+            if (!e.getTitle().toLowerCase().contains(lower)
+                    && !e.getVenue().toLowerCase().contains(lower)
+                    && !e.getClub().toLowerCase().contains(lower)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // =================================================================
+    // GET/PUT /api/admin/events/{id} (Phase 6D) Ã¢â‚¬â€ approve / reject
+    // =================================================================
+
+    /**
+     * GET: full event details for review.
+     * PUT with {"status":"APPROVED"} or {"status":"REJECTED"}: the
+     * existing Java approval logic (EventManager.setStatus checks the
+     * System Admin permission; only meaningful transitions allowed).
+     */
+    private void handleAdminEventItem(HttpExchange exchange, String method,
+            String id) throws IOException, CampusPulseException {
+        User user = requireUser(exchange);
+        if (user == null) {
+            return;
+        }
+        campuspulse.model.SystemAdmin admin = requireSystemAdmin(exchange, user);
+        if (admin == null) {
+            return;
+        }
+
+        if (method.equals("GET")) {
+            Event event = eventManager.findById(id);
+            if (event == null) {
+                throw new EventNotFoundException("No event with ID " + id);
+            }
+            int regs = registrationManager.getByEvent(id).length;
+            String data = rebuildObject(eventJson(event, false, true),
+                    event.getCapacity() - regs, "null")
+                    .replaceFirst("\\}$", ",\"registrations\":" + regs + "}");
+            CampusPulseServer.sendJson(exchange, 200,
+                    JsonUtil.success("Event loaded", data));
+            return;
+        }
+
+        if (method.equals("PUT")) {
+            requireXhr(exchange);
+            String body = CampusPulseServer.readBody(exchange);
+            String[][] fields = JsonUtil.parseObject(body);
+            String status = JsonUtil.getValue(fields, "status");
+            if (status == null || status.trim().isEmpty()) {
+                throw new InvalidFileFormatException(
+                        "'status' is required (APPROVED or REJECTED)");
+            }
+            String newStatus = status.trim().toUpperCase();
+            if (!newStatus.equals(Event.STATUS_APPROVED)
+                    && !newStatus.equals(Event.STATUS_REJECTED)) {
+                throw new InvalidFileFormatException(
+                        "Status must be APPROVED or REJECTED");
+            }
+            // guard: only PENDING events can be decided (the existing
+            // lifecycle rule; setStatus itself enforces the permission)
+            Event event = eventManager.findById(id);
+            if (event == null) {
+                throw new EventNotFoundException("No event with ID " + id);
+            }
+            if (!event.getStatus().equals(Event.STATUS_PENDING)) {
+                throw new InvalidEventDataException(
+                        "Event " + id + " is already " + event.getStatus()
+                        + " - only PENDING events can be approved or "
+                        + "rejected");
+            }
+
+            // the authoritative permission + status change in Java
+            eventManager.setStatus(user, id, newStatus);
+            saveAll(exchange);
+
+            String message = newStatus.equals(Event.STATUS_APPROVED)
+                    ? "Event approved" : "Event rejected";
+            CampusPulseServer.sendJson(exchange, 200, JsonUtil.success(
+                    message, null));
+            return;
+        }
+
+        CampusPulseServer.sendJson(exchange, 405, JsonUtil.error(
+                "METHOD_NOT_ALLOWED", "Use GET or PUT"));
+    }
+
+    // =================================================================
+    // GET /api/admin/users, DELETE /api/admin/users/{id} (Phase 6D)
+    // =================================================================
+
+    /**
+     * GET: all users (safe fields only - NEVER passwords). Query:
+     * role, q (name search).
+     * DELETE: remove a user through the existing Java rule
+     * (System Admin only). Guard: the admin cannot delete themself
+     * (would leave the app without a usable admin account).
+     */
+    private void handleAdminUsers(HttpExchange exchange, String method)
+            throws IOException {
+        if (!method.equals("GET")) {
+            CampusPulseServer.sendJson(exchange, 405, JsonUtil.error(
+                    "METHOD_NOT_ALLOWED", "Use GET for /api/admin/users"));
+            return;
+        }
+        User user = requireUser(exchange);
+        if (user == null) {
+            return;
+        }
+        campuspulse.model.SystemAdmin admin = requireSystemAdmin(exchange, user);
+        if (admin == null) {
+            return;
+        }
+
+        String query = exchange.getRequestURI().getRawQuery();
+        String role = getQueryParam(query, "role");
+        String q = getQueryParam(query, "q");
+
+        User[] all = userManager.getUsers();
+        int count = userManager.getUserCount();
+        String[] items = new String[count];
+        int n = 0;
+        for (int i = 0; i < count; i++) {
+            User u = all[i];
+            if (role != null && !role.trim().isEmpty()
+                    && !u.getRole().equalsIgnoreCase(role.trim())) {
+                continue;
+            }
+            if (q != null && !q.trim().isEmpty()
+                    && !u.getName().toLowerCase().contains(
+                            q.trim().toLowerCase())) {
+                continue;
+            }
+            items[n] = userJson(u);
+            n++;
+        }
+        String[] exact = new String[n];
+        for (int i = 0; i < n; i++) {
+            exact[i] = items[i];
+        }
+        CampusPulseServer.sendJson(exchange, 200, JsonUtil.success(
+                "Users loaded", jsonArray(exact)));
+    }
+
+    /** Serialises a user (safe fields only; NEVER the password). */
+    private String userJson(User u) {
+        String[] keys = { "id", "name", "role", "roleDescription" };
+        String[] values = {
+                JsonUtil.quoted(u.getId()),
+                JsonUtil.quoted(u.getName()),
+                JsonUtil.quoted(u.getRole()),
+                JsonUtil.quoted(u.getRoleDescription()) };
+        String json = JsonUtil.object(keys, values);
+        // role-specific field: club for admins, interests for students
+        if (u instanceof campuspulse.model.ClubAdmin) {
+            json = rebuildEntryWith(json, "\"club\":"
+                    + JsonUtil.quoted(((campuspulse.model.ClubAdmin) u).getClub()));
+        } else if (u instanceof campuspulse.model.Student) {
+            json = rebuildEntryWith(json, "\"interests\":"
+                    + JsonUtil.quoted(((campuspulse.model.Student) u)
+                            .getInterests()));
+        }
+        return json;
+    }
+
+    private void handleAdminUserDelete(HttpExchange exchange, String method,
+            String id) throws IOException, CampusPulseException {
+        if (!method.equals("DELETE")) {
+            CampusPulseServer.sendJson(exchange, 405, JsonUtil.error(
+                    "METHOD_NOT_ALLOWED", "Use DELETE"));
+            return;
+        }
+        User user = requireUser(exchange);
+        if (user == null) {
+            return;
+        }
+        campuspulse.model.SystemAdmin admin = requireSystemAdmin(exchange, user);
+        if (admin == null) {
+            return;
+        }
+        requireXhr(exchange);
+
+        // never allow the admin to delete their own account
+        if (user.getId().equals(id.trim())) {
+            throw new InvalidEventDataException(
+                    "You cannot delete your own admin account");
+        }
+        // last-admin guard: refuse if this is the only System Admin
+        User target = userManager.findById(id.trim());
+        if (target != null && target instanceof campuspulse.model.SystemAdmin) {
+            User[] all = userManager.getUsers();
+            int count = userManager.getUserCount();
+            int sysAdmins = 0;
+            for (int i = 0; i < count; i++) {
+                if (all[i] instanceof campuspulse.model.SystemAdmin) {
+                    sysAdmins++;
+                }
+            }
+            if (sysAdmins <= 1) {
+                throw new InvalidEventDataException(
+                        "Cannot delete the last System Admin account");
+            }
+        }
+
+        // existing Java rule: System Admin only (permission inside)
+        userManager.deleteUser(user, id.trim());
+        saveAll(exchange);
+
+        CampusPulseServer.sendJson(exchange, 200, JsonUtil.success(
+                "User deleted", null));
+    }
+
+    // =================================================================
+    // GET /api/admin/clubs (Phase 6D)
+    // =================================================================
+
+    /**
+     * Club overview derived from the existing architecture (clubs are
+     * represented by the club field on ClubAdmins and Events - there
+     * is no separate Club class, and Phase 6D keeps it that way):
+     * every club with its admin(s), event count and registration
+     * count, all computed in Java.
+     */
+    private void handleAdminClubs(HttpExchange exchange, String method)
+            throws IOException {
+        if (!method.equals("GET")) {
+            CampusPulseServer.sendJson(exchange, 405, JsonUtil.error(
+                    "METHOD_NOT_ALLOWED", "Use GET for /api/admin/clubs"));
+            return;
+        }
+        User user = requireUser(exchange);
+        if (user == null) {
+            return;
+        }
+        campuspulse.model.SystemAdmin admin = requireSystemAdmin(exchange, user);
+        if (admin == null) {
+            return;
+        }
+
+        // collect distinct club names (admins first, then any event clubs)
+        String[] clubs = collectClubNames();
+        String[] items = new String[clubs.length];
+        for (int i = 0; i < clubs.length; i++) {
+            String club = clubs[i];
+            // admins of this club
+            User[] all = userManager.getUsers();
+            int count = userManager.getUserCount();
+            int adminCount = 0;
+            String adminList = "";
+            for (int j = 0; j < count; j++) {
+                if (all[j] instanceof campuspulse.model.ClubAdmin
+                        && ((campuspulse.model.ClubAdmin) all[j]).getClub()
+                                .equals(club)) {
+                    if (adminCount > 0) {
+                        adminList = adminList + ", ";
+                    }
+                    adminList = adminList + all[j].getName() + " ("
+                            + all[j].getId() + ")";
+                    adminCount++;
+                }
+            }
+            // events + registrations of this club
+            Event[] allEvents = eventManager.getEvents();
+            int eventCount = eventManager.getEventCount();
+            int events = 0;
+            int regs = 0;
+            for (int j = 0; j < eventCount; j++) {
+                if (allEvents[j].getClub().equals(club)) {
+                    events++;
+                    regs += registrationManager
+                            .getByEvent(allEvents[j].getId()).length;
+                }
+            }
+            String[] keys = { "club", "admins", "events", "registrations" };
+            String[] values = {
+                    JsonUtil.quoted(club),
+                    adminCount == 0 ? JsonUtil.quoted("(no admin)")
+                            : JsonUtil.quoted(adminList),
+                    String.valueOf(events), String.valueOf(regs) };
+            items[i] = JsonUtil.object(keys, values);
+        }
+        CampusPulseServer.sendJson(exchange, 200, JsonUtil.success(
+                "Clubs loaded", jsonArray(items)));
+    }
+
+    /** Distinct club names (from admins, then from events), no Collections. */
+    private String[] collectClubNames() {
+        User[] all = userManager.getUsers();
+        int count = userManager.getUserCount();
+        Event[] allEvents = eventManager.getEvents();
+        int eventCount = eventManager.getEventCount();
+        String[] found = new String[count + eventCount];
+        int n = 0;
+        for (int i = 0; i < count; i++) {
+            if (all[i] instanceof campuspulse.model.ClubAdmin) {
+                String club = ((campuspulse.model.ClubAdmin) all[i]).getClub();
+                if (!clubSeen(found, n, club)) {
+                    found[n] = club;
+                    n++;
+                }
+            }
+        }
+        for (int i = 0; i < eventCount; i++) {
+            String club = allEvents[i].getClub();
+            if (!clubSeen(found, n, club)) {
+                found[n] = club;
+                n++;
+            }
+        }
+        String[] exact = new String[n];
+        for (int i = 0; i < n; i++) {
+            exact[i] = found[i];
+        }
+        return exact;
+    }
+
+    private boolean clubSeen(String[] list, int n, String club) {
+        for (int i = 0; i < n; i++) {
+            if (list[i].equalsIgnoreCase(club)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // =================================================================
+    // GET /api/admin/stats (Phase 6D)
+    // =================================================================
+
+    /**
+     * Platform statistics: events by category (all + approved only),
+     * events by status, registrations by club, most active clubs.
+     */
+    private void handleAdminStats(HttpExchange exchange, String method)
+            throws IOException {
+        if (!method.equals("GET")) {
+            CampusPulseServer.sendJson(exchange, 405, JsonUtil.error(
+                    "METHOD_NOT_ALLOWED", "Use GET for /api/admin/stats"));
+            return;
+        }
+        User user = requireUser(exchange);
+        if (user == null) {
+            return;
+        }
+        campuspulse.model.SystemAdmin admin = requireSystemAdmin(exchange, user);
+        if (admin == null) {
+            return;
+        }
+
+        // events by category (approved counts use the backend helper)
+        int[] approvedByCategory = eventManager.countByCategory();
+        String[] catVals = new String[approvedByCategory.length];
+        int[] allByCategory = new int[approvedByCategory.length];
+        Event[] allEvents = eventManager.getEvents();
+        int eventCount = eventManager.getEventCount();
+        for (int i = 0; i < eventCount; i++) {
+            for (int c = 0; c < Event.CATEGORIES.length; c++) {
+                if (allEvents[i].getCategory()
+                        .equalsIgnoreCase(Event.CATEGORIES[c])) {
+                    allByCategory[c]++;
+                }
+            }
+        }
+        for (int i = 0; i < approvedByCategory.length; i++) {
+            catVals[i] = String.valueOf(approvedByCategory[i]);
+        }
+        String[] allCatVals = new String[allByCategory.length];
+        for (int i = 0; i < allByCategory.length; i++) {
+            allCatVals[i] = String.valueOf(allByCategory[i]);
+        }
+
+        // registrations by club (+ sort by count, simple bubble sort)
+        String[] clubs = collectClubNames();
+        int[] clubRegs = new int[clubs.length];
+        for (int i = 0; i < clubs.length; i++) {
+            for (int j = 0; j < eventCount; j++) {
+                if (allEvents[j].getClub().equals(clubs[i])) {
+                    clubRegs[i] += registrationManager
+                            .getByEvent(allEvents[j].getId()).length;
+                }
+            }
+        }
+        for (int i = 0; i < clubs.length; i++) {
+            for (int j = 0; j < clubs.length - 1 - i; j++) {
+                if (clubRegs[j] < clubRegs[j + 1]) {
+                    int t = clubRegs[j];
+                    clubRegs[j] = clubRegs[j + 1];
+                    clubRegs[j + 1] = t;
+                    String tc = clubs[j];
+                    clubs[j] = clubs[j + 1];
+                    clubs[j + 1] = tc;
+                }
+            }
+        }
+
+        // build the clubs JSON array (top clubs first)
+        String[] clubItems = new String[clubs.length];
+        for (int i = 0; i < clubs.length; i++) {
+            String[] keys = { "club", "registrations" };
+            String[] values = { JsonUtil.quoted(clubs[i]),
+                    String.valueOf(clubRegs[i]) };
+            clubItems[i] = JsonUtil.object(keys, values);
+        }
+
+        String data = "{"
+                + "\"eventsByCategoryApproved\":" + JsonUtil.object(
+                        Event.CATEGORIES, catVals) + ","
+                + "\"eventsByCategoryAll\":" + JsonUtil.object(
+                        Event.CATEGORIES, allCatVals) + ","
+                + "\"registrationsByClub\":" + jsonArray(clubItems)
+                + "}";
+        CampusPulseServer.sendJson(exchange, 200, JsonUtil.success(
+                "Statistics loaded", data));
     }
 
     // =================================================================

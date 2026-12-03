@@ -85,10 +85,12 @@ java -cp out campuspulse.ai.Phase5CTest       # AI features, simulated (42)
 java -cp out campuspulse.ai.Phase5DTest       # AI failures/fallbacks, simulated (51)
 java -cp out campuspulse.server.Phase6ATest   # web foundation integration (37)
 java -cp out campuspulse.server.Phase6BTest   # student web API, AI simulated (53)
+java -cp out campuspulse.server.Phase6CTest   # club admin web API, AI simulated (51)
+java -cp out campuspulse.server.Phase6DTest   # system admin web API + lifecycle (32)
 java -cp out campuspulse.ai.Phase5CTest --live  # live AI (uses credits - run rarely)
 ```
 
-All offline suites total 293 checks and run with zero API credits.
+All offline suites total 376 checks and run with zero API credits.
 
 ## Project layout
 
@@ -105,13 +107,15 @@ All offline suites total 293 checks and run with zero API credits.
 - `PHASE_5_5_REPORT.md` — stabilization report (bugs fixed, GO/NO-GO for Phase 6)
 - `PHASE_6A_REPORT.md` — web foundation report (GO/NO-GO for Phase 6B)
 - `PHASE_6B_REPORT.md` — student web interface report (GO/NO-GO for Phase 6C)
+- `PHASE_6C_REPORT.md` — club admin web interface report (GO/NO-GO for Phase 6D)
+- `PHASE_6D_REPORT.md` — system admin web interface report (GO/NO-GO for Phase 7)
 
 ## Status
 
 Phases 0–5 complete: the whole backend (no-AI core + AI features + offline fallbacks)
-works and is tested. Phase 6A complete: web foundation (server, sessions, security).
-Phase 6B complete: the full student web interface (login, event feed with search/
-filters/AI summary, event details with register/cancel/translate, calendar with
-.ics export, Ask CampusPulse chatbot, dashboard, profile) — all rules enforced in
-Java, 293 offline checks passing. Phase 6C (Club Admin + System Admin screens) is
-the remaining frontend work.
+works and is tested. Phase 6A complete: web foundation. Phase 6B complete: the full
+student web interface. Phase 6C complete: the Club Admin interface. Phase 6D complete:
+the System Admin interface (dashboard, pending-events approval, all events, user
+management, club overview, statistics) — **all three roles now have functional web
+interfaces**, 376 offline checks passing. Phase 7 (visual theme, video, submission
+package) remains.

@@ -165,6 +165,78 @@ const CampusPulseApi = (() => {
     const ask       = (question) => post("/api/ai/ask", { question: question });
     const weeklySummary = () => get("/api/ai/weekly-summary");
 
+    // ---- Phase 6C: club admin ----
+    const clubDashboard = () => get("/api/club/dashboard");
+    const clubEvents = (filters) => {
+        const parts = [];
+        if (filters) {
+            const keys = Object.keys(filters);
+            for (let i = 0; i < keys.length; i++) {
+                const v = filters[keys[i]];
+                if (v !== undefined && v !== null && v !== "") {
+                    parts.push(encodeURIComponent(keys[i]) + "="
+                        + encodeURIComponent(v));
+                }
+            }
+        }
+        const qs = parts.length ? "?" + parts.join("&") : "";
+        return get("/api/club/events" + qs);
+    };
+    const clubEvent = (id) => get("/api/club/events/" + encodeURIComponent(id));
+    const createEvent = (event) => post("/api/club/create-event", event);
+    const updateEvent = (id, event) =>
+        put("/api/club/events/" + encodeURIComponent(id), event);
+    const deleteEvent = (id) =>
+        request("DELETE", "/api/club/events/" + encodeURIComponent(id), null);
+    const clubRegistrations = (eventId) =>
+        get("/api/club/events/registrations?eventId="
+            + encodeURIComponent(eventId));
+    const aiExtract = (announcement) =>
+        post("/api/ai/extract", { announcement: announcement });
+    const aiCategorise = (text) => post("/api/ai/categorise", { text: text });
+
+    // ---- Phase 6D: system admin ----
+    const adminDashboard = () => get("/api/admin/dashboard");
+    const adminPending = () => get("/api/admin/pending");
+    const adminEvents = (filters) => {
+        const parts = [];
+        if (filters) {
+            const keys = Object.keys(filters);
+            for (let i = 0; i < keys.length; i++) {
+                const v = filters[keys[i]];
+                if (v !== undefined && v !== null && v !== "") {
+                    parts.push(encodeURIComponent(keys[i]) + "="
+                        + encodeURIComponent(v));
+                }
+            }
+        }
+        const qs = parts.length ? "?" + parts.join("&") : "";
+        return get("/api/admin/events" + qs);
+    };
+    const adminEvent = (id) =>
+        get("/api/admin/events/" + encodeURIComponent(id));
+    const setEventStatus = (id, status) =>
+        put("/api/admin/events/" + encodeURIComponent(id), { status: status });
+    const adminUsers = (filters) => {
+        const parts = [];
+        if (filters) {
+            const keys = Object.keys(filters);
+            for (let i = 0; i < keys.length; i++) {
+                const v = filters[keys[i]];
+                if (v !== undefined && v !== null && v !== "") {
+                    parts.push(encodeURIComponent(keys[i]) + "="
+                        + encodeURIComponent(v));
+                }
+            }
+        }
+        const qs = parts.length ? "?" + parts.join("&") : "";
+        return get("/api/admin/users" + qs);
+    };
+    const adminDeleteUser = (id) =>
+        request("DELETE", "/api/admin/users/" + encodeURIComponent(id), null);
+    const adminClubs = () => get("/api/admin/clubs");
+    const adminStats = () => get("/api/admin/stats");
+
     function clientError(code, message, extra) {
         const err = new Error(message);
         err.errorCode = code;
@@ -183,6 +255,11 @@ const CampusPulseApi = (() => {
         calendar, setReminder, exportCalendar,
         profile, dashboard,
         translate, ask, weeklySummary,
+        clubDashboard, clubEvents, clubEvent, createEvent,
+        updateEvent, deleteEvent, clubRegistrations,
+        aiExtract, aiCategorise,
+        adminDashboard, adminPending, adminEvents, adminEvent,
+        setEventStatus, adminUsers, adminDeleteUser, adminClubs, adminStats,
         isNetworkError, errorCode
     };
 })();

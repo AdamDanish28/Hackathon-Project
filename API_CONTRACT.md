@@ -234,35 +234,169 @@ All student-facing endpoints below are implemented, tested (Phase6BTest,
 
 ---
 
-## Proposed endpoints (NOT implemented — Phase 6C/6D)
+---
 
-Status: PROPOSED. Club Admin and System Admin screens come next.
-(The former Phase 6A student proposals — events, registrations,
-calendar, translate, ask, weekly summary — are all IMPLEMENTED now,
-see the sections above.)
+## Implemented endpoints (Phase 6C, 3 Dec 2026) — Club Admin
 
-All follow the same envelope, cookie session and CSRF-header rules.
-Role names match `User.getRole()`: STUDENT, CLUB_ADMIN, SYSTEM_ADMIN.
+All club-admin endpoints enforce: session authentication, the
+CLUB_ADMIN role, and club ownership (derived from the session's user
+profile — a club is never accepted from the browser).
 
-| Method & path | Purpose | Role | Backend method (existing) | Status |
-|---|---|---|---|---|
-| POST /api/events | Create event (from AI draft or form) | CLUB_ADMIN | `EventManager.createEvent(user, event)` | PROPOSED |
-| PUT /api/events/{id} | Edit own club's event | CLUB_ADMIN | `EventManager.updateEvent(user, event)` | PROPOSED |
-| DELETE /api/events/{id} | Delete own club's event | CLUB_ADMIN | `EventManager.deleteEvent(id)` | PROPOSED |
-| GET /api/my-events | Own club's events | CLUB_ADMIN | `EventManager.getByClub(club)` | PROPOSED |
-| GET /api/events/{id}/registrations | Registration list for own event | CLUB_ADMIN | `RegistrationManager.getByEvent(id)` | PROPOSED |
-| GET /api/admin/pending | Pending events queue | SYSTEM_ADMIN | `EventManager.getPendingEvents()` | PROPOSED |
-| POST /api/admin/events/{id}/approve | Approve event | SYSTEM_ADMIN | `EventManager.setStatus(user, id, APPROVED)` | PROPOSED |
-| POST /api/admin/events/{id}/reject | Reject event | SYSTEM_ADMIN | `EventManager.setStatus(user, id, REJECTED)` | PROPOSED |
-| GET /api/admin/users | User management list | SYSTEM_ADMIN | `UserManager.getUsers()` | PROPOSED |
-| DELETE /api/admin/users/{id} | Delete user | SYSTEM_ADMIN | `UserManager.deleteUser(user, id)` | PROPOSED |
-| POST /api/ai/extract | AI announcement → event draft | CLUB_ADMIN | `AIAssistant.extractAnnouncementWithFallback(text)` | PROPOSED |
-| POST /api/ai/categorise | AI category suggestion | CLUB_ADMIN | `AIAssistant.categoriseWithFallback(title, desc)` | PROPOSED |
-| POST /api/ai/translate | Translation | any | `AIAssistant.translateWithFallback(text, lang)` | PROPOSED |
-| POST /api/ai/ask | Ask CampusPulse chatbot | STUDENT | `AIAssistant.askCampusPulseWithFallback(question, events)` | PROPOSED |
-| GET /api/ai/weekly-summary | Weekly summary | any | `AIAssistant.weeklySummaryWithFallback(events)` | PROPOSED |
-| GET /api/stats/dashboard | Dashboard statistics | SYSTEM_ADMIN | counts over manager arrays | PROPOSED |
+### GET /api/club/dashboard
 
+| | |
+|---|---|
+| Purpose | Club statistics |
+| Role | CLUB_ADMIN (403 otherwise) |
+| Response data | `{club,total,approved,pending,rejected,upcoming,past,registrations,deadlineSoon}` |
+| Backend | computed in Java over `EventManager.getEvents` filtered by the admin's club + `RegistrationManager.getByEvent` |
+| Errors | 401, 403, 405 |
+
+### GET /api/club/events
+
+| | |
+|---|---|
+| Purpose | The club's own events with registration counts |
+| Role | CLUB_ADMIN |
+| Query | `status` (PENDING/APPROVED/REJECTED), `when` (upcoming/past), `q` (title/venue) |
+| Response data | array of event objects + `registrations` and `seatsLeft` |
+| Backend | Java-side club filter + filters; `RegistrationManager.getByEvent` |
+| Errors | 401, 403, 405 |
+
+### POST /api/club/create-event
+
+| | |
+|---|---|
+| Purpose | Create an event (always PENDING; club forced from the admin's profile) |
+| Role | CLUB_ADMIN |
+| Request | `{type,title,category,date,time,venue,capacity,deadline,description}` + `fee` (PAID) or `teamMin,teamMax,prize` (COMPETITION) |
+| Response data | the created event, HTTP 201 |
+| Backend | `EventManager.createEvent(user, event)` (validates, sets PENDING, forces own club), `FileManager.saveAll` |
+| Errors | 400 INVALID_INPUT (missing/malformed fields, no CSRF), 401, 403, 409 BUSINESS_RULE (Java validation: capacity, deadline, category) |
+
+### GET/PUT/DELETE /api/club/events/{id}
+
+| | |
+|---|---|
+| Purpose | View / edit / delete one own-club event |
+| Role | CLUB_ADMIN; ownership checked in Java (`updateEvent`/`deleteEvent` throw UnauthorizedActionException for other clubs; GET returns 404 for other clubs' events) |
+| PUT request | same shape as create; the event ID is preserved |
+| PUT effect | status resets to PENDING (re-approval rule, in Java); registrations preserved |
+| DELETE effect | event removed + its registrations removed (`RegistrationManager.removeByEvent`) so registrations.txt stays consistent |
+| Errors | 401, 403, 404 (unknown/other-club), 405, 409 (invalid edit data) |
+
+### GET /api/club/events/registrations?eventId={id}
+
+| | |
+|---|---|
+| Purpose | Registration list for one of the club's own events |
+| Role | CLUB_ADMIN (ownership enforced; 404 for other clubs' events) |
+| Response data | `{event, registrations:[{regId,studentId,studentName,registeredOn,reminder(,teamName,teamSize | paymentRef)}], total, capacity, seatsLeft}` |
+| Notes | team/payment details are shown to the OWNING admin only; passwords never included |
+| Errors | 401, 403, 404, 405 |
+
+### POST /api/ai/extract
+
+| | |
+|---|---|
+| Purpose | AI announcement extraction → draft for the Create Event form (nothing is created) |
+| Role | CLUB_ADMIN |
+| Request | `{"announcement":"messy text"}` |
+| Response data | `{title,date,time,venue,category,fee,capacity,deadline,notes,fromFallback,fallbackNote}` — unknown fields empty, never invented |
+| Backend | `AIAssistant.extractAnnouncementWithFallback` (runs on the AI thread) |
+| Errors | 400, 401, 403, 405 |
+
+### POST /api/ai/categorise
+
+| | |
+|---|---|
+| Purpose | AI category suggestion (always one of the 7 valid categories) |
+| Role | CLUB_ADMIN |
+| Request | `{"text":"title + description"}` |
+| Backend | `AIAssistant.categorise` (Java-validated; keyword fallback) |
+| Errors | 400, 401, 403, 405 |
+
+---
+
+## Implemented endpoints (Phase 6D, 3 Dec 2026) — System Admin
+
+All admin endpoints enforce session authentication and the SYSTEM_ADMIN
+role (403 otherwise). Statistics are computed in Java over the real arrays.
+
+### GET /api/admin/dashboard
+
+| | |
+|---|---|
+| Purpose | Platform-wide statistics |
+| Role | SYSTEM_ADMIN |
+| Response data | `{students,clubAdmins,systemAdmins,clubs,totalEvents,pendingEvents,approvedEvents,rejectedEvents,upcomingEvents,pastEvents,registrations,recentPending}` |
+| Backend | counting loops over the manager arrays; `EventManager.getActiveClubs` |
+| Errors | 401, 403, 405 |
+
+### GET /api/admin/pending
+
+| | |
+|---|---|
+| Purpose | The approval queue |
+| Role | SYSTEM_ADMIN |
+| Response data | array of PENDING events + `submittedBy` (the club''s admin, derived in Java) |
+| Backend | `EventManager.getPendingEvents` |
+| Errors | 401, 403, 405 |
+
+### GET /api/admin/events
+
+| | |
+|---|---|
+| Purpose | All events across all clubs with registration counts |
+| Role | SYSTEM_ADMIN |
+| Query | `status`, `when` (upcoming/past), `category`, `club`, `q` |
+| Backend | filters in Java over `EventManager.getEvents` + `getByEvent` |
+| Errors | 401, 403, 405 |
+
+### GET/PUT /api/admin/events/{id}
+
+| | |
+|---|---|
+| Purpose | GET: full event details for review. PUT: approve or reject |
+| Role | SYSTEM_ADMIN |
+| PUT request | `{"status":"APPROVED"}` or `{"status":"REJECTED"}` |
+| Rules | only PENDING events can be decided (Java guard -> 409 otherwise); permission via `EventManager.setStatus` (System Admin only); rejected events stay hidden from students; the owning club admin sees the new status and can edit+resubmit (edit resets to PENDING) |
+| Errors | 400 INVALID_INPUT (bad status / missing CSRF), 401, 403, 404, 409 |
+
+### GET /api/admin/users, DELETE /api/admin/users/{id}
+
+| | |
+|---|---|
+| Purpose | GET: user list (role filter + name search). DELETE: remove a user |
+| Role | SYSTEM_ADMIN |
+| Response data | `{id,name,role,roleDescription,club?|interests?}` — NEVER passwords |
+| DELETE guards | cannot delete your own account (409); cannot delete the last System Admin (409); deletion via `UserManager.deleteUser` (permission inside). The user''s registrations remain in registrations.txt and are skipped with a warning on the next load (existing documented behaviour; the dialog explains this) |
+| Errors | 401, 403, 404, 405, 409 |
+
+### GET /api/admin/clubs
+
+| | |
+|---|---|
+| Purpose | Club overview |
+| Role | SYSTEM_ADMIN |
+| Response data | array of `{club,admins,events,registrations}` |
+| Design note | clubs are represented by the club field on ClubAdmin/Event — there is NO separate Club class (existing architecture kept; creating clubs / reassigning admins is not supported by the requirements) |
+| Errors | 401, 403, 405 |
+
+### GET /api/admin/stats
+
+| | |
+|---|---|
+| Purpose | Platform statistics |
+| Role | SYSTEM_ADMIN |
+| Response data | `{eventsByCategoryApproved{},eventsByCategoryAll{},registrationsByClub:[{club,registrations}]}` (clubs sorted by activity, plain bubble sort) |
+| Backend | `EventManager.countByCategory` + counting loops |
+| Errors | 401, 403, 405 |
+
+---
+
+All required role screens (Student, Club Admin, System Admin) are now
+implemented. Phase 7 covers polish, the video and the submission package.
 Notes for implementation (Phase 6B+):
 
 - AI endpoints are slow (up to ~100 s). The server must not block its

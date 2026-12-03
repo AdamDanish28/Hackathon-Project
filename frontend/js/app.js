@@ -94,16 +94,20 @@
             { label: "Profile", path: "/profile" }
         ],
         CLUB_ADMIN: [
+            { label: "Dashboard", path: "/club-dashboard" },
             { label: "Event Feed", path: "/events" },
             { label: "My Events", path: "/my-events" },
             { label: "Create Event", path: "/create-event" },
-            { label: "Registrations", path: "/registrations" }
+            { label: "Registrations", path: "/registrations" },
+            { label: "Profile", path: "/profile" }
         ],
         SYSTEM_ADMIN: [
             { label: "Admin Dashboard", path: "/admin" },
             { label: "Pending Events", path: "/pending" },
+            { label: "All Events", path: "/all-events" },
             { label: "User Management", path: "/users" },
             { label: "Club Management", path: "/clubs" },
+            { label: "Statistics", path: "/admin-stats" },
             { label: "Event Feed", path: "/events" }
         ]
     };
@@ -274,6 +278,17 @@
         return "Guest";
     }
 
+    /** Landing page per role (from the backend-confirmed role). */
+    function homePathFor(role) {
+        if (role === "CLUB_ADMIN") {
+            return "/club-dashboard";
+        }
+        if (role === "SYSTEM_ADMIN") {
+            return "/admin";
+        }
+        return "/events";
+    }
+
     // =================================================================
     // authentication flow
     // =================================================================
@@ -371,7 +386,7 @@
                 const user = await CampusPulseApi.login(id, password);
                 currentUser = user;
                 toast("Welcome, " + user.name + "!", "success");
-                CampusPulseRouter.replace("/events");
+                CampusPulseRouter.replace(homePathFor(user.role));
                 renderShell();
                 CampusPulseRouter.start();
             } catch (err) {
@@ -587,19 +602,24 @@
         CampusPulseRouter.registerPattern(/^\/event\/[^/]+$/,
             window.EventDetailsPage);
 
-        // placeholder pages for the Phase 6C/6D (admin) screens
-        const placeholders = [
-            ["/my-events", "My Events"],
-            ["/create-event", "Create Event"],
-            ["/registrations", "Registrations"],
-            ["/admin", "Admin Dashboard"],
-            ["/pending", "Pending Events"],
-            ["/users", "User Management"],
-            ["/clubs", "Club Management"]
-        ];
-        for (const pair of placeholders) {
-            CampusPulseRouter.register(pair[0], placeholderPage(pair[1]));
-        }
+        // ---- Phase 6C club admin pages ----
+        CampusPulseRouter.register("/club-dashboard",
+            window.ClubDashboardPage);
+        CampusPulseRouter.register("/my-events", window.MyEventsPage);
+        CampusPulseRouter.register("/create-event", window.EventFormPage);
+        CampusPulseRouter.register("/registrations",
+            window.RegistrationsPage);
+        // edit event: /edit-event/{id}
+        CampusPulseRouter.registerPattern(/^\/edit-event\/[^/]+$/,
+            window.EventFormPage);
+
+        // ---- Phase 6D system admin pages ----
+        CampusPulseRouter.register("/admin", window.AdminDashboardPage);
+        CampusPulseRouter.register("/pending", window.PendingEventsPage);
+        CampusPulseRouter.register("/all-events", window.AllEventsPage);
+        CampusPulseRouter.register("/users", window.UserManagementPage);
+        CampusPulseRouter.register("/clubs", window.ClubManagementPage);
+        CampusPulseRouter.register("/admin-stats", window.AdminStatsPage);
 
         CampusPulseRouter.setNotFound({
             render(query, container) {
@@ -621,7 +641,7 @@
             renderShell();
             if (CampusPulseRouter.currentPath() === "/"
                     || CampusPulseRouter.currentPath() === "/login") {
-                CampusPulseRouter.replace("/events");
+                CampusPulseRouter.replace(homePathFor(currentUser.role));
             }
             CampusPulseRouter.start();
         } else {

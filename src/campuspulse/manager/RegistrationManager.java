@@ -159,6 +159,30 @@ public class RegistrationManager {
                 "No registration found for event " + eventId);
     }
 
+    /**
+     * Removes every registration for one event (used when a Club
+     * Admin deletes an event - BUSINESS_RULES.md R-U2). Without this
+     * the saved registrations.txt would reference a deleted event,
+     * which FileManager skips with warnings on the next load (the
+     * Phase 4 audit's documented ambiguity - resolved here).
+     * Returns how many registrations were removed.
+     */
+    public int removeByEvent(String eventId) {
+        int removed = 0;
+        for (int i = 0; i < registrationCount; i++) {
+            if (registrations[i].getEventId().equals(eventId)) {
+                for (int j = i; j < registrationCount - 1; j++) {
+                    registrations[j] = registrations[j + 1];   // shift left
+                }
+                registrations[registrationCount - 1] = null;
+                registrationCount--;
+                removed++;
+                i--;   // re-check this slot after the shift
+            }
+        }
+        return removed;
+    }
+
     // ----- calendar queries -----
 
     /** All registrations of one student (the My Calendar source). */

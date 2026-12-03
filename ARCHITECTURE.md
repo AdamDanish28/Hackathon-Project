@@ -85,7 +85,10 @@ CampusPulse2/
 │   ├── index.html       (app shell)
 │   ├── css/             (global.css tokens, layout.css, components.css, pages.css)
 │   ├── js/              (api.js API client, router.js, ui.js helpers, app.js shell)
-│   ├── js/pages/        (events, event-details, calendar, ask, dashboard, profile) [Phase 6B]
+│   ├── js/pages/        (student: events, event-details, calendar, ask, dashboard, profile [6B];
+│   │                     club admin: club-dashboard, event-form, my-events, registrations [6C];
+│   │                     system admin: admin-dashboard, pending-events, all-events, user-management,
+│   │                     club-management, admin-stats [6D])
 │   └── assets/icons/    (self-contained favicon.svg; no CDNs)
 ├── data/                                       [Phase 2]
 │   ├── users.txt
@@ -137,7 +140,9 @@ CampusPulse2/
 │           ├── JsonUtil.java           (JSON writer + real parser)
 │           ├── WebMain.java            (web app entry point)
 │           ├── Phase6ATest.java        (foundation integration tests, 37 checks)
-│           └── Phase6BTest.java        (student API integration tests, 53 checks)
+│           ├── Phase6BTest.java        (student API integration tests, 53 checks)
+│           ├── Phase6CTest.java        (club admin API integration tests, 51 checks)
+│           └── Phase6DTest.java        (system admin API + lifecycle tests, 32 checks)
 └── out/                            (compiled .class output — never submitted)
 ```
 

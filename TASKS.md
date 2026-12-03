@@ -174,12 +174,37 @@ the student scope is complete).
 - [x] Browser-verified live: login, feed/search/filters, details, paid registration (validation error then success), translation (live AI), chatbot (live AI), calendar day pick, reminder change, cancellation, .ics export (2 events, valid VCALENDAR), dashboard, profile, logout, responsive 500px, keyboard focus — no unexpected console errors
 - [x] **GO recommendation for Phase 6C** (PHASE_6B_REPORT.md §18)
 
-## Phase 6C — Club Admin & System Admin screens (next)
-- [ ] Create Event (manual form + paste box + "Extract with AI" that fills the form, editable before save) + `POST /api/events` + `POST /api/ai/extract`
-- [ ] My Events (own club's events, edit/delete) + PUT/DELETE endpoints
-- [ ] Registration list for own events
-- [ ] Admin Panel (approve/reject pending; user list) + admin endpoints
-- [ ] Backend stays authoritative — verify no rule moves to the frontend
+## Phase 6C — Club Admin web interface (COMPLETE, 3 Dec 2026)
+- [x] Baseline verified: clean compile + **293/293** offline checks before any change
+- [x] **Documented ambiguity resolved**: deleting an event now also removes its registrations (`RegistrationManager.removeByEvent`) — previously registrations.txt could reference a deleted event (load warnings). Covered by tests.
+- [x] API endpoints (8 new): `GET /api/club/dashboard`, `GET /api/club/events` (status/when/q filters), `GET /api/club/events/{id}` (own club only), `POST /api/club/create-event` (club forced from profile; PENDING), `PUT /api/club/events/{id}` (edit; status reset to PENDING), `DELETE /api/club/events/{id}` (own club; regs cleaned), `GET /api/club/events/registrations?eventId=`, `POST /api/ai/extract` + `POST /api/ai/categorise` (AI thread)
+- [x] Club Admin shell: Dashboard landing after login, nav items (Dashboard/Event Feed/My Events/Create Event/Registrations/Profile)
+- [x] Club dashboard: total/approved/pending/rejected/upcoming/past/registrations/deadline-soon + quick actions
+- [x] Create Event form: type switching (free/paid/competition fields), required-field markers, Java-validated
+- [x] AI announcement extraction: fills EMPTY fields only (never overwrites typed values), extracted fields highlighted, free-text date/time/fee shown as reformat hints, fallback clearly flagged, nothing auto-created
+- [x] AI categorisation: button-triggered only (no per-keystroke requests), never overwrites a chosen category, 7 valid categories only
+- [x] My Events: own-club events with reg counts/seats/status, status/when/keyword filters, actions (details/registrations/edit/delete)
+- [x] Edit Event: populated form, ID preserved, registrations preserved, status reset to PENDING for re-approval
+- [x] Delete Event: confirm dialog explaining registration removal, orphan cleanup, file consistency
+- [x] Registration management: event picker, student id+name, date, reminder, team/payment columns for own events, totals/seats, no passwords
+- [x] Tests: `Phase6CTest` **51/51** (isolated temp data; AI simulated); total offline checks now **344/344**; browser-verified live (dashboard, create with live AI extraction, suggest, edit, delete, registrations, filters; student-side regression: PENDING hidden, deleted gone, FORBIDDEN)
+
+## Phase 6D — System Admin web interface (COMPLETE, 3 Dec 2026)
+- [x] Baseline verified: clean compile + **344/344** offline checks before any change
+- [x] API endpoints (8 new, all with session auth + SYSTEM_ADMIN role enforced in Java): `GET /api/admin/dashboard` (platform stats), `GET /api/admin/pending` (queue + submitter), `GET /api/admin/events` (all events, status/when/category/club/q filters), `GET/PUT /api/admin/events/{id}` (review; approve/reject with PENDING-only guard + `EventManager.setStatus` permission), `GET /api/admin/users` (role filter + name search, safe fields only), `DELETE /api/admin/users/{id}` (self-delete + last-admin guards), `GET /api/admin/clubs` (derived club overview: admins, events, registrations), `GET /api/admin/stats` (category/club statistics)
+- [x] System Admin shell: 7 nav items; admin lands on `/admin` after login
+- [x] Admin dashboard: user/event/activity stats + quick navigation
+- [x] Pending Events: queue with submitter, detail inspection dialog, Approve/Reject (reject has confirm dialog)
+- [x] All Events: cross-club list with 5 filters + details + approve/reject on pending items
+- [x] User Management: list with roles/clubs/interests (never passwords), role filter, name search, delete with guards (cannot delete self or the last System Admin)
+- [x] Club Management: read-only overview derived from ClubAdmin/Event fields (no Club class by design — documented; create/reassign not supported by requirements)
+- [x] Statistics: category bars (approved/total) + registrations-by-club ranking, pure CSS chart
+- [x] Tests: `Phase6DTest` **32/32** (isolated data; includes the full 22-step cross-role lifecycle + restart persistence); total offline **376/376**; browser-verified the whole lifecycle live (create→pending→approve→visible→register→calendar→seats→club-sees→restart) plus rejection scenario, users/clubs/stats pages
+- [x] User data impact: only demo data evolved (lifecycle event added + approved, AI Workshop rejected — resubmittable via Edit)
+
+## Phase 7 — Polish and submission preparation (next)
+- [ ] Final visual theme (deferred decision: after all functionality)
+- [ ] Video recording, report template, submission package (see Phase 9 list)
 
 ## Phase 7 — Frontend: extras (Should / Nice)
 - [x] Ask CampusPulse chat screen (Should) — completed in Phase 6B
