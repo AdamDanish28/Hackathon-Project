@@ -502,11 +502,14 @@
      * Server-unavailable check WITHOUT needing to stop the server:
      * request a URL that cannot be resolved, and confirm the client
      * reports a friendly network error (same code path as a dead server).
+     * ".invalid" is a reserved TLD (RFC 2606) that never resolves, so
+     * no real host is contacted and no localhost address is hardcoded.
      */
     async function testUnreachable() {
         try {
-            // direct request to an invalid path on a non-routable origin
-            await CampusPulseApi.request("GET", "http://127.0.0.1:9/api/health");
+            // guaranteed-unresolvable origin: network-level failure
+            await CampusPulseApi.request("GET",
+                "https://campuspulse-unreachable.invalid/api/health");
             throw new Error("request unexpectedly succeeded");
         } catch (err) {
             if (CampusPulseApi.isNetworkError(err)) {

@@ -47,11 +47,11 @@ questions about events. Track 2 (Campus Life & Student Services), Universiti Mal
    (whatever is chosen) calls public backend methods only. All rules live in the backend.
 7. **AI via HttpClient only.** All AI calls go through the `AIAssistant` class using
    `java.net.http.HttpClient`.
-8. **Never hardcode API keys.** The API key is read at runtime from the `config.txt` file
+8. **Never hardcode API keys.** The API key is read at runtime from the `config/config.txt` file
    (or the `ILMU_API_KEY` environment variable), never written in source code, never
    committed, never printed or logged.
 9. **Do not assume which ILMU model the account supports.** The model name is a setting in
-   `config.txt` (currently `ilmu-glm-5.3`, verified 3 Dec 2026; the account also supports
+   `config/config.txt` (currently `ilmu-glm-5.3`, verified 3 Dec 2026; the account also supports
    `ilmu-glm-5.3-flash`) or the `ILMU_MODEL` environment variable; it can be changed
    without editing code. If the API rejects the model, report a clear error.
 10. **AI is optional at runtime.** If the AI service fails (`AIServiceException`) or the
@@ -63,22 +63,24 @@ questions about events. Track 2 (Campus Life & Student Services), Universiti Mal
 
 ## File conventions
 
-- Source layout: see ARCHITECTURE.md. Do not invent new top-level folders.
+- Source layout: see docs/ARCHITECTURE.md (and the "Project layout" section of README.md). Java sources live in backend/src/campuspulse/; do not invent new top-level folders.
 - One class per `.java` file, named exactly after the class.
-- Data files live in `data/` (users.txt, events.txt, registrations.txt) and
-  `config.txt` in the project root. `config.txt` is git-ignored / never submitted
-  with a real key — submit `config.example.txt` instead. Env vars `ILMU_API_KEY` /
-  `ILMU_MODEL` are the alternative source.
+- Documentation lives in docs/ (API_CONTRACT.md, ARCHITECTURE.md, BUSINESS_RULES.md, CLASS_DESIGN.md, FRONTEND_INTEGRATION.md, REQUIREMENTS.md, TASKS.md, TEST_PLAN.md, phase reports). Run/helper scripts live in scripts/ (run-web.ps1/.bat, run-tunnel.ps1, seed-data.bat, export-project.ps1) and must use script-relative paths ($PSScriptRoot / %~dp0), not the caller's working directory.
+- Data files live in `data/` (users.txt, events.txt, registrations.txt). Configuration
+  lives in `config/`: config.txt (real key, git-ignored) and config.example.txt
+  (placeholders). Never submit config.txt with a real key — submit
+  `config.example.txt` instead. Env vars `ILMU_API_KEY` / `ILMU_MODEL` are the
+  alternative source.
 - Text-file fields are `|`-separated; any `|` typed by a user is replaced with `/`
   before saving.
 
 ## Workflow rules for AI assistants
 
-- Follow TASKS.md phases in order; do not jump ahead to later phases.
+- Follow docs/TASKS.md phases in order; do not jump ahead to later phases.
 - Do not start a phase until the previous phase's checklist is complete.
-- Update TASKS.md checkboxes and TEST_PLAN.md results as work completes.
+- Update docs/TASKS.md checkboxes and docs/TEST_PLAN.md results as work completes.
 - When a decision is still open (frontend tool, lecturer answers), do not silently
   decide it — flag it in the response and record it in TASKS.md "Open questions".
-- Keep every class, method and file name consistent with CLASS_DESIGN.md; if a change
+- Keep every class, method and file name consistent with docs/CLASS_DESIGN.md; if a change
   is needed, update CLASS_DESIGN.md in the same change.
-- Run the relevant test cases from TEST_PLAN.md after each backend change when tests exist.
+- Run the relevant test cases from docs/TEST_PLAN.md after each backend change when tests exist.

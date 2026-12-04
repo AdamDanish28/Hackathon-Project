@@ -1,8 +1,12 @@
 # Secrets - never commit or submit the real key
 config.txt
+config/config.txt
 
 # Compiled output
 out/
+
+# Tunnel client binary (downloaded by scripts/run-tunnel.ps1, never committed)
+.tools/
 
 # VS Code user state (keep settings.json, ignore the rest)
 .vscode/*

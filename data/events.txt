@@ -1,4 +1,3 @@
-﻿FREE|E001|Coding Night 2.0|PEKOM|2026-12-15|20:00|DK1 FSKTM|Workshop|60|2026-12-13|APPROVED|-|Free food provided|-|-
 PAID|E002|Career Talk: Tech Jobs|PEKOM|2026-12-18|14:00|BK1|Career|100|2026-12-16|APPROVED|PAID: 15.00|RM15 entry|-|-
 COMP|E003|AI Hackathon|PEKOM|2026-12-23|09:00|Makmal 1|Competition|20|2026-12-18|APPROVED|COMP: 2;4;RM500|Team hackathon|-|-
 FREE|E004|Tiny Talk|PEKOM|2026-12-17|10:00|DK2|Academic Talk|1|2026-12-15|APPROVED|-|One seat only|-|-
