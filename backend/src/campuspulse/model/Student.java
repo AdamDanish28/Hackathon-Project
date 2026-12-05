@@ -6,8 +6,8 @@ package campuspulse.model;
  */
 public class Student extends User {
 
-    private String interests;   // e.g. "coding,sports" - used to highlight
-                                // matching events in the feed (light feature)
+    private String[] interests = new String[0];
+    private int interestCount;
 
     private StudentPreferences preferences = new StudentPreferences();
 
@@ -17,15 +17,21 @@ public class Student extends User {
 
     public Student(String id, String name, String password, String interests) {
         super(id, name, password);
-        this.interests = interests;
+        setInterests(interests);
     }
 
     public String getInterests() {
-        return interests;
+        StringBuilder result = new StringBuilder();
+        for (int i = 0; i < interestCount; i++) {
+            if (i > 0) result.append(',');
+            result.append(interests[i]);
+        }
+        return result.toString();
     }
 
     public void setInterests(String interests) {
-        this.interests = interests;
+        this.interests = interests == null || interests.isBlank() || interests.equals("-") ? new String[0] : interests.split(",");
+        interestCount = this.interests.length;
     }
 
     @Override
@@ -52,11 +58,14 @@ public class Student extends User {
      * Simple String check - no advanced tools needed.
      */
     public boolean highlightEvent(Event e) {
-        if (interests == null || interests.isEmpty()) {
-            return false;
+        for (int i = 0; i < interestCount; i++) {
+            String interest = interests[i].trim();
+            if (!interest.isEmpty() && (interest.equalsIgnoreCase(e.getCategory())
+                    || (!Event.isValidCategory(interest) && e.getTitle().toLowerCase(java.util.Locale.ROOT)
+                            .contains(interest.toLowerCase(java.util.Locale.ROOT))))) {
+                return true;
+            }
         }
-        String lower = interests.toLowerCase();
-        return lower.contains(e.getCategory().toLowerCase())
-                || lower.contains(e.getTitle().toLowerCase());
+        return false;
     }
 }

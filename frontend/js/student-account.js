@@ -36,13 +36,18 @@ const StudentAccount = (() => {
             fill(all("strong", personal), [pref.name, pref.major || "—", pref.matric || "—", pref.faculty || "—"]);
         }
         drawPersonal();
+        q("#redo-quick-setup", personal).onclick = () => {
+            location.assign(url("onboarding") + "?redo=1");
+        };
         S.action(personal, "Edit Profile", () => {
             const pref = S.preferences;
             S.formDialog("Edit Profile", [
                 { name: "name", label: "Full Name", value: pref.name, required: true },
-                { name: "major", label: "Major", value: pref.major },
+                { name: "major", label: "Academic Programme", value: pref.major,
+                    datalist: CampusPulseAcademics.programmes() },
                 { name: "matric", label: "Matric Number", value: pref.matric },
-                { name: "faculty", label: "Faculty", value: pref.faculty }
+                { name: "faculty", label: "Faculty", value: pref.faculty,
+                    datalist: CampusPulseAcademics.faculties }
             ], async (fields) => {
                 await S.save({ name: fields.name.value, major: fields.major.value,
                     matric: fields.matric.value, faculty: fields.faculty.value });
@@ -50,6 +55,9 @@ const StudentAccount = (() => {
             });
         });
         const chips = all(":scope > div:last-child button", interests);
+        const additional = chips[0].cloneNode(true);
+        chips[0].parentElement.append(additional);
+        chips.push(additional);
         const activeClass = chips[1].className;
         const inactiveClass = chips[0].className;
         const selected = new Set(S.preferences.interests.split(","));

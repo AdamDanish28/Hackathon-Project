@@ -88,11 +88,11 @@ Response data (safe profile — password NEVER included; `email` is `""` for acc
 
 | | |
 |---|---|
-| Purpose | Create a new account from the login page's Create Account tab (also logs the new user in) |
+| Purpose | Create an account. Students return to Sign In. Club Admin registration opens a session. |
 | Role required | none (public, self-service) |
 | Request | `{"name":"Aiman Hakim","email":"aiman@siswa.um.edu.my","password":"secret123","role":"STUDENT"}` — `role` is `STUDENT` or `CLUB_ADMIN` (never `SYSTEM_ADMIN`; a club admin's club name is derived from the email's local part, e.g. `pekom@um.edu.my` → `PEKOM`) |
-| Response data | safe profile **plus** `email` and `password` (the password is returned exactly once so the new user can see the account they just created — the same convention the console app uses) |
-| Backend methods | `UserManager.register(name, email, password, role)` (ALL rules checked in Java: required fields, UM email format `*.um.edu.my`, email uniqueness, password ≥ 6 chars, allowed roles, storage limit, generated `S###`/`C###` ID), then `SessionManager.createSession`, then `FileManager.saveAll` |
+| Response data | Safe profile with the generated account ID, role, and email |
+| Backend methods | `UserManager.register(name, email, password, role)` validates fields and generates the ID, then `FileManager.saveAll` persists it. Club Admin registration calls `SessionManager.createSession` after saving. |
 | Errors | 400 `INVALID_INPUT` (missing fields / malformed JSON / missing CSRF header), 405 wrong method, 409 `BUSINESS_RULE` (invalid/duplicate email, short password, bad role), 503 `SERVICE_UNAVAILABLE` |
 
 ### POST /api/auth/logout
@@ -469,6 +469,23 @@ when added).
 `TYPE|ID|Title|Club|Date|Time|Venue|Category|Capacity|Deadline|Status|Extra|Description|EndTime|SubmitterId` — the last two fields are optional when loading (`-` or missing = unset); old 13-field lines still load. Valid categories now include **Community / Social**.
 
 ## Student Account v2
+
+Student self-registration creates the account and directs the browser to Sign In.
+The login and session profile include `onboardingStatus` for students. Club Admin
+registration continues to create a session.
+
+`GET /api/me/onboarding` returns the student's academic fields, interests,
+onboarding status, app experience, supported event categories, and a conservative
+matric suggestion. `POST /api/me/onboarding` requires the student session and the
+existing XHR guard. Actions are `validate` (return field errors for `faculty`,
+`major`, `matric`), `complete` (validate and save the fields, `appExperience`
+of `NEW` or `RETURNING`, and a comma-separated `interests` string), or `skip`
+(dismiss the entire setup). Only `NOT_STARTED` records can be changed through
+that endpoint in the initial flow. The **Redo Quick Setup** action in My Profile
+sends `mode: "redo"` to the same endpoint so students can revisit their own
+setup. Opening the redo flow leaves the saved status and preferences intact.
+Confirming a full skip saves `SKIPPED` and retains any previously saved
+preferences. Later profile and interest editing also uses `/api/me/student-account`.
 
 All `/api/me/` operations below require a student session. Mutations also use
 the existing `X-Requested-With: XMLHttpRequest` guard.

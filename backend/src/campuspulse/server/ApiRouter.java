@@ -148,6 +148,8 @@ public class ApiRouter {
                 handleExportIcs(exchange, method);
 
             // ---- Phase 6B: profile / dashboard ----
+            } else if (path.equals("/api/me/onboarding")) {
+                handleOnboarding(exchange, method);
             } else if (path.equals("/api/me/student-account") || path.equals("/api/me/notifications")
                     || path.equals("/api/me/student-registrations") || path.equals("/api/me/eva-chat")) {
                 handleStudentAccount(exchange, method, path);
@@ -375,9 +377,8 @@ public class ApiRouter {
 
     /**
      * Self-service account creation from the web login page. All
-     * validation runs in UserManager.register (backend rules); the
-     * router only reads the parameters and starts the session, so
-     * the new user is logged in immediately after registering.
+     * validation runs in UserManager.register. Students sign in after
+     * creating an account. Club admins keep their existing session flow.
      */
     private void handleAccountRegister(HttpExchange exchange, String method)
             throws IOException, CampusPulseException {
@@ -407,6 +408,13 @@ public class ApiRouter {
                 password, role);
 
         saveAll(exchange);
+        if (user instanceof Student) {
+            sessionManager.removeSession(getSessionToken(exchange));
+            exchange.getResponseHeaders().add("Set-Cookie", sessionCookie(exchange, "", 0));
+            CampusPulseServer.sendJson(exchange, 200,
+                    JsonUtil.success("Account created. Sign in to continue.", safeProfile(user)));
+            return;
+        }
 
         String token = sessionManager.createSession(user);
         if (token == null) {
@@ -419,11 +427,8 @@ public class ApiRouter {
                 sessionCookie(exchange, token,
                         SessionManager.SESSION_LIFETIME_MINUTES * 60));
 
-        String data = rebuildEntryWith(safeProfile(user),
-                "\"email\":" + JsonUtil.quoted(user.getEmail())
-                + ",\"password\":" + JsonUtil.quoted(user.getPassword()));
         CampusPulseServer.sendJson(exchange, 200, JsonUtil.success(
-                "Account created - welcome, " + user.getName() + "!", data));
+                "Account created - welcome, " + user.getName() + "!", safeProfile(user)));
     }
 
     // =================================================================
@@ -956,6 +961,82 @@ public class ApiRouter {
         }
     }
 
+    private void handleOnboarding(HttpExchange exchange, String method)
+            throws IOException, CampusPulseException {
+        User user = requireUser(exchange);
+        if (user == null) return;
+        Student student = requireStudent(exchange, user);
+        if (student == null) return;
+        StudentPreferences preferences = student.getPreferences();
+        if (method.equals("GET")) {
+            String[] categories = new String[Event.CATEGORIES.length];
+            for (int i = 0; i < categories.length; i++) categories[i] = JsonUtil.quoted(Event.CATEGORIES[i]);
+            String data = rebuildEntryWith(studentAccountJson(student),
+                    "\"categories\":" + jsonArray(categories) + ",\"suggestedMatric\":"
+                            + JsonUtil.quoted(StudentPreferences.suggestedMatric(student.getEmail())));
+            CampusPulseServer.sendJson(exchange, 200, JsonUtil.success("Quick Setup loaded", data));
+            return;
+        }
+        if (!method.equals("POST")) {
+            CampusPulseServer.sendJson(exchange, 405,
+                    JsonUtil.error("METHOD_NOT_ALLOWED", "Use GET or POST for Quick Setup"));
+            return;
+        }
+        requireXhr(exchange);
+        String[][] fields = JsonUtil.parseObject(CampusPulseServer.readBody(exchange));
+        String previousStatus = preferences.getOnboardingStatus();
+        String previousExperience = preferences.getAppExperience();
+        if (!StudentPreferences.NOT_STARTED.equals(previousStatus)
+                && !"redo".equals(JsonUtil.getValue(fields, "mode"))) {
+            throw new InvalidEventDataException("Quick Setup has already been resolved");
+        }
+        String action = JsonUtil.getValue(fields, "action");
+        String previousInterests = student.getInterests();
+        String[] previous = new String[StudentPreferences.KEYS.length];
+        for (int i = 0; i < 3; i++) previous[i] = preferences.get(i);
+
+        if ("skip".equals(action)) {
+            preferences.setOnboarding(StudentPreferences.SKIPPED, previousExperience);
+        } else if ("validate".equals(action) || "complete".equals(action)) {
+            String faculty = JsonUtil.getValue(fields, "faculty");
+            String major = JsonUtil.getValue(fields, "major");
+            String matric = JsonUtil.getValue(fields, "matric");
+            String[] errors = StudentPreferences.academicErrors(faculty, major, matric);
+            if ("validate".equals(action)) {
+                String data = JsonUtil.object(new String[] { "faculty", "major", "matric" },
+                        new String[] { JsonUtil.quoted(errors[0]), JsonUtil.quoted(errors[1]), JsonUtil.quoted(errors[2]) });
+                CampusPulseServer.sendJson(exchange, 200, JsonUtil.success("Academic details checked", data));
+                return;
+            }
+            for (String error : errors) {
+                if (!error.isEmpty()) throw new InvalidEventDataException(error);
+            }
+            String experience = JsonUtil.getValue(fields, "appExperience");
+            if (!"NEW".equals(experience) && !"RETURNING".equals(experience)) {
+                throw new InvalidEventDataException("Choose your CampusPulse experience");
+            }
+            updateStudent(student, new String[][] {
+                { "major", major }, { "faculty", faculty },
+                { "matric", matric.trim().toUpperCase(java.util.Locale.ROOT) },
+                { "interests", orDefault(JsonUtil.getValue(fields, "interests"), "") }
+            });
+            preferences.setOnboarding(StudentPreferences.COMPLETED, experience);
+        } else {
+            throw new InvalidEventDataException("Unknown Quick Setup action");
+        }
+        try {
+            fileManager.saveUsers(userManager);
+        } catch (IOException exception) {
+            preferences.update(previous);
+            student.setInterests(previousInterests);
+            preferences.setOnboarding(previousStatus, previousExperience);
+            CampusPulseServer.sendJson(exchange, 500,
+                    JsonUtil.error("PERSISTENCE_ERROR", "Quick Setup could not be saved. Please try again."));
+            return;
+        }
+        CampusPulseServer.sendJson(exchange, 200, JsonUtil.success("Quick Setup saved", studentAccountJson(student)));
+    }
+
     private void handleStudentAccount(HttpExchange exchange, String method, String path)
             throws IOException, CampusPulseException {
         User user = requireUser(exchange);
@@ -1050,7 +1131,9 @@ public class ApiRouter {
             json = rebuildEntryWith(json, JsonUtil.quoted(StudentPreferences.KEYS[i]) + ":"
                     + (i < 6 ? JsonUtil.quoted(value) : value));
         }
-        return json;
+        return rebuildEntryWith(json,
+                "\"onboardingStatus\":" + JsonUtil.quoted(preferences.getOnboardingStatus())
+                        + ",\"appExperience\":" + JsonUtil.quoted(preferences.getAppExperience()));
     }
 
     private void updateStudent(Student student, String[][] fields) throws CampusPulseException {
@@ -1079,6 +1162,13 @@ public class ApiRouter {
         }
         String[] changes = new String[StudentPreferences.KEYS.length];
         for (int i = 0; i < changes.length; i++) changes[i] = JsonUtil.getValue(fields, StudentPreferences.KEYS[i]);
+        String matric = changes[2];
+        if (matric != null && !matric.isBlank() && !matric.equals(student.getPreferences().get(2))) {
+            if (!StudentPreferences.validMatric(matric)) {
+                throw new InvalidEventDataException("Enter a valid Universiti Malaya matric number.");
+            }
+            changes[2] = matric.trim().toUpperCase(java.util.Locale.ROOT);
+        }
         student.getPreferences().update(changes);
         if (name != null) student.setName(name.trim().replace('|', '/'));
         if (interests != null) student.setInterests(interests);
@@ -3288,7 +3378,12 @@ public class ApiRouter {
         menu.append(']');
         values[4] = menu.toString();
         values[5] = JsonUtil.quoted(user.getEmail());
-        return JsonUtil.object(keys, values);
+        String json = JsonUtil.object(keys, values);
+        if (user instanceof Student student) {
+            return rebuildEntryWith(json, "\"onboardingStatus\":"
+                    + JsonUtil.quoted(student.getPreferences().getOnboardingStatus()));
+        }
+        return json;
     }
 
     private String getSessionToken(HttpExchange exchange) {

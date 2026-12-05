@@ -337,13 +337,7 @@ public class FileManager {
      */
     public void saveAll(UserManager um, EventManager em,
             RegistrationManager rm) throws IOException {
-        // users.txt
-        StringBuilder usersText = new StringBuilder();
-        for (int i = 0; i < um.getUserCount(); i++) {
-            User u = um.getUsers()[i];
-            usersText.append(userFileLine(u)).append(System.lineSeparator());
-        }
-        Files.writeString(Path.of(usersFile), usersText.toString());
+        saveUsers(um);
 
         // events.txt
         StringBuilder eventsText = new StringBuilder();
@@ -363,6 +357,24 @@ public class FileManager {
             regsText.append(registration.getFileLine()).append(System.lineSeparator());
         }
         Files.writeString(Path.of(registrationsFile), regsText.toString());
+    }
+
+    public void saveUsers(UserManager um) throws IOException {
+        // users.txt
+        StringBuilder usersText = new StringBuilder();
+        for (int i = 0; i < um.getUserCount(); i++) {
+            User u = um.getUsers()[i];
+            usersText.append(userFileLine(u)).append(System.lineSeparator());
+        }
+        Path target = Path.of(usersFile).toAbsolutePath();
+        Path temporary = Files.createTempFile(target.getParent(), "users-", ".tmp");
+        try {
+            Files.writeString(temporary, usersText.toString());
+            Files.move(temporary, target, java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(temporary);
+        }
     }
 
     /** Builds one users.txt line for any User subclass. */

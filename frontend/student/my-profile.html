@@ -8,7 +8,7 @@
 
 
 <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
-<link href="/css/fonts.css" rel="stylesheet"/><link href="/css/student-v2.css" rel="stylesheet"/><link href="/assets/icons/favicon.svg" rel="icon"/><script defer="True" src="/js/api.js"></script><script defer="True" src="/js/student-v2.js"></script><script defer="True" src="/js/student-events.js"></script><script defer="True" src="/js/student-account.js"></script></head>
+<link href="/css/fonts.css" rel="stylesheet"/><link href="/css/student-v2.css" rel="stylesheet"/><link href="/assets/icons/favicon.svg" rel="icon"/><script defer="True" src="/js/api.js"></script><script defer="True" src="/js/student-v2.js"></script><script defer="True" src="/js/student-events.js"></script><script defer src="/js/student-academics.js"></script><script defer="True" src="/js/student-account.js"></script></head>
 <body class="bg-light-surface text-light-on-surface font-body antialiased" data-page="my-profile">
 <div class="min-h-[1024px] w-full flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen" hidden="">
 <aside class="w-full lg:w-64 shrink-0 min-h-0 lg:min-h-[1024px] bg-navy-brand text-on-navy flex flex-col justify-between p-gutter-xl border-b lg:border-b-0 lg:border-r border-navy-deep" data-stitch-vh="lg:min-h-[1024px]===lg:min-h-screen">
@@ -71,7 +71,13 @@
 <p class="font-body text-body-sm text-light-on-surface-variant">Matric: U2104821 · Faculty of Computer Science &amp; Information Technology (FCSIT)</p>
 </div>
 </div>
+<div class="flex flex-wrap items-center gap-gutter-sm">
+<button class="inline-flex items-center gap-1.5 rounded-lg border border-light-outline-variant px-4 py-2 font-label text-label-sm text-navy-brand hover:bg-light-surface-subtle" id="redo-quick-setup" type="button">
+<span aria-hidden="true" class="material-symbols-outlined text-[16px]">refresh</span>
+<span>Redo Quick Setup</span>
+</button>
 <button class="rounded-lg border border-light-outline-variant px-4 py-2 font-label text-label-sm text-navy-brand hover:bg-light-surface-subtle" type="button">Edit Profile</button>
+</div>
 </div>
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md font-body text-body-sm">
 <div class="rounded-lg bg-light-surface-subtle p-gutter-md"><span class="block text-light-on-surface-variant">Full Name</span><strong>Aiman Hakim bin Razak</strong></div>

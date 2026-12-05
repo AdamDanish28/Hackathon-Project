@@ -9,11 +9,56 @@ public class StudentPreferences {
     private final String[] values = { "", "", "", "en", "light", "1D", "true", "true", "true" };
     private final String[] seen = new String[6000];
     private int seenCount;
+    public static final String NOT_STARTED = "NOT_STARTED";
+    public static final String COMPLETED = "COMPLETED";
+    public static final String SKIPPED = "SKIPPED";
+    private String onboardingStatus = NOT_STARTED;
+    private String appExperience = "";
+
+    public String getOnboardingStatus() { return onboardingStatus; }
+    public String getAppExperience() { return appExperience; }
+
+    public void setOnboarding(String status, String experience) {
+        onboardingStatus = status;
+        appExperience = experience;
+    }
+
+    public static String suggestedMatric(String email) {
+        if (email == null || !email.matches("(?i)[US][0-9]{7}@siswa\\.um\\.edu\\.my")) return "";
+        return email.substring(0, 8).toUpperCase(java.util.Locale.ROOT);
+    }
+
+    public static boolean validMatric(String value) {
+        // Admit other cohort formats entered by hand, including numeric IDs.
+        return value != null && value.trim().matches("(?i)[A-Z]{0,4}[0-9]{6,12}");
+    }
+
+    public static String[] academicErrors(String faculty, String major, String matric) {
+        return new String[] {
+            academicError(faculty, "Faculty"),
+            academicError(major, "Major or academic programme"),
+            validMatric(matric) ? "" : "Enter a valid Universiti Malaya matric number (e.g. U2104821)."
+        };
+    }
+
+    private static String academicError(String value, String label) {
+        if (value == null || value.isBlank()) return label + " cannot be blank.";
+        if (value.length() > 120 || value.matches("(?s).*[\\r\\n].*")) {
+            return label + " must be a single line of at most 120 characters.";
+        }
+        return "";
+    }
 
     public String get(int index) { return values[index]; }
 
     public void load(String[] fields) {
         for (int i = 0; i < values.length && i + 6 < fields.length; i++) values[i] = fields[i + 6];
+        if (fields.length > 16 && (COMPLETED.equals(fields[16]) || SKIPPED.equals(fields[16]))) {
+            onboardingStatus = fields[16];
+        }
+        if (fields.length > 17 && ("NEW".equals(fields[17]) || "RETURNING".equals(fields[17]))) {
+            appExperience = fields[17];
+        }
         if (fields.length > 15) {
             for (String entry : fields[15].split(",")) {
                 if (entry.length() > 1) mark(entry.substring(1), entry.startsWith("D"));
@@ -27,7 +72,7 @@ public class StudentPreferences {
             if (i > 0) result.append(',');
             result.append(seen[i]);
         }
-        return result.toString();
+        return result.append("|").append(onboardingStatus).append("|").append(appExperience).toString();
     }
 
     public void update(String[] changes) throws InvalidEventDataException {

@@ -335,3 +335,21 @@ Automated in `Phase8StudentTest` (run `java -cp out campuspulse.server.Phase8Stu
 | T-8-B2 | Browser: full request lifecycle submit -> pending -> admin approve -> feed -> dashboard "1 approved" | Correct | **PASS (manual browser)** |
 | T-8-B3 | Browser: calendar day select shows agenda + jump list; Ask chat live AI answer; dark mode toggle | Correct | **PASS (manual browser)** |
 | Regression | All Phase 3-7 suites re-run after the change | No regressions | **PASS (3 Dec 2026)** |
+
+**Student Onboarding v2 verification (5 Dec 2026)**
+
+- Edge at 1440 × 1024 rendered and visually compared all five reference states. Edge at 390 × 844 rendered all five without horizontal overflow and passed keyboard validation and dark-mode checks.
+- Browser tests passed student registration followed by separate sign-in, legacy eligibility, matric suggestion and manual entry, error recovery, Back navigation, interest selection, completion with no interests, both skip paths, interrupted login, Home recommendations, and My Profile editing.
+- The API restricted onboarding to the active student and rejected missing XHR headers. Fresh Java server load preserved completed and skipped statuses, saved answers, profile edits, and empty interests. Interrupted accounts remained eligible.
+- Java 25 compilation and the existing eleven regression suites passed all 426 assertions. Phase 7's student-registration assertions now require separate sign-in.
+
+**Quick Setup v3 verification**
+
+- Edge comparison passed for all six reference states. The browser checks covered opening the skip dialog from every stage and the validation-error state, continuing with the draft intact, confirming the full skip, completing without interests, and re-entering through My Profile.
+- A fresh Java server load preserved the full skip, completed redo, academic answers after the interest-only skip, and interrupted setup eligibility. All 426 existing regression assertions passed.
+
+**Quick Setup v4 verification**
+
+- Visually compared all four Stage 1 references in Edge at 1440 × 1024 using the verified catalogue. Checked live filtering, selected icons, option counts, internal scrolling, clear and toggle controls, Escape, outside click, and keyboard selection.
+- Verified all stages at a compact 1024 × 600 desktop viewport, popup bounds at 1366 × 768 and 1280 × 720, and a bounded popup in a scrollable 360 × 480 viewport.
+- Verified required-field recovery, Back navigation, skip confirmation cancellation, completion, and durable catalogue and manual entries after a fresh Java server load. All 426 existing regression assertions passed.

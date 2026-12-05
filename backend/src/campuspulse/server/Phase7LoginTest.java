@@ -112,11 +112,11 @@ public class Phase7LoginTest {
                             && registered.body().contains("\"role\":\"STUDENT\""));
             test("registration returns the generated user ID (S003)",
                     registered.body().contains("\"id\":\"S003\""));
-            test("registration sets an HttpOnly session cookie",
+            test("student registration clears the session cookie",
                     registered.headers().firstValue("Set-Cookie").orElse("")
-                            .contains("HttpOnly"));
-            test("the new session works immediately (auto-login)",
-                    newSessionWorks(base, registered));
+                            .contains("Max-Age=0"));
+            test("student registration requires explicit sign-in",
+                    !newSessionWorks(base, registered));
 
             HttpResponse<String> clubReg = registerClubAdmin(base, xhr,
                     "Robotics Admin", "robotics@um.edu.my", "clubpass1");

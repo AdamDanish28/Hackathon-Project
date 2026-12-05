@@ -39,6 +39,7 @@ window.LoginPage = (() => {
             password: "Password",
             passwordPlaceholder: "Enter your password",
             signin: "Sign In",
+            studentCreated: "Account created. Sign in to continue.",
             fullname: "Full Name",
             fullnamePlaceholder: "e.g. Aiman Hakim",
             role: "Account Type",
@@ -71,6 +72,7 @@ window.LoginPage = (() => {
             password: "Kata Laluan",
             passwordPlaceholder: "Masukkan kata laluan anda",
             signin: "Log Masuk",
+            studentCreated: "Akaun telah dicipta. Log masuk untuk meneruskan.",
             fullname: "Nama Penuh",
             fullnamePlaceholder: "cth. Aiman Hakim",
             role: "Jenis Akaun",
@@ -708,6 +710,18 @@ window.LoginPage = (() => {
         try {
             const user = await CampusPulseApi.registerAccount(
                 name, email, password, role);
+            if (user.role === "STUDENT") {
+                form.reset();
+                setMode("signin");
+                const loginId = document.getElementById("login-id");
+                loginId.value = email;
+                loginId.focus();
+                const notice = el("p", "login-onboarding-notice", t("studentCreated"));
+                notice.setAttribute("role", "status");
+                document.querySelector(".login-onboarding-notice")?.remove();
+                document.getElementById("login-panel-signin").prepend(notice);
+                return;
+            }
             if (onAuthSuccess) {
                 onAuthSuccess(user);
             }

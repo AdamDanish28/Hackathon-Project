@@ -911,3 +911,5 @@ body.login-dark .login-password-toggle:hover {
 
     .login-card { padding: 24px; }
 }
+
+.login-onboarding-notice { margin-bottom: 12px; font-size: 14px; }

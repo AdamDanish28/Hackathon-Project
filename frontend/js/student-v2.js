@@ -130,6 +130,13 @@ const StudentUI = (() => {
             control.required = Boolean(field.required);
             control.value = field.value ?? "";
             controls[field.name] = control;
+            if (field.datalist) {
+                const list = node("datalist");
+                list.id = "profile-options-" + field.name;
+                control.setAttribute("list", list.id);
+                options(list, field.datalist.map((value) => [value, value]));
+                label.append(list);
+            }
             label.append(control);
             form.append(label);
         }
@@ -253,6 +260,10 @@ const StudentUI = (() => {
             user = await api.me();
             if (user.role !== "STUDENT") {
                 location.replace("/");
+                return;
+            }
+            if (user.onboardingStatus === "NOT_STARTED") {
+                location.replace("/student/onboarding.html");
                 return;
             }
             preferences = await account();

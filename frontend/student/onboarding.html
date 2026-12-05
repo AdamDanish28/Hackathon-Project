@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CampusPulse ? Quick Setup</title>
+<link rel="stylesheet" href="/css/fonts.css">
+<link rel="stylesheet" href="/css/student-onboarding-tailwind.css">
+<link rel="stylesheet" href="/css/student-onboarding.css">
+<link rel="icon" href="/assets/icons/favicon.svg">
+<script defer src="/js/api.js"></script>
+<script defer src="/js/student-academics.js"></script>
+<script defer src="/js/student-onboarding-dropdown.js"></script>
+<script defer src="/js/student-onboarding.js"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-[#EAF0FB] via-[#F7F9FD] to-[#FDF8E8] text-light-on-surface font-body antialiased flex flex-col items-center justify-center px-gutter-lg py-page-pad">
+<div class="w-full max-w-[760px] flex flex-col gap-gutter-xl" data-step="about" hidden="">
+<!-- Top Utility Bar -->
+<header class="flex items-center justify-between gap-gutter-md">
+<div class="flex flex-wrap items-center gap-gutter-sm">
+<div class="inline-flex items-center gap-2 rounded-full bg-navy-brand/10 text-navy-brand px-3.5 py-1.5 font-label text-label-sm">
+<span aria-hidden="true" class="material-symbols-outlined text-[16px] text-navy-brand">school</span>
+<span>CampusPulse · Quick Setup · Step 1 of 3</span>
+</div>
+<button class="rounded-full bg-light-surface-card border border-light-outline-variant px-3 py-1.5 font-label text-label-sm text-light-on-surface-variant hover:bg-light-surface-subtle hover:text-light-on-surface" data-skip-setup="" type="button">Skip setup?</button>
+</div>
+<div class="flex items-center gap-gutter-md">
+<div aria-label="Step 1 of 3" class="flex items-center gap-1.5">
+<span class="w-6 h-2 rounded-full bg-navy-brand"></span>
+<span class="w-2 h-2 rounded-full bg-light-outline-variant"></span>
+<span class="w-2 h-2 rounded-full bg-light-outline-variant"></span>
+</div>
+<button aria-label="Toggle dark mode" class="w-9 h-9 rounded-full bg-light-surface-card border border-light-outline-variant inline-flex items-center justify-center text-light-on-surface hover:bg-light-surface-subtle" data-theme-toggle="" type="button">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px]">bedtime</span>
+</button>
+</div>
+</header>
+<!-- Page Title Above Card -->
+<div class="flex flex-col gap-1">
+<h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg" tabindex="-1">Let's get to know you!</h1>
+<p class="font-body text-body-md text-light-on-surface-variant">About You · Tell us about your academic background to personalise your CampusPulse feed.</p>
+</div>
+<!-- Main Quiz Card -->
+<main class="rounded-xl bg-light-surface-card border border-light-outline-variant p-page-pad shadow-[0_12px_36px_rgba(24,49,120,0.07)] flex flex-col gap-gutter-xl">
+<!-- Vertical Fields in Exact Order -->
+<form class="flex flex-col gap-gutter-lg" novalidate="">
+<div class="flex flex-col gap-1.5 relative" data-combobox="faculty">
+<label class="font-label text-label-md text-light-on-surface" for="faculty-input">Which faculty are you from? <span class="text-hibiscus-red">*</span></label>
+<div class="relative">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px] text-light-outline absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+<input aria-autocomplete="list" aria-controls="faculty-listbox" aria-expanded="false" autocomplete="off" class="w-full rounded-lg border border-light-outline-variant bg-light-surface-card pl-10 pr-16 py-2.5 font-body text-body-md text-light-on-surface focus:border-navy-brand focus:ring-4 focus:ring-gold-accent/25 focus:outline-none" data-field="faculty" id="faculty-input" maxlength="120" placeholder="Search or select your faculty..." required="" role="combobox" type="text"/>
+<div class="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+<button aria-label="Clear faculty" class="w-6 h-6 rounded-full inline-flex items-center justify-center text-light-outline hover:bg-light-surface-subtle hover:text-light-on-surface" data-clear-btn="" type="button">
+<span aria-hidden="true" class="material-symbols-outlined text-[16px]">close</span>
+</button>
+<button aria-label="Toggle faculty list" class="w-6 h-6 rounded-full inline-flex items-center justify-center text-light-on-surface-variant hover:text-navy-brand" data-toggle-btn="" type="button">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px] transition-transform duration-150">expand_more</span>
+</button>
+</div>
+</div>
+<div class="absolute left-0 right-0 top-[calc(100%+6px)] z-30 rounded-xl bg-light-surface-card border border-light-outline-variant shadow-[0_18px_44px_rgba(16,33,84,0.14)] overflow-hidden" data-picker-popup="" hidden="">
+<div class="flex items-center justify-between px-3.5 py-2 bg-light-surface border-b border-light-outline-variant">
+<span class="font-label text-label-sm text-light-on-surface-variant">Universiti Malaya Faculties &amp; Academies</span>
+<span aria-live="polite" class="rounded-full bg-navy-brand/10 text-navy-brand px-2 py-0.5 font-label text-label-sm tabular-nums" data-count-label=""></span>
+</div>
+<ul aria-label="Universiti Malaya faculties and academies" class="cp-scroll overflow-y-auto p-1.5 flex flex-col gap-0.5" data-options-list="" id="faculty-listbox" role="listbox"></ul>
+<div class="px-3.5 py-2 bg-light-surface border-t border-light-outline-variant flex items-center justify-between">
+<span class="font-body text-body-sm text-light-on-surface-variant">Type to filter faculties</span>
+<span class="inline-flex items-center gap-1 font-label text-label-sm text-navy-brand">
+<span aria-hidden="true" class="material-symbols-outlined text-[14px]">keyboard_return</span>
+<span>Select</span>
+</span>
+</div></div>
+</div>
+<div class="flex flex-col gap-1.5 relative" data-combobox="major">
+<label class="font-label text-label-md text-light-on-surface" for="major-input">What are you studying? <span class="text-hibiscus-red">*</span></label>
+<div class="relative">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px] text-light-outline absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">menu_book</span>
+<input aria-autocomplete="list" aria-controls="major-listbox" aria-expanded="false" autocomplete="off" class="w-full rounded-lg border border-light-outline-variant bg-light-surface-card pl-10 pr-16 py-2.5 font-body text-body-md text-light-on-surface focus:border-navy-brand focus:ring-4 focus:ring-gold-accent/25 focus:outline-none" data-field="major" id="major-input" maxlength="120" placeholder="Search or enter your academic programme..." required="" role="combobox" type="text"/>
+<div class="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+<button aria-label="Clear programme" class="w-6 h-6 rounded-full inline-flex items-center justify-center text-light-outline hover:bg-light-surface-subtle hover:text-light-on-surface" data-clear-btn="" type="button">
+<span aria-hidden="true" class="material-symbols-outlined text-[16px]">close</span>
+</button>
+<button aria-label="Toggle programme list" class="w-6 h-6 rounded-full inline-flex items-center justify-center text-light-on-surface-variant hover:text-navy-brand" data-toggle-btn="" type="button">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px] transition-transform duration-150">expand_more</span>
+</button>
+</div>
+</div>
+<div class="absolute left-0 right-0 top-[calc(100%+6px)] z-30 rounded-xl bg-light-surface-card border border-light-outline-variant shadow-[0_18px_44px_rgba(16,33,84,0.14)] overflow-hidden" data-picker-popup="" hidden="">
+<div class="flex items-center justify-between px-3.5 py-2 bg-light-surface border-b border-light-outline-variant">
+<span class="font-label text-label-sm text-light-on-surface-variant">Academic Programmes</span>
+<span aria-live="polite" class="rounded-full bg-navy-brand/10 text-navy-brand px-2 py-0.5 font-label text-label-sm tabular-nums" data-count-label=""></span>
+</div>
+<ul aria-label="Academic programmes" class="cp-scroll overflow-y-auto p-1.5 flex flex-col gap-0.5" data-options-list="" id="major-listbox" role="listbox"></ul><div class="p-1.5 border-t border-light-outline-variant bg-light-surface-card" data-custom-entry="">
+<button class="w-full text-left rounded-lg px-3 py-2 flex items-center justify-between gap-2.5 text-navy-brand bg-gold-soft/45 hover:bg-gold-soft/80" tabindex="-1" type="button">
+<span class="flex items-center gap-2.5 min-w-0">
+<span class="w-7 h-7 rounded-md bg-gold-soft text-on-gold inline-flex items-center justify-center shrink-0">
+<span aria-hidden="true" class="material-symbols-outlined text-[16px]">add_circle</span>
+</span>
+<span class="flex flex-col min-w-0">
+<span class="font-label text-label-md truncate" data-custom-title="">Not listed? Enter your programme</span>
+<span class="font-body text-body-sm text-light-on-surface-variant truncate" data-custom-sub="">Type the programme name in the “What are you studying?” field</span>
+</span>
+</span>
+<span class="rounded-full bg-light-surface-card border border-light-outline-variant px-2 py-0.5 font-label text-label-sm text-light-on-surface shrink-0">Custom</span>
+</button>
+</div>
+<div class="px-3.5 py-2 bg-light-surface border-t border-light-outline-variant flex items-center justify-between">
+<span class="font-body text-body-sm text-light-on-surface-variant">Type to filter or enter a custom programme</span>
+<span class="inline-flex items-center gap-1 font-label text-label-sm text-navy-brand">
+<span aria-hidden="true" class="material-symbols-outlined text-[14px]">keyboard_return</span>
+<span>Select</span>
+</span>
+</div></div>
+</div>
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<label class="font-label text-label-md text-light-on-surface" for="matric-input">What is your matric number? <span class="text-hibiscus-red">*</span></label>
+<span class="inline-flex items-center gap-1 rounded-full bg-success-bg text-success-green px-2.5 py-0.5 font-label text-label-sm" data-prefill="" hidden="">
+<span aria-hidden="true" class="material-symbols-outlined text-[14px]">mail</span>
+<span>Pre-filled from your email</span>
+</span>
+</div>
+<div class="relative">
+<input autocomplete="off" class="w-full rounded-lg border border-light-outline-variant bg-light-surface-card pl-3.5 pr-10 py-2.5 font-body text-body-md text-light-on-surface tabular-nums focus:border-navy-brand focus:ring-2 focus:ring-gold-accent/40 focus:outline-none" data-field="matric" id="matric-input" maxlength="16" placeholder="e.g. U2104821" required="" type="text"/>
+<span aria-hidden="true" class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">edit</span>
+</div>
+<p class="font-body text-body-sm text-light-on-surface-variant" data-matric-help="">Pre-filled from your email — you can edit it if anything looks wrong.</p>
+</div>
+</form>
+<!-- Card Footer Navigation -->
+<div class="flex items-center justify-end pt-gutter-sm">
+<button class="inline-flex items-center gap-2 rounded-lg bg-navy-brand text-on-navy px-5 py-2.5 font-label text-label-md hover:bg-navy-hover" type="button">
+<span>Next</span>
+<span aria-hidden="true" class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</div>
+</main>
+</div>
+<div class="w-full max-w-[760px] flex flex-col gap-gutter-xl" data-step="errors" hidden="">
+<!-- Top Utility Bar -->
+<header class="flex items-center justify-between gap-gutter-md">
+<div class="flex flex-wrap items-center gap-gutter-sm">
+<div class="inline-flex items-center gap-2 rounded-full bg-navy-brand/10 text-navy-brand px-3.5 py-1.5 font-label text-label-sm">
+<span aria-hidden="true" class="material-symbols-outlined text-[16px]">school</span>
+<span>CampusPulse · Quick Setup · Step 1 of 3</span>
+</div>
+<button class="rounded-full bg-light-surface-card border border-light-outline-variant px-3 py-1.5 font-label text-label-sm text-light-on-surface-variant hover:bg-light-surface-subtle hover:text-light-on-surface" data-skip-setup="" type="button">Skip setup?</button>
+</div>
+<div class="flex items-center gap-gutter-md">
+<div class="flex items-center gap-1.5">
+<span class="w-6 h-2 rounded-full bg-navy-brand"></span>
+<span class="w-2 h-2 rounded-full bg-light-outline-variant"></span>
+<span class="w-2 h-2 rounded-full bg-light-outline-variant"></span>
+</div>
+<button aria-label="Toggle dark mode" class="w-9 h-9 rounded-full bg-light-surface-card border border-light-outline-variant inline-flex items-center justify-center text-light-on-surface" data-theme-toggle="" type="button">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px]">bedtime</span>
+</button>
+</div>
+</header>
+<!-- Page Title Above Card -->
+<div class="flex flex-col gap-1">
+<h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg" tabindex="-1">Let's get to know you!</h1>
+<p class="font-body text-body-md text-light-on-surface-variant">About You · Please complete all required fields to continue.</p>
+</div>
+<!-- Main Quiz Card -->
+<main class="rounded-xl bg-light-surface-card border border-light-outline-variant p-page-pad shadow-[0_12px_36px_rgba(24,49,120,0.07)] flex flex-col gap-gutter-lg">
+<div class="rounded-lg bg-hibiscus-bg border border-hibiscus-red/40 px-gutter-lg py-gutter-sm flex items-center gap-2 text-hibiscus-red" role="alert">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px] shrink-0">error</span>
+<span class="font-label text-label-sm">Please fix the highlighted fields below before continuing.</span>
+</div>
+<form class="flex flex-col gap-gutter-md" novalidate="">
+<div class="flex flex-col gap-1 relative" data-combobox="faculty">
+<label class="font-label text-label-md text-light-on-surface" for="err-faculty">Which faculty are you from? <span class="text-hibiscus-red">*</span></label>
+<div class="relative">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px] text-hibiscus-red absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+<input aria-autocomplete="list" aria-controls="err-faculty-listbox" aria-describedby="err-faculty-message" aria-expanded="false" aria-invalid="true" autocomplete="off" class="w-full rounded-lg border-2 border-hibiscus-red bg-hibiscus-bg/25 pl-10 pr-16 py-2.5 font-body text-body-md focus:outline-none" data-field="faculty" id="err-faculty" maxlength="120" placeholder="Search or select your faculty..." required="" role="combobox" type="text"/>
+<div class="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+<button aria-label="Clear faculty" class="w-6 h-6 rounded-full inline-flex items-center justify-center text-light-outline hover:bg-light-surface-subtle hover:text-light-on-surface" data-clear-btn="" type="button">
+<span aria-hidden="true" class="material-symbols-outlined text-[16px]">close</span>
+</button>
+<button aria-label="Toggle faculty list" class="w-6 h-6 rounded-full inline-flex items-center justify-center hover:text-navy-brand" data-toggle-btn="" type="button">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px] transition-transform duration-150">expand_more</span>
+</button>
+</div>
+</div>
+<div class="absolute left-0 right-0 top-[calc(100%+6px)] z-30 rounded-xl bg-light-surface-card border border-light-outline-variant shadow-[0_18px_44px_rgba(16,33,84,0.14)] overflow-hidden" data-picker-popup="" hidden="">
+<div class="flex items-center justify-between px-3.5 py-2 bg-light-surface border-b border-light-outline-variant">
+<span class="font-label text-label-sm text-light-on-surface-variant">Universiti Malaya Faculties &amp; Academies</span>
+<span aria-live="polite" class="rounded-full bg-navy-brand/10 text-navy-brand px-2 py-0.5 font-label text-label-sm tabular-nums" data-count-label=""></span>
+</div>
+<ul aria-label="Universiti Malaya faculties and academies" class="cp-scroll overflow-y-auto p-1.5 flex flex-col gap-0.5" data-options-list="" id="err-faculty-listbox" role="listbox"></ul>
+<div class="px-3.5 py-2 bg-light-surface border-t border-light-outline-variant flex items-center justify-between">
+<span class="font-body text-body-sm text-light-on-surface-variant">Type to filter faculties</span>
+<span class="inline-flex items-center gap-1 font-label text-label-sm text-navy-brand">
+<span aria-hidden="true" class="material-symbols-outlined text-[14px]">keyboard_return</span>
+<span>Select</span>
+</span>
+</div></div>
+<span class="font-label text-label-sm text-hibiscus-red" id="err-faculty-message">Faculty cannot be blank.</span>
+</div>
+<div class="flex flex-col gap-1 relative" data-combobox="major">
+<label class="font-label text-label-md text-light-on-surface" for="err-major">What are you studying? <span class="text-hibiscus-red">*</span></label>
+<div class="relative">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px] text-hibiscus-red absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">menu_book</span>
+<input aria-autocomplete="list" aria-controls="err-major-listbox" aria-describedby="err-major-message" aria-expanded="false" aria-invalid="true" autocomplete="off" class="w-full rounded-lg border-2 border-hibiscus-red bg-hibiscus-bg/25 pl-10 pr-16 py-2.5 font-body text-body-md focus:outline-none" data-field="major" id="err-major" maxlength="120" placeholder="Search or enter your academic programme..." required="" role="combobox" type="text"/>
+<div class="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+<button aria-label="Clear programme" class="w-6 h-6 rounded-full inline-flex items-center justify-center text-light-outline hover:bg-light-surface-subtle hover:text-light-on-surface" data-clear-btn="" type="button">
+<span aria-hidden="true" class="material-symbols-outlined text-[16px]">close</span>
+</button>
+<button aria-label="Toggle programme list" class="w-6 h-6 rounded-full inline-flex items-center justify-center hover:text-navy-brand" data-toggle-btn="" type="button">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px] transition-transform duration-150">expand_more</span>
+</button>
+</div>
+</div>
+<div class="absolute left-0 right-0 top-[calc(100%+6px)] z-30 rounded-xl bg-light-surface-card border border-light-outline-variant shadow-[0_18px_44px_rgba(16,33,84,0.14)] overflow-hidden" data-picker-popup="" hidden="">
+<div class="flex items-center justify-between px-3.5 py-2 bg-light-surface border-b border-light-outline-variant">
+<span class="font-label text-label-sm text-light-on-surface-variant">Academic Programmes</span>
+<span aria-live="polite" class="rounded-full bg-navy-brand/10 text-navy-brand px-2 py-0.5 font-label text-label-sm tabular-nums" data-count-label=""></span>
+</div>
+<ul aria-label="Academic programmes" class="cp-scroll overflow-y-auto p-1.5 flex flex-col gap-0.5" data-options-list="" id="err-major-listbox" role="listbox"></ul><div class="p-1.5 border-t border-light-outline-variant bg-light-surface-card" data-custom-entry="">
+<button class="w-full text-left rounded-lg px-3 py-2 flex items-center justify-between gap-2.5 text-navy-brand bg-gold-soft/45 hover:bg-gold-soft/80" tabindex="-1" type="button">
+<span class="flex items-center gap-2.5 min-w-0">
+<span class="w-7 h-7 rounded-md bg-gold-soft text-on-gold inline-flex items-center justify-center shrink-0">
+<span aria-hidden="true" class="material-symbols-outlined text-[16px]">add_circle</span>
+</span>
+<span class="flex flex-col min-w-0">
+<span class="font-label text-label-md truncate" data-custom-title="">Not listed? Enter your programme</span>
+<span class="font-body text-body-sm text-light-on-surface-variant truncate" data-custom-sub="">Type the programme name in the “What are you studying?” field</span>
+</span>
+</span>
+<span class="rounded-full bg-light-surface-card border border-light-outline-variant px-2 py-0.5 font-label text-label-sm text-light-on-surface shrink-0">Custom</span>
+</button>
+</div>
+<div class="px-3.5 py-2 bg-light-surface border-t border-light-outline-variant flex items-center justify-between">
+<span class="font-body text-body-sm text-light-on-surface-variant">Type to filter or enter a custom programme</span>
+<span class="inline-flex items-center gap-1 font-label text-label-sm text-navy-brand">
+<span aria-hidden="true" class="material-symbols-outlined text-[14px]">keyboard_return</span>
+<span>Select</span>
+</span>
+</div></div>
+<span class="font-label text-label-sm text-hibiscus-red" id="err-major-message">Major or academic programme cannot be blank.</span>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-label text-label-md text-light-on-surface" for="err-matric">What is your matric number? <span class="text-hibiscus-red">*</span></label>
+<input aria-describedby="err-matric-message" aria-invalid="true" autocomplete="off" class="w-full rounded-lg border-2 border-hibiscus-red bg-hibiscus-bg/25 px-3.5 py-2.5 font-body text-body-md tabular-nums focus:outline-none" data-field="matric" id="err-matric" maxlength="16" required="" type="text"/>
+<span class="font-label text-label-sm text-hibiscus-red" id="err-matric-message">Enter a valid Universiti Malaya matric number (e.g. U2104821).</span>
+</div>
+</form>
+<div class="flex items-center justify-between pt-gutter-sm">
+<span class="font-label text-label-sm text-hibiscus-red" data-error-count="">3 fields need attention</span>
+<button class="inline-flex items-center gap-2 rounded-lg bg-light-surface-subtle text-light-on-surface-variant px-5 py-2.5 font-label text-label-md cursor-not-allowed" disabled="" type="button">
+<span>Next</span>
+<span aria-hidden="true" class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</div>
+</main>
+</div>
+<div class="w-full max-w-[760px] flex flex-col gap-gutter-xl" data-step="experience" hidden="">
+<!-- Top Utility Bar -->
+<header class="flex items-center justify-between gap-gutter-md">
+<div class="flex flex-wrap items-center gap-gutter-sm">
+<div class="inline-flex items-center gap-2 rounded-full bg-navy-brand/10 text-navy-brand px-3.5 py-1.5 font-label text-label-sm">
+<span aria-hidden="true" class="material-symbols-outlined text-[16px]">school</span>
+<span>CampusPulse · Quick Setup · Step 2 of 3</span>
+</div>
+<button class="rounded-full bg-light-surface-card border border-light-outline-variant px-3 py-1.5 font-label text-label-sm text-light-on-surface-variant hover:bg-light-surface-subtle hover:text-light-on-surface" data-skip-setup="" type="button">Skip setup?</button>
+</div>
+<div class="flex items-center gap-gutter-md">
+<div aria-label="Step 2 of 3" class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-success-green"></span>
+<span class="w-6 h-2 rounded-full bg-navy-brand"></span>
+<span class="w-2 h-2 rounded-full bg-light-outline-variant"></span>
+</div>
+<button aria-label="Toggle dark mode" class="w-9 h-9 rounded-full bg-light-surface-card border border-light-outline-variant inline-flex items-center justify-center text-light-on-surface hover:bg-light-surface-subtle" data-theme-toggle="" type="button">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px]">bedtime</span>
+</button>
+</div>
+</header>
+<!-- Page Title Above Card -->
+<div class="flex flex-col gap-1">
+<h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg" tabindex="-1">Have we met before?</h1>
+<p class="font-body text-body-md text-light-on-surface-variant">App Experience · Let us know how familiar you are with CampusPulse.</p>
+</div>
+<!-- Main Quiz Card -->
+<main class="rounded-xl bg-light-surface-card border border-light-outline-variant p-page-pad shadow-[0_12px_36px_rgba(24,49,120,0.07)] flex flex-col gap-gutter-xl">
+<h2 class="font-label text-label-lg text-light-on-surface">Have you used CampusPulse before?</h2>
+<!-- Selectable Quiz Option Rows -->
+<div class="flex flex-col gap-gutter-md">
+<button aria-pressed="true" class="exp-card w-full text-left rounded-xl border border-navy-brand bg-light-surface-subtle px-gutter-lg py-gutter-lg flex items-center justify-between gap-gutter-md cursor-pointer transition-colors" data-exp="first" type="button">
+<div class="flex items-center gap-gutter-md">
+<span class="w-10 h-10 rounded-lg bg-gold-soft text-on-gold inline-flex items-center justify-center shrink-0">
+<span aria-hidden="true" class="material-symbols-outlined text-[20px]">explore</span>
+</span>
+<div>
+<strong class="font-label text-label-lg text-light-on-surface block">No, this is my first time!</strong>
+<span class="font-body text-body-sm text-light-on-surface-variant">I'm new here and ready to discover campus life.</span>
+</div>
+</div>
+<span aria-hidden="true" class="exp-check material-symbols-outlined text-[20px] text-navy-brand">check</span>
+</button>
+<button class="exp-card w-full text-left rounded-xl border border-light-outline-variant bg-light-surface-card px-gutter-lg py-gutter-lg flex items-center justify-between gap-gutter-md hover:border-navy-brand/50 cursor-pointer transition-colors" data-exp="returning" type="button">
+<div class="flex items-center gap-gutter-md">
+<span class="w-10 h-10 rounded-lg bg-light-surface-subtle text-navy-brand inline-flex items-center justify-center shrink-0">
+<span aria-hidden="true" class="material-symbols-outlined text-[20px]">waving_hand</span>
+</span>
+<div>
+<strong class="font-label text-label-lg text-light-on-surface block">Yes, I've used it before.</strong>
+<span class="font-body text-body-sm text-light-on-surface-variant">I'm already familiar with CampusPulse and its features.</span>
+</div>
+</div>
+<span aria-hidden="true" class="exp-check material-symbols-outlined text-[20px] text-transparent">check</span>
+</button>
+</div>
+<!-- Card Footer Navigation -->
+<div class="flex items-center justify-between pt-gutter-sm">
+<button class="inline-flex items-center gap-1.5 rounded-lg border border-light-outline-variant bg-light-surface-card px-4 py-2 font-label text-label-md text-light-on-surface hover:bg-light-surface-subtle" type="button">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px]">arrow_back</span>
+<span>Back</span>
+</button>
+<button class="inline-flex items-center gap-1.5 rounded-lg bg-navy-brand text-on-navy px-5 py-2 font-label text-label-md hover:bg-navy-hover" type="button">
+<span>Next</span>
+<span aria-hidden="true" class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</div>
+</main>
+</div>
+<div class="w-full max-w-[820px] flex flex-col gap-gutter-lg" data-step="interests" hidden="">
+<!-- Top Utility Bar -->
+<header class="flex items-center justify-between gap-gutter-md">
+<div class="flex flex-wrap items-center gap-gutter-sm">
+<div class="inline-flex items-center gap-2 rounded-full bg-navy-brand/10 text-navy-brand px-3.5 py-1.5 font-label text-label-sm">
+<span aria-hidden="true" class="material-symbols-outlined text-[16px]">school</span>
+<span>CampusPulse · Quick Setup · Step 3 of 3</span>
+</div>
+<button class="rounded-full bg-light-surface-card border border-light-outline-variant px-3 py-1.5 font-label text-label-sm text-light-on-surface-variant hover:bg-light-surface-subtle hover:text-light-on-surface" data-skip-setup="" type="button">Skip setup?</button>
+</div>
+<div class="flex items-center gap-gutter-md">
+<div aria-label="Step 3 of 3" class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-success-green"></span>
+<span class="w-2 h-2 rounded-full bg-success-green"></span>
+<span class="w-6 h-2 rounded-full bg-navy-brand"></span>
+</div>
+<button aria-label="Toggle dark mode" class="w-9 h-9 rounded-full bg-light-surface-card border border-light-outline-variant inline-flex items-center justify-center text-light-on-surface hover:bg-light-surface-subtle" data-theme-toggle="" type="button">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px]">bedtime</span>
+</button>
+</div>
+</header>
+<!-- Page Title Above Card -->
+<div class="flex flex-wrap items-end justify-between gap-gutter-md">
+<div class="flex flex-col gap-0.5">
+<h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg" tabindex="-1">What are you interested in?</h1>
+<p class="font-body text-body-md text-light-on-surface-variant">Your Interests · Select as many campus event categories as you like.</p>
+</div>
+<div class="flex items-center gap-2">
+<span class="rounded-full bg-light-surface-card border border-light-outline-variant px-3 py-1 font-label text-label-sm text-navy-brand tabular-nums" id="interest-count">3 interests selected</span>
+<button class="rounded-lg bg-light-surface-card border border-light-outline-variant px-2.5 py-1 font-label text-label-sm text-navy-brand hover:bg-light-surface-subtle" id="select-all-btn" type="button">Select All</button>
+<button class="rounded-lg bg-light-surface-card border border-light-outline-variant px-2.5 py-1 font-label text-label-sm text-light-on-surface-variant hover:bg-light-surface-subtle" id="clear-all-btn" type="button">Clear All</button>
+</div>
+</div>
+<!-- Main Quiz Card -->
+<main class="rounded-xl bg-light-surface-card border border-light-outline-variant p-card-pad shadow-[0_12px_36px_rgba(24,49,120,0.07)] flex flex-col gap-gutter-lg">
+<!-- 7 CampusPulse Interest Categories -->
+<div class="grid grid-cols-2 lg:grid-cols-3 gap-gutter-sm items-stretch">
+<button class="interest-card text-left rounded-xl border border-light-outline-variant bg-light-surface-card p-gutter-md flex flex-col justify-between gap-1.5 hover:border-blue-400 cursor-pointer transition-colors" data-active-bg="bg-blue-50" data-active-border="border-blue-600" data-check-color="text-blue-600" data-selected="false" type="button">
+<div class="flex items-center justify-between">
+<span class="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 inline-flex items-center justify-center"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">school</span></span>
+<span aria-hidden="true" class="card-check material-symbols-outlined text-[18px] text-transparent">check</span>
+</div>
+<div>
+<strong class="font-label text-label-md text-light-on-surface block">Academic Talk</strong>
+<span class="font-body text-body-sm text-light-on-surface-variant">Seminars, research talks &amp; guest lectures.</span>
+</div>
+</button>
+<button class="interest-card text-left rounded-xl border border-purple-600 bg-purple-50 p-gutter-md flex flex-col justify-between gap-1.5 cursor-pointer transition-colors" data-active-bg="bg-purple-50" data-active-border="border-purple-600" data-check-color="text-purple-700" data-selected="true" type="button">
+<div class="flex items-center justify-between">
+<span class="w-8 h-8 rounded-lg bg-light-surface-card text-purple-700 inline-flex items-center justify-center"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">laptop_mac</span></span>
+<span aria-hidden="true" class="card-check material-symbols-outlined text-[18px] text-purple-700">check</span>
+</div>
+<div>
+<strong class="font-label text-label-md text-light-on-surface block">Workshop</strong>
+<span class="font-body text-body-sm text-light-on-surface-variant">Hands-on training &amp; coding sessions.</span>
+</div>
+</button>
+<button class="interest-card text-left rounded-xl border border-orange-600 bg-orange-50 p-gutter-md flex flex-col justify-between gap-1.5 cursor-pointer transition-colors" data-active-bg="bg-orange-50" data-active-border="border-orange-600" data-check-color="text-orange-700" data-selected="true" type="button">
+<div class="flex items-center justify-between">
+<span class="w-8 h-8 rounded-lg bg-light-surface-card text-orange-700 inline-flex items-center justify-center"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">emoji_events</span></span>
+<span aria-hidden="true" class="card-check material-symbols-outlined text-[18px] text-orange-700">check</span>
+</div>
+<div>
+<strong class="font-label text-label-md text-light-on-surface block">Competition</strong>
+<span class="font-body text-body-sm text-light-on-surface-variant">Hackathons, quizzes &amp; tournaments.</span>
+</div>
+</button>
+<button class="interest-card text-left rounded-xl border border-light-outline-variant bg-light-surface-card p-gutter-md flex flex-col justify-between gap-1.5 hover:border-success-green cursor-pointer transition-colors" data-active-bg="bg-success-bg" data-active-border="border-success-green" data-check-color="text-success-green" data-selected="false" type="button">
+<div class="flex items-center justify-between">
+<span class="w-8 h-8 rounded-lg bg-success-bg text-success-green inline-flex items-center justify-center"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">sports_soccer</span></span>
+<span aria-hidden="true" class="card-check material-symbols-outlined text-[18px] text-transparent">check</span>
+</div>
+<div>
+<strong class="font-label text-label-md text-light-on-surface block">Sports</strong>
+<span class="font-body text-body-sm text-light-on-surface-variant">Fitness, sports &amp; recreational events.</span>
+</div>
+</button>
+<button class="interest-card text-left rounded-xl border border-light-outline-variant bg-light-surface-card p-gutter-md flex flex-col justify-between gap-1.5 hover:border-pink-400 cursor-pointer transition-colors" data-active-bg="bg-pink-50" data-active-border="border-pink-600" data-check-color="text-pink-700" data-selected="false" type="button">
+<div class="flex items-center justify-between">
+<span class="w-8 h-8 rounded-lg bg-pink-50 text-pink-700 inline-flex items-center justify-center"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">groups</span></span>
+<span aria-hidden="true" class="card-check material-symbols-outlined text-[18px] text-transparent">check</span>
+</div>
+<div>
+<strong class="font-label text-label-md text-light-on-surface block">Club Activity</strong>
+<span class="font-body text-body-sm text-light-on-surface-variant">Club meetups &amp; social gatherings.</span>
+</div>
+</button>
+<button class="interest-card text-left rounded-xl border border-teal-600 bg-teal-50 p-gutter-md flex flex-col justify-between gap-1.5 cursor-pointer transition-colors" data-active-bg="bg-teal-50" data-active-border="border-teal-600" data-check-color="text-teal-700" data-selected="true" type="button">
+<div class="flex items-center justify-between">
+<span class="w-8 h-8 rounded-lg bg-light-surface-card text-teal-700 inline-flex items-center justify-center"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">work</span></span>
+<span aria-hidden="true" class="card-check material-symbols-outlined text-[18px] text-teal-700">check</span>
+</div>
+<div>
+<strong class="font-label text-label-md text-light-on-surface block">Career</strong>
+<span class="font-body text-body-sm text-light-on-surface-variant">Career fairs, networking &amp; industry talks.</span>
+</div>
+</button>
+<button class="interest-card text-left rounded-xl border border-light-outline-variant bg-light-surface-card p-gutter-md flex flex-col justify-between gap-1.5 hover:border-gold-hover cursor-pointer transition-colors col-span-2 lg:col-span-1" data-active-bg="bg-gold-soft" data-active-border="border-gold-hover" data-check-color="text-on-gold" data-selected="false" type="button">
+<div class="flex items-center justify-between">
+<span class="w-8 h-8 rounded-lg bg-gold-soft text-on-gold inline-flex items-center justify-center"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">volunteer_activism</span></span>
+<span aria-hidden="true" class="card-check material-symbols-outlined text-[18px] text-transparent">check</span>
+</div>
+<div>
+<strong class="font-label text-label-md text-light-on-surface block">Volunteering</strong>
+<span class="font-body text-body-sm text-light-on-surface-variant">Community service &amp; volunteering.</span>
+</div>
+</button>
+<button class="interest-card text-left rounded-xl border border-light-outline-variant bg-light-surface-card p-gutter-md flex flex-col justify-between gap-1.5 hover:border-blue-400 cursor-pointer transition-colors" data-active-bg="bg-blue-50" data-active-border="border-blue-600" data-check-color="text-blue-600" data-selected="false" type="button">
+<div class="flex items-center justify-between">
+<span class="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 inline-flex items-center justify-center"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">diversity_3</span></span>
+<span aria-hidden="true" class="card-check material-symbols-outlined text-[18px] text-transparent">check</span>
+</div>
+<div>
+<strong class="font-label text-label-md text-light-on-surface block">Community / Social</strong>
+<span class="font-body text-body-sm text-light-on-surface-variant">Community gatherings and social events.</span>
+</div>
+</button></div>
+<p class="font-body text-body-sm text-light-on-surface-variant">Your interests help us recommend relevant campus events. You can always change your preferences later in My Profile.</p>
+<!-- Card Footer Navigation -->
+<div class="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-xs">
+<button class="inline-flex items-center gap-1.5 rounded-lg border border-light-outline-variant bg-light-surface-card px-4 py-2 font-label text-label-md text-light-on-surface hover:bg-light-surface-subtle" type="button">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px]">arrow_back</span>
+<span>Back</span>
+</button>
+<div class="flex items-center gap-gutter-sm">
+<button class="rounded-lg border border-light-outline-variant bg-light-surface-card px-4 py-2 font-label text-label-md text-light-on-surface-variant hover:bg-light-surface-subtle" type="button">Skip for Now</button>
+<button class="inline-flex items-center gap-1.5 rounded-lg bg-gold-accent text-on-gold px-5 py-2 font-label text-label-md hover:bg-gold-hover" type="button">
+<span>Finish Setup</span>
+<span aria-hidden="true" class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</div>
+</div>
+</main>
+</div>
+<div class="w-full max-w-[760px] flex flex-col gap-gutter-xl" data-step="complete" hidden="">
+<!-- Top Utility Bar -->
+<header class="flex items-center justify-between gap-gutter-md">
+<div class="inline-flex items-center gap-2 rounded-full bg-success-bg text-success-green px-3.5 py-1.5 font-label text-label-sm">
+<span aria-hidden="true" class="material-symbols-outlined text-[16px]">check_circle</span>
+<span>CampusPulse · Quick Setup Complete</span>
+</div>
+<div class="flex items-center gap-gutter-md">
+<div class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-success-green"></span>
+<span class="w-2 h-2 rounded-full bg-success-green"></span>
+<span class="w-6 h-2 rounded-full bg-success-green"></span>
+</div>
+<button aria-label="Toggle dark mode" class="w-9 h-9 rounded-full bg-light-surface-card border border-light-outline-variant inline-flex items-center justify-center text-light-on-surface" data-theme-toggle="" type="button">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px]">bedtime</span>
+</button>
+</div>
+</header>
+<!-- Page Title Above Card -->
+<div class="flex flex-col gap-1">
+<h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg" tabindex="-1">You're all set!</h1>
+<p class="font-body text-body-md text-light-on-surface-variant">Your CampusPulse experience is ready. Start discovering events and making the most of campus life.</p>
+</div>
+<!-- Main Completion Card -->
+<main class="rounded-xl bg-light-surface-card border border-light-outline-variant p-page-pad shadow-[0_12px_36px_rgba(24,49,120,0.07)] flex flex-col gap-gutter-xl">
+<div class="flex flex-col items-center text-center gap-gutter-md py-gutter-sm">
+<div class="w-24 h-24 rounded-full bg-gold-soft/70 border border-gold-accent/60 flex items-center justify-center">
+<svg aria-hidden="true" class="w-20 h-20" fill="none" viewbox="0 0 96 96">
+<circle cx="18" cy="24" fill="#F2C51B" r="3.5"></circle>
+<circle cx="78" cy="22" fill="#183178" r="3.5"></circle>
+<rect fill="#147A4B" height="6" rx="1.5" transform="rotate(20 16 64)" width="6" x="16" y="64"></rect>
+<rect fill="#B8141C" height="6" rx="1.5" transform="rotate(-15 74 62)" width="6" x="74" y="62"></rect>
+<circle cx="48" cy="48" fill="#147A4B" r="24"></circle>
+<path d="M37 48L44 55L59 40" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.5"></path>
+</svg>
+</div><p class="font-body text-body-sm text-light-on-surface-variant" data-student-summary=""></p>
+<div class="flex flex-col gap-2">
+<span class="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant">Your Selected Interests</span>
+<div class="flex flex-wrap justify-center gap-2" data-selected-interests="">
+<span class="inline-flex items-center gap-1.5 rounded-full bg-purple-100 text-purple-800 px-3.5 py-1 font-label text-label-sm"><span aria-hidden="true" class="material-symbols-outlined text-[15px]">laptop_mac</span><span>Workshop</span></span>
+<span class="inline-flex items-center gap-1.5 rounded-full bg-orange-100 text-orange-800 px-3.5 py-1 font-label text-label-sm"><span aria-hidden="true" class="material-symbols-outlined text-[15px]">emoji_events</span><span>Competition</span></span>
+<span class="inline-flex items-center gap-1.5 rounded-full bg-teal-100 text-teal-800 px-3.5 py-1 font-label text-label-sm"><span aria-hidden="true" class="material-symbols-outlined text-[15px]">work</span><span>Career</span></span>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-center">
+<button class="inline-flex items-center gap-2 rounded-lg bg-gold-accent text-on-gold px-6 py-3 font-label text-label-lg hover:bg-gold-hover" type="button">
+<span>Let's Explore CampusPulse!</span>
+<span aria-hidden="true" class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</button>
+</div>
+</main>
+</div>
+<p id="onboarding-feedback" role="alert" hidden></p>
+<dialog aria-describedby="skip-confirm-description" aria-labelledby="skip-confirm-title" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center bg-navy-deep/50 p-gutter-lg" id="skip-confirm-modal">
+<div class="w-full max-w-[420px] rounded-xl bg-light-surface-card border border-light-outline-variant p-card-pad shadow-[0_20px_50px_rgba(16,33,84,0.24)] flex flex-col gap-gutter-lg">
+<div class="flex items-start gap-gutter-md">
+<span class="w-10 h-10 rounded-full bg-gold-soft text-on-gold inline-flex items-center justify-center shrink-0">
+<span aria-hidden="true" class="material-symbols-outlined text-[20px]">help</span>
+</span>
+<div class="flex flex-col gap-1">
+<h2 class="font-headline text-headline-md text-light-on-surface" id="skip-confirm-title">Skip quick setup?</h2>
+<p class="font-body text-body-md text-light-on-surface-variant" id="skip-confirm-description">Are you sure you want to skip the quick setup questions?</p>
+<p class="font-body text-body-sm text-light-on-surface-variant">You can always complete or update your preferences later in My Profile.</p>
+</div>
+</div>
+<p class="font-body text-body-sm text-hibiscus-red" hidden="" id="skip-confirm-feedback" role="alert"></p><div class="flex items-center justify-end gap-gutter-sm">
+<button autofocus="" class="rounded-lg border border-light-outline-variant bg-light-surface-card px-4 py-2 font-label text-label-md text-light-on-surface hover:bg-light-surface-subtle" id="skip-cancel-btn" type="button">Continue Setup</button>
+<button class="rounded-lg bg-navy-brand text-on-navy px-4 py-2 font-label text-label-md hover:bg-navy-hover" id="skip-confirm-btn" type="button">Yes, Skip</button>
+</div>
+</div>
+</dialog>
+<template id="academic-option-template"><li role="presentation"><button class="w-full text-left rounded-lg px-3 py-2 flex items-center justify-between gap-2.5 text-light-on-surface hover:bg-light-surface-subtle" data-academic-option="" role="option" type="button">
+<span class="flex items-center gap-2.5 min-w-0">
+<span class="w-7 h-7 rounded-md bg-light-surface-subtle text-light-on-surface-variant inline-flex items-center justify-center shrink-0">
+<span aria-hidden="true" class="material-symbols-outlined text-[16px]"></span>
+</span>
+<span class="font-body text-body-md truncate" data-option-label=""></span>
+</span>
+</button></li></template>
+</body>
+</html>

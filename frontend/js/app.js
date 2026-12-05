@@ -312,6 +312,10 @@
     }
 
     function openStudentPage() {
+        if (currentUser.onboardingStatus === "NOT_STARTED") {
+            window.location.replace("/student/onboarding.html");
+            return;
+        }
         const routes = {
             "/events": "explore-events", "/calendar": "my-calendar",
             "/ask": "ask-eva", "/profile": "my-profile",

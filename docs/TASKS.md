@@ -265,3 +265,20 @@ the student scope is complete).
 - [x] Tests: `Phase8StudentTest` **26/26** (submission rules, ownership/visibility, admin approval lifecycle, end-time + submitter persistence, new filters); full regression re-run — P3 47, P4 38, P5.5 25, P6A 37, P6B 53, P6C 51, P6D 32, P7 24 — all PASS
 - [x] Browser-verified live: feed (digest banner, filters, 3-col cards), dashboard KPIs/categories/Next Up, calendar day-select + jump list + agenda, Ask chat (live AI), request submission -> pending -> admin approval -> feed visible -> dashboard "1 approved"; dark mode from auth palette; Inter/Playfair confirmed via document.fonts + computed styles
 - [x] Docs updated: API_CONTRACT.md (Phase 8 section), BUSINESS_RULES.md (§2 exception, §4 category + end time), TEST_PLAN.md, ARCHITECTURE.md
+
+### Student Onboarding v2 (5 Dec 2026)
+
+- [x] Implement the three stages, validation-error state, and completion using the five supplied references.
+- [x] Gate onboarding on successful student sign-in and persist completion or dismissal in the existing user file.
+- [x] Add searchable UM academic options with manual entry, reusable in My Profile, and route interests into Home recommendations.
+- [x] Compare the five screens in Edge and verify login, navigation, validation, role permissions, and persistence.
+
+### Quick Setup v3
+
+- [x] Apply the v3 headers, skip confirmation and completion design to the existing flow.
+- [x] Add the student-v3 Redo Quick Setup control to My Profile and reuse the student-only setup endpoint.
+
+### Quick Setup v4
+
+- [x] Apply the four Stage 1 references and connect the searchable faculty and programme controls to the existing UM catalogue and validation flow.
+- [x] Verify keyboard navigation, manual entry, clear and dismissal controls, viewport fit, and persistence.

@@ -58,10 +58,10 @@ const StudentEvents = (() => {
         const recommended = section("Recommended for you");
         const interests = S.preferences.interests;
         set(recommended, "p", interests ? "Matched to your selected interests: " + interests.split(",").join(", ")
-            : "Choose interests in My Profile to get recommendations.");
+            : "Upcoming campus events you can explore.");
         const recHost = recommended.lastElementChild;
         const templates = all("article", recHost);
-        repeat(recHost, events.filter((event) => event.highlight && !registered.has(event.id)).slice(0, 3), (event) => {
+        repeat(recHost, events.filter((event) => (!interests || event.highlight) && !registered.has(event.id)).slice(0, 3), (event) => {
             const card = templates[(event.category === "Competition") ? 1 : event.category === "Career" ? 2 : 0].cloneNode(true);
             const spans = all("span", card);
             text(spans[0], event.category);
@@ -73,7 +73,7 @@ const StudentEvents = (() => {
             fill(all("p", card), [join(event.club, stamp(event)), event.venue]);
             eventLink(card, event.id);
             return card;
-        }, "No matching upcoming events.");
+        }, interests ? "No matching upcoming events." : "No upcoming events.");
         const upcomingHost = section("Your upcoming events").lastElementChild;
         const upcomingTemplate = upcomingHost.firstElementChild;
         const eventById = new Map(events.map((event) => [event.id, event]));

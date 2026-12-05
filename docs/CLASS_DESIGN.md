@@ -279,6 +279,14 @@ No business rules live in the UI.
 
 ## Student Account v2 additions
 
+`Student` stores interests in a plain `String[]` with a counter and joins them for
+the existing file and API formats. `StudentPreferences` owns the onboarding
+status and app-experience answer, academic validation and the optional matric
+suggestion. `ApiRouter.handleOnboarding()` validates or saves the current
+student's setup. `FileManager.saveUsers()` replaces `users.txt` atomically.
+Optional trailing student fields store the status and experience answer.
+Older rows default to `NOT_STARTED`.
+
 | Class | Responsibilities |
 |---|---|
 | `StudentPreferences` | Validates optional profile and preference fields and stores notification read/dismiss state in array-backed records. `load`, `update`, `mark` and `fileFields` support the web API and text persistence. |
