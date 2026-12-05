@@ -80,7 +80,7 @@ Response data (safe profile — password NEVER included; `email` is `""` for acc
 ```json
 { "id": "S001", "name": "Aiman Hakim", "role": "STUDENT",
   "roleDescription": "Student - browse, search, register and ask CampusPulse",
-  "menuItems": ["Event Feed", "My Calendar", "Ask CampusPulse"],
+  "menuItems": ["Event Feed", "My Calendar", "Ask EVA"],
   "email": "" }
 ```
 
@@ -230,7 +230,7 @@ All student-facing endpoints below are implemented, tested (Phase6BTest,
 
 | | |
 |---|---|
-| Purpose | Ask CampusPulse chatbot |
+| Purpose | Ask EVA chatbot |
 | Role required | any logged-in user |
 | Request | `{"question"}` |
 | Response data | `{answer, fromFallback}` |
@@ -467,3 +467,26 @@ when added).
 ### events.txt format change (back-compatible)
 
 `TYPE|ID|Title|Club|Date|Time|Venue|Category|Capacity|Deadline|Status|Extra|Description|EndTime|SubmitterId` — the last two fields are optional when loading (`-` or missing = unset); old 13-field lines still load. Valid categories now include **Community / Social**.
+
+## Student Account v2
+
+All `/api/me/` operations below require a student session. Mutations also use
+the existing `X-Requested-With: XMLHttpRequest` guard.
+
+| Method and path | Data |
+|---|---|
+| `GET /api/me/student-account` | Profile fields, interests, interface language, theme, default reminder, notification preferences and unread count |
+| `PUT /api/me/student-account` | Partial update of profile and preference fields, or password change with `currentPassword` and `newPassword` |
+| `GET /api/me/student-registrations` | The student's active and cancelled records, including their own team and payment-reference fields |
+| `GET /api/me/notifications` | The student's inbox with type, date, related event and read state |
+| `PUT /api/me/notifications` | `action` of `read`, `dismiss`, `readAll` or `clear`. Individual actions require `id`. |
+| `GET /api/me/eva-chat` | Current session conversation with approved event matches |
+| `DELETE /api/me/eva-chat` | Clears the current session conversation |
+
+The student feed accepts optional `type`, `club`, `availability`, `sort`,
+`from` and `through` filters. `when` also supports `today`, `tomorrow`, `month`
+and `custom`. Event responses include `remainingSeats` and numeric
+`registrationPrice`. The competition create/edit API accepts optional
+`teamFee`. `POST /api/me/requests` accepts `organizer` and `contactEmail`;
+those contact fields are available to System Admin reviewers only.
+`GET /api/ai/weekly-summary?refresh=true` refreshes the cached summary.

@@ -26,6 +26,35 @@ public class RegistrationManager {
 
     private Registration[] registrations = new Registration[MAX_REGISTRATIONS];
     private int registrationCount = 0;
+    private final Registration[] cancelled = new Registration[MAX_REGISTRATIONS];
+    private int cancelledCount = 0;
+
+    public Registration[] getCancelledByStudent(String studentId) {
+        int count = 0;
+        for (int i = 0; i < cancelledCount; i++) {
+            if (cancelled[i].getStudentId().equals(studentId)) count++;
+        }
+        Registration[] result = new Registration[count];
+        int next = 0;
+        for (int i = 0; i < cancelledCount; i++) {
+            if (cancelled[i].getStudentId().equals(studentId)) result[next++] = cancelled[i];
+        }
+        return result;
+    }
+
+    public Registration[] getCancelledRegistrations() {
+        Registration[] result = new Registration[cancelledCount];
+        for (int i = 0; i < cancelledCount; i++) result[i] = cancelled[i];
+        return result;
+    }
+
+    private void archive(Registration registration) {
+        if (cancelledCount == cancelled.length) {
+            for (int i = 1; i < cancelledCount; i++) cancelled[i - 1] = cancelled[i];
+            cancelledCount--;
+        }
+        cancelled[cancelledCount++] = registration;
+    }
 
     // ----- the main registration rule chain -----
 
@@ -141,12 +170,24 @@ public class RegistrationManager {
      * to that student. The array is shifted left, so the seat is
      * free again and the event leaves the calendar.
      */
-    public void cancel(User user, String eventId)
+    public void cancel(User user, String eventId) throws EventNotFoundException {
+        cancel(user, eventId, false);
+    }
+
+    public void cancelKeepingHistory(User user, String eventId) throws EventNotFoundException {
+        cancel(user, eventId, true);
+    }
+
+    private void cancel(User user, String eventId, boolean keepHistory)
             throws EventNotFoundException {
         String studentId = user.getId();
         for (int i = 0; i < registrationCount; i++) {
             if (registrations[i].getStudentId().equals(studentId)
                     && registrations[i].getEventId().equals(eventId)) {
+                if (keepHistory) {
+                    registrations[i].setCancelledOn(LocalDate.now());
+                    archive(registrations[i]);
+                }
                 for (int j = i; j < registrationCount - 1; j++) {
                     registrations[j] = registrations[j + 1];   // shift left
                 }
@@ -305,6 +346,10 @@ public class RegistrationManager {
                 highest = value;
             }
         }
+        for (int i = 0; i < cancelledCount; i++) {
+            int value = Integer.parseInt(cancelled[i].getRegId().substring(1));
+            if (value > highest) highest = value;
+        }
         return String.format("R%03d", highest + 1);
     }
 
@@ -331,6 +376,10 @@ public class RegistrationManager {
             throws InvalidEventDataException, StorageFullException {
         if (r == null) {
             throw new InvalidEventDataException("Registration cannot be null");
+        }
+        if (r.getCancelledOn() != null) {
+            if (um.findById(r.getStudentId()) instanceof Student) archive(r);
+            return;
         }
         if (findRegistration(r.getStudentId(), r.getEventId()) != null) {
             throw new InvalidEventDataException("Duplicate registration for student "

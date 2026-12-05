@@ -239,6 +239,7 @@ public class EventManager {
 
     private boolean matches(Event e, String lowerKeyword) {
         return e.getTitle().toLowerCase().contains(lowerKeyword)
+                || e.getClub().toLowerCase().contains(lowerKeyword)
                 || e.getDescription().toLowerCase().contains(lowerKeyword)
                 || e.getVenue().toLowerCase().contains(lowerKeyword)
                 || e.getCategory().toLowerCase().contains(lowerKeyword);

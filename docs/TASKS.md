@@ -256,6 +256,10 @@ the student scope is complete).
 | Q7 | **Repo restructure completed 4 Dec 2026** (src→backend/src, docs/scripts/config folders, script-relative paths) — see docs/RESTRUCTURING_REPORT.md. No action needed; noted here for team awareness. | done | — |
 
 ### Phase 8 — Student UI redesign (3 Dec 2026)
+- [x] Rename the student assistant to Ask EVA (5 Dec 2026).
+- [x] Replace the student interface with all 10 Student Account v2 pages from `design-reference/student-v2`.
+- [x] Connect event discovery, registration and cancellation, calendar, EVA, requests, inbox, profile and settings to the Java APIs.
+- [x] Verify student workflows in Edge, compare all pages with the rendered reference HTML, and check legacy-file loading, persistence and role permissions.
 - [x] All 5 Regular User design references implemented (event feed, dashboard, calendar, Ask CampusPulse, submit event request) + shell (navy 256px sidebar w/ icons + gold active, topbar w/ Playfair title/subtitle + theme toggle + pill user chip) in css/student.css + pages — no Tailwind/CDN, self-hosted fonts
 - [x] Backend extensions: Event.endTime + submitterId (optional 14th/15th events.txt fields, back-compat), "Community / Social" category, `EventManager.submitEventRequest`/`getRequestsByStudent`, `POST/GET /api/me/requests`, feed `when=week|all`, dashboard nextEvent/requestCounts/upcomingEvents, admin pending names student submitters
 - [x] Tests: `Phase8StudentTest` **26/26** (submission rules, ownership/visibility, admin approval lifecycle, end-time + submitter persistence, new filters); full regression re-run — P3 47, P4 38, P5.5 25, P6A 37, P6B 53, P6C 51, P6D 32, P7 24 — all PASS

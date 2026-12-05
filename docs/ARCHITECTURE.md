@@ -10,7 +10,7 @@ HTML5 + CSS3 + Vanilla JavaScript):
 +-----------------------------------------------------------+
 |  FRONTEND (HTML5 / CSS3 / vanilla JavaScript)             |
 |  Screens: Login, Event Feed, Event Details, My Calendar,  |
-|  Create Event, Admin Panel, Ask CampusPulse, Dashboard    |
+|  Create Event, Admin Panel, Ask EVA, Dashboard    |
 +-----------------------------+-----------------------------+
                               |  fetch() HTTP + JSON
                               v
@@ -261,3 +261,17 @@ block ordinary traffic meanwhile. Recommended approach for Phase 6B:
 - No Telegram bot in the core; if the bonus is attempted, it would be an
   extra class in `ai/` or a small `telegram/` package that only creates
   drafts, decided after the 5 Dec checkpoint.
+
+## Student Account v2
+
+Student sign-in and existing student bookmarks route to the ten static pages
+in `frontend/student/`. They use the CampusPulse session cookie and the same
+Java API as the original web frontend. The student pages use locally compiled
+reference Tailwind styles and the existing self-hosted Inter, Playfair Display,
+and Material Symbols fonts. The application serves these assets without a
+Tailwind or font CDN. Authentication and administrator pages continue to use
+the existing hash router.
+
+Optional trailing text-file fields store preferences, request metadata,
+competition team fees, and cancellation dates. Legacy rows still load.
+Cancellation history uses an array separate from active registrations.

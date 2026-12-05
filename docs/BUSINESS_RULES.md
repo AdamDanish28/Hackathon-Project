@@ -11,7 +11,7 @@ it applies to, the check, and which exception is thrown when it fails.
 | Browse, filter, search, view, translate events (Approved only) | Yes |
 | Register / cancel own registration | Yes |
 | View My Calendar, set reminders, export .ics | Yes |
-| Ask CampusPulse, read weekly summary | Yes |
+| Ask EVA, read weekly summary | Yes |
 | Create, edit or delete events | **No** → `UnauthorizedActionException` |
 | View other students' registrations | **No** → `UnauthorizedActionException` |
 | Approve events / manage users | **No** → `UnauthorizedActionException` |
@@ -133,7 +133,7 @@ Cancellation rules:
 |---|---|
 | 1 | Only the announcement text an admin chooses to paste is sent to the AI. No passwords, no other personal data. |
 | 2 | The AI reply for the extractor must match the fixed format `TITLE\|DATE\|TIME\|VENUE\|CATEGORY\|FEE\|CAPACITY\|DEADLINE\|NOTES` — otherwise `AIResponseException` → keyword fallback. |
-| 3 | Ask CampusPulse answers only from events stored in the app ("If the answer is not there, say so") — never invents events. |
+| 3 | Ask EVA answers only from events stored in the app ("If the answer is not there, say so") — never invents events. |
 | 4 | Translation keeps names, dates and venues unchanged. |
 | 5 | AI failure of any kind never crashes the app: fallback → the admin/user finishes the task manually. |
 | 6 | API key and model come from `config.txt`; never hardcoded. |
@@ -158,3 +158,19 @@ Cancellation rules:
 Note: the plan's 12 business rules are all covered here — permissions (rules 1–2),
 capacity/deadline/duplicate (3–5), payment (6), competition team (7), past events (8),
 required fields (9), login (10), clash (11), reminders (12).
+
+## Student Account v2
+
+- Students update only their own account. Changing a password requires the
+  current password. Profile, theme, language, reminder default, notification
+  preferences and read state persist across visits.
+- A web cancellation releases the seat and removes the event from the active
+  calendar. The student's cancelled tab retains the entry. Cancelled entries
+  do not count for capacity, clashes or active registration totals.
+- A student can see their own payment references and teams in registration
+  history. Those values are excluded from public event and admin lists.
+- The optional competition price is per team and defaults to zero for legacy
+  events. Registration records a booking. The app does not collect fees.
+- The v2 proposal form requires a lead organizer, UM contact address,
+  expected attendance of 5?500, a description, and a valid start/end range.
+  The Java request endpoint retains compatibility with older callers.

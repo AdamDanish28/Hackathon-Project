@@ -401,7 +401,7 @@ public class AIAssistant {
                                  String[] historyUser,
                                  String[] historyAssistant)
             throws AIServiceException, AIResponseException {
-        String system = "You are Ask CampusPulse, a helper that answers "
+        String system = "You are EVA, a helper that answers "
                 + "questions about university campus events. Use ONLY the "
                 + "event information given in the user's message. If the "
                 + "answer is not in that information, say clearly that the "

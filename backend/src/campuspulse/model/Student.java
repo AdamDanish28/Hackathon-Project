@@ -9,6 +9,12 @@ public class Student extends User {
     private String interests;   // e.g. "coding,sports" - used to highlight
                                 // matching events in the feed (light feature)
 
+    private StudentPreferences preferences = new StudentPreferences();
+
+    public StudentPreferences getPreferences() {
+        return preferences;
+    }
+
     public Student(String id, String name, String password, String interests) {
         super(id, name, password);
         this.interests = interests;
@@ -29,15 +35,14 @@ public class Student extends User {
 
     @Override
     public String getRoleDescription() {
-        return "Student - browse, search, register and ask CampusPulse";
+        return "Student - browse, search, register and ask EVA";
     }
 
     @Override
     public String[] getMenuItems() {
         return new String[] {
-            "Event Feed",
-            "My Calendar",
-            "Ask CampusPulse"
+            "Home", "Explore Events", "My Registrations", "My Calendar",
+            "Submit Event Request", "Ask EVA", "Notifications", "My Profile", "Settings"
         };
     }
 

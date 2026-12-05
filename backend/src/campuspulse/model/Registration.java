@@ -25,6 +25,11 @@ public class Registration {
     private String reminder;    // NONE / 1H / 1D / 3D
     private String paymentRef;  // paid events only, else "-"
     private String teamName;    // competitions only, else "-"
+    private LocalDate cancelledOn;
+
+    public LocalDate getCancelledOn() { return cancelledOn; }
+    public void setCancelledOn(LocalDate value) { cancelledOn = value; }
+
     private int teamSize;       // competitions only, else 0
 
     public Registration(String regId, String studentId, String eventId, LocalDate date,
@@ -100,7 +105,8 @@ public class Registration {
      */
     public String getFileLine() {
         return regId + "|" + studentId + "|" + eventId + "|" + date
-                + "|" + reminder + ";" + paymentRef + ";" + teamName + ";" + teamSize;
+                + "|" + reminder + ";" + paymentRef + ";" + teamName + ";" + teamSize
+                + (cancelledOn == null ? "" : "|" + cancelledOn);
     }
 
     // ----- simple getters and setters -----

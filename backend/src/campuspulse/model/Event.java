@@ -30,6 +30,23 @@ public abstract class Event {
     public static final String STATUS_APPROVED = "APPROVED";
     public static final String STATUS_REJECTED = "REJECTED";
 
+    private String requestOrganizer = "";
+    private String requestEmail = "";
+    private String submittedOn = "";
+    private String revisedOn = "";
+
+    public void setRequestContact(String organizer, String email, String submittedOn) {
+        this.requestOrganizer = organizer;
+        this.requestEmail = email;
+        this.submittedOn = submittedOn;
+    }
+
+    public String getRequestOrganizer() { return requestOrganizer; }
+    public String getRequestEmail() { return requestEmail; }
+    public String getSubmittedOn() { return submittedOn; }
+    public String getRevisedOn() { return revisedOn; }
+    public void setRevisedOn(String value) { revisedOn = value; }
+
     private String id;          // e.g. E001
     private String title;
     private String club;        // the club that owns this event
@@ -156,6 +173,10 @@ public abstract class Event {
     // ----- abstract methods: each event subclass provides these -----
 
     /** "Free", "RM15.00" or a competition variant - shown on cards. */
+    public double getRegistrationPrice() {
+        return 0;
+    }
+
     public abstract String getFeeDisplay();
 
     /** Runs this event type's own registration rules. */

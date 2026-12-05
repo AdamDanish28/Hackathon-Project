@@ -1,5 +1,5 @@
 ﻿/**
- * CampusPulse Ask CampusPulse page (Phase 8 redesign).
+ * Ask EVA page (Phase 8 redesign).
  *
  * Layout from design-references/Regular User/campuspulse_ask_campuspulse:
  * chat workspace (navy user bubbles, gold-icon AI bubbles), a
@@ -41,7 +41,7 @@ const AskPage = (() => {
 
     function buildWorkspace() {
         const workspace = UI.el("section", "ask-workspace");
-        workspace.setAttribute("aria-label", "CampusPulse AI conversation");
+        workspace.setAttribute("aria-label", "Ask EVA conversation");
 
         const header = UI.el("div", "ask-header");
         const id = UI.el("div", "ask-header-id");
@@ -49,7 +49,7 @@ const AskPage = (() => {
         iconTile.appendChild(UI.icon("auto_awesome"));
         id.appendChild(iconTile);
         const titles = UI.el("div", "ask-header-titles");
-        titles.appendChild(UI.el("span", "cp-title-md", "CampusPulse Guide"));
+        titles.appendChild(UI.el("span", "cp-title-md", "Ask EVA"));
         titles.appendChild(UI.el("span", "cp-body-sm",
             "Answers strictly from approved UM club events"));
         id.appendChild(titles);

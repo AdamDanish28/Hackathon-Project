@@ -125,6 +125,14 @@ public class SessionManager {
     // ----- chat history (Ask CampusPulse, Phase 6B) -----
 
     /** The session's user-side chat history (exact size, may be empty). */
+    public void clearChatHistory(String token) {
+        int index = indexOf(token);
+        if (index < 0) return;
+        chatHistoryCount[index] = 0;
+        chatHistoryUser[index] = null;
+        chatHistoryAssistant[index] = null;
+    }
+
     public String[] getChatHistoryUser(String token) {
         int i = indexOf(token);
         if (i < 0) {

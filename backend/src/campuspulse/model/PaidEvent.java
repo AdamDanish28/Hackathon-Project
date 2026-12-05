@@ -21,6 +21,11 @@ public class PaidEvent extends Event {
         this.fee = fee;
     }
 
+    @Override
+    public double getRegistrationPrice() {
+        return fee;
+    }
+
     public double getFee() {
         return fee;
     }

@@ -99,7 +99,7 @@ public class FileManager {
                 continue;   // blank line - harmless
             }
             try {
-                String[] f = line.split("\\|");
+                String[] f = line.split("\\|", -1);
                 if (f.length < 5) {
                     throw new InvalidFileFormatException(
                             "users.txt line " + (i + 1) + ": expected 5 fields, got "
@@ -117,7 +117,9 @@ public class FileManager {
 
                 User user;
                 if (type.equals("STU")) {
-                    user = new Student(id, name, password, extra);
+                    Student student = new Student(id, name, password, extra);
+                    student.getPreferences().load(f);
+                    user = student;
                 } else if (type.equals("CLUB")) {
                     user = new ClubAdmin(id, name, password, extra);
                 } else if (type.equals("SYS")) {
@@ -157,8 +159,8 @@ public class FileManager {
 
     /** Builds the right Event subclass from one line. */
     private Event parseEventLine(String line, int lineNumber)
-            throws InvalidFileFormatException {
-        String[] f = line.split("\\|");
+            throws InvalidFileFormatException, InvalidEventDataException {
+        String[] f = line.split("\\|", -1);
         if (f.length < 13) {
             throw new InvalidFileFormatException(
                     "events.txt line " + lineNumber + ": expected 13 fields, got "
@@ -178,6 +180,7 @@ public class FileManager {
             String status = f[10].trim();
             String extra = f[11];
             String description = (f.length > 12) ? f[12] : "";
+            if (f.length > 20 && f[20].equals("escaped")) description = decodeDescription(description);
 
             Event event;
             if (type.equals("FREE")) {
@@ -212,6 +215,14 @@ public class FileManager {
                 if (!submitter.isEmpty() && !submitter.equals("-")) {
                     event.setSubmitterId(submitter);
                 }
+            }
+            if (f.length > 17) {
+                event.setRequestContact(f[15].equals("-") ? "" : f[15],
+                        f[16].equals("-") ? "" : f[16], f[17]);
+            }
+            if (f.length > 18) event.setRevisedOn(f[18]);
+            if (event instanceof CompetitionEvent competition && f.length > 19 && !f[19].isBlank()) {
+                competition.setTeamFee(Double.parseDouble(f[19]));
             }
             return event;
         } catch (java.time.format.DateTimeParseException e) {
@@ -272,7 +283,7 @@ public class FileManager {
                 continue;
             }
             try {
-                String[] f = line.split("\\|");
+                String[] f = line.split("\\|", -1);
                 if (f.length < 5) {
                     throw new InvalidFileFormatException(
                             "registrations.txt line " + (i + 1) + ": expected 5 fields, got "
@@ -300,6 +311,13 @@ public class FileManager {
                 }
                 Registration r = new Registration(f[0].trim(), f[1].trim(),
                         f[2].trim(), date, reminder, paymentRef, teamName, teamSize);
+                if (f.length > 5 && !f[5].isBlank()) {
+                    try {
+                        r.setCancelledOn(LocalDate.parse(f[5]));
+                    } catch (java.time.format.DateTimeParseException e) {
+                        throw new InvalidFileFormatException("Invalid cancellation date");
+                    }
+                }
                 rm.addLoadedRegistration(r, um, em);
             } catch (InvalidFileFormatException | InvalidEventDataException
                     | StorageFullException e) {
@@ -341,6 +359,9 @@ public class FileManager {
             regsText.append(rm.getRegistrations()[i].getFileLine())
                     .append(System.lineSeparator());
         }
+        for (Registration registration : rm.getCancelledRegistrations()) {
+            regsText.append(registration.getFileLine()).append(System.lineSeparator());
+        }
         Files.writeString(Path.of(registrationsFile), regsText.toString());
     }
 
@@ -360,7 +381,8 @@ public class FileManager {
         }
         return type + "|" + sanitize(u.getId()) + "|" + sanitize(u.getName()) + "|"
                 + sanitize(u.getPassword()) + "|" + sanitize(extra) + "|"
-                + sanitize(u.getEmail());
+                + sanitize(u.getEmail()) + (u instanceof Student student
+                        ? student.getPreferences().fileFields() : "");
     }
 
     /** Builds one events.txt line for any Event subclass. */
@@ -380,7 +402,10 @@ public class FileManager {
                 + sanitize(e.getVenue()) + "|" + sanitize(e.getCategory()) + "|"
                 + e.getCapacity() + "|" + e.getDeadline() + "|" + e.getStatus()
                 + "|" + sanitize(e.getExtraFileField()) + "|"
-                + sanitize(e.getDescription()) + "|" + end + "|" + submitter;
+                + encodeDescription(e.getDescription()) + "|" + end + "|" + submitter
+                + "|" + sanitize(e.getRequestOrganizer()) + "|" + sanitize(e.getRequestEmail())
+                + "|" + e.getSubmittedOn() + "|" + e.getRevisedOn()
+                + "|" + (e instanceof CompetitionEvent ? e.getRegistrationPrice() : "") + "|escaped";
     }
 
     // =================================================================
@@ -407,8 +432,7 @@ public class FileManager {
                 continue;
             }
             LocalDateTime start = LocalDateTime.of(e.getDate(), e.getTime());
-            // events are assumed to last 2 hours (same assumption as the clash check)
-            LocalDateTime end = start.plusHours(2);
+            LocalDateTime end = start.plusMinutes(e.durationMinutes());
             text.append("BEGIN:VEVENT\r\n");
             text.append("UID:").append(regs[i].getRegId()).append("@campuspulse\r\n");
             text.append("SUMMARY:").append(escapeIcsText(e.getTitle())).append("\r\n");
@@ -443,7 +467,31 @@ public class FileManager {
         if (s == null) {
             return "-";
         }
-        return s.replace("|", "/").trim().isEmpty() ? "-" : s.replace("|", "/");
+        String value = s.replace('|', '/').replace('\r', ' ').replace('\n', ' ');
+        return value.trim().isEmpty() ? "-" : value;
+    }
+
+    /** Encodes description line breaks without changing how older rows are read. */
+    private String encodeDescription(String description) {
+        if (description == null) return "";
+        return description.replace("|", "/").replace("\\", "\\\\")
+                .replace("\r", "\\r").replace("\n", "\\n");
+    }
+
+    private String decodeDescription(String description) {
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < description.length(); i++) {
+            char current = description.charAt(i);
+            if (current == '\\' && i + 1 < description.length()) {
+                char escaped = description.charAt(++i);
+                if (escaped == 'r') text.append('\r');
+                else if (escaped == 'n') text.append('\n');
+                else text.append(escaped);
+            } else {
+                text.append(current);
+            }
+        }
+        return text.toString();
     }
 
     /**

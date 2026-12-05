@@ -258,7 +258,7 @@ All storage is **plain arrays + counters**; all loops are plain `for`.
 
 **Not designed yet** — the frontend tool is undecided (Q1). When decided, each of the
 eight screens (Login, Event Feed, Event Details, My Calendar, Create Event, Admin
-Panel, Ask CampusPulse, Dashboard) becomes one class/file that ONLY:
+Panel, Ask EVA, Dashboard) becomes one class/file that ONLY:
 - collects input,
 - calls one backend manager method,
 - shows the result or `catch (CampusPulseException e) { show e.getMessage(); }`.
@@ -276,3 +276,16 @@ No business rules live in the UI.
 | 5 | AIAssistant, AIResult, AIFallback |
 | 6–8 | The eight UI screen classes (frontend tool decided by then) |
 | 9 | No new classes: README, video, report |
+
+## Student Account v2 additions
+
+| Class | Responsibilities |
+|---|---|
+| `StudentPreferences` | Validates optional profile and preference fields and stores notification read/dismiss state in array-backed records. `load`, `update`, `mark` and `fileFields` support the web API and text persistence. |
+| `StudentNotice` | One derived inbox entry with an ID, category, title, message, date and related event ID. |
+| `Student` | Owns `StudentPreferences`, exposed through `getPreferences()`. |
+| `Event` | Stores independent request organizer, contact and submission date, plus an event revision timestamp. `getRegistrationPrice()` is overridden by paid and competition events. |
+| `CompetitionEvent` | Validates an optional per-team fee through `setTeamFee()`; team-name and team-size validation still applies. |
+| `Registration` and `RegistrationManager` | Store cancellation dates and keep a separate archive array. The web cancellation flow calls `cancelKeepingHistory()`, and the student history endpoint uses `getCancelledByStudent()`. |
+| `SessionManager` | `clearChatHistory()` resets the bounded EVA conversation for the active session. |
+| `ApiRouter` | Validates student account writes, filters the approved feed, derives each student's inbox, and returns their account, registration and EVA data. |

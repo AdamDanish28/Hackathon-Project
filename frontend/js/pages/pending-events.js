@@ -154,6 +154,8 @@ const PendingEventsPage = (() => {
             ["Capacity", String(event.capacity)],
             ["Description", event.description || "-"]
         ];
+        if (event.requestOrganizer) rows.push(["Lead organizer", event.requestOrganizer]);
+        if (event.requestEmail) rows.push(["UM contact email", event.requestEmail]);
         if (event.teamMin !== undefined) {
             rows.push(["Team size", event.teamMin + "\u2013" + event.teamMax]);
             rows.push(["Prize", event.prize]);

@@ -1,0 +1,77 @@
+package campuspulse.model;
+
+import campuspulse.exception.InvalidEventDataException;
+
+/** Optional account columns appended to the original student record. */
+public class StudentPreferences {
+    public static final String[] KEYS = { "major", "faculty", "matric", "language", "theme",
+        "reminder", "eventReminders", "registrationUpdates", "eventUpdates" };
+    private final String[] values = { "", "", "", "en", "light", "1D", "true", "true", "true" };
+    private final String[] seen = new String[6000];
+    private int seenCount;
+
+    public String get(int index) { return values[index]; }
+
+    public void load(String[] fields) {
+        for (int i = 0; i < values.length && i + 6 < fields.length; i++) values[i] = fields[i + 6];
+        if (fields.length > 15) {
+            for (String entry : fields[15].split(",")) {
+                if (entry.length() > 1) mark(entry.substring(1), entry.startsWith("D"));
+            }
+        }
+    }
+
+    public String fileFields() {
+        StringBuilder result = new StringBuilder("|" + String.join("|", values) + "|");
+        for (int i = 0; i < seenCount; i++) {
+            if (i > 0) result.append(',');
+            result.append(seen[i]);
+        }
+        return result.toString();
+    }
+
+    public void update(String[] changes) throws InvalidEventDataException {
+        for (int i = 0; i < changes.length; i++) {
+            String value = changes[i];
+            if (value == null) continue;
+            boolean valid = switch (i) {
+                case 3 -> value.equals("en") || value.equals("ms");
+                case 4 -> value.equals("light") || value.equals("dark");
+                case 5 -> Registration.isValidReminder(value);
+                case 6, 7, 8 -> value.equals("true") || value.equals("false");
+                default -> value.length() <= 120 && !value.matches("(?s).*[\r\n].*");
+            };
+            if (!valid) throw new InvalidEventDataException("Invalid value for " + KEYS[i]);
+        }
+        for (int i = 0; i < changes.length; i++) {
+            if (changes[i] != null) values[i] = changes[i].trim().replace('|', '/');
+        }
+    }
+
+    private int indexOf(String id) {
+        for (int i = 0; i < seenCount; i++) {
+            if (seen[i].substring(1).equals(id)) return i;
+        }
+        return -1;
+    }
+
+    public boolean isRead(String id) { return indexOf(id) >= 0; }
+
+    public boolean isDismissed(String id) {
+        int index = indexOf(id);
+        return index >= 0 && seen[index].startsWith("D");
+    }
+
+    public void mark(String id, boolean dismiss) {
+        int index = indexOf(id);
+        if (index >= 0) {
+            if (dismiss) seen[index] = "D" + id;
+            return;
+        }
+        if (seenCount == seen.length) {
+            for (int i = 1; i < seenCount; i++) seen[i - 1] = seen[i];
+            seenCount--;
+        }
+        seen[seenCount++] = (dismiss ? "D" : "R") + id;
+    }
+}

@@ -104,6 +104,8 @@ const EventFormPage = (() => {
             "e.g. 4", true, "1", "100", "1"));
         compWrap.appendChild(field("Prize", "prize", "text",
             "e.g. RM500", false));
+        compWrap.appendChild(field("Fee per team (RM, optional)", "teamFee", "number",
+            "0.00", false, "0", "100000", "0.01"));
         form.appendChild(compWrap);
 
         // ---- date / time / place ----
@@ -415,6 +417,7 @@ const EventFormPage = (() => {
             setValue("teamMin", event.teamMin);
             setValue("teamMax", event.teamMax);
             setValue("prize", event.prize);
+            setValue("teamFee", event.registrationPrice || "");
         }
     }
 
@@ -470,6 +473,7 @@ const EventFormPage = (() => {
             body.teamMin = getValue("teamMin");
             body.teamMax = getValue("teamMax");
             body.prize = getValue("prize");
+            body.teamFee = getValue("teamFee");
         }
 
         submit.disabled = true;

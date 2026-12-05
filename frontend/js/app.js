@@ -90,7 +90,7 @@
             { label: "Dashboard", path: "/dashboard", icon: "dashboard" },
             { label: "Event Feed", path: "/events", icon: "explore" },
             { label: "My Calendar", path: "/calendar", icon: "calendar_month" },
-            { label: "Ask CampusPulse", path: "/ask", icon: "auto_awesome" },
+            { label: "Ask EVA", path: "/ask", icon: "auto_awesome" },
             { label: "Submit Event Request", path: "/submit-request", icon: "post_add" },
             { label: "Profile", path: "/profile", icon: "account_circle" }
         ],
@@ -311,6 +311,21 @@
         return "Guest";
     }
 
+    function openStudentPage() {
+        const routes = {
+            "/events": "explore-events", "/calendar": "my-calendar",
+            "/ask": "ask-eva", "/profile": "my-profile",
+            "/submit-request": "submit-event-request",
+            "/my-registrations": "my-registrations",
+            "/notifications": "notifications", "/settings": "settings"
+        };
+        const path = CampusPulseRouter.currentPath();
+        const eventId = path.startsWith("/event/") && path.slice(7);
+        const page = eventId ? "event-details" : (routes[path] || "home");
+        window.location.replace("/student/" + page + ".html"
+            + (eventId ? "?id=" + encodeURIComponent(eventId) : ""));
+    }
+
     /** Landing page per role (from the backend-confirmed role). */
     function homePathFor(role) {
         if (role === "CLUB_ADMIN") {
@@ -349,6 +364,10 @@
         window.LoginPage.show({
             onSuccess: (user) => {
                 currentUser = user;
+                if (user.role === "STUDENT") {
+                    openStudentPage();
+                    return;
+                }
                 document.body.classList.remove("login-dark");
                 toast("Welcome, " + user.name + "!", "success");
                 CampusPulseRouter.replace(homePathFor(user.role));
@@ -577,6 +596,10 @@
             currentUser = null;
         }
 
+        if (currentUser && currentUser.role === "STUDENT") {
+            openStudentPage();
+            return;
+        }
         if (currentUser) {
             renderShell();
             if (CampusPulseRouter.currentPath() === "/"

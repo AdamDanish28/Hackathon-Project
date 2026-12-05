@@ -14,6 +14,7 @@ public class CompetitionEvent extends Event {
 
     private int teamMin;     // minimum team size, e.g. 2
     private int teamMax;     // maximum team size, e.g. 4
+    private double teamFee;
     private String prize;    // e.g. "RM500"
 
     public CompetitionEvent(String id, String title, String club, String venue,
@@ -25,6 +26,18 @@ public class CompetitionEvent extends Event {
         this.teamMin = teamMin;
         this.teamMax = teamMax;
         this.prize = prize;
+    }
+
+    @Override
+    public double getRegistrationPrice() {
+        return teamFee;
+    }
+
+    public void setTeamFee(double fee) throws InvalidEventDataException {
+        if (!Double.isFinite(fee) || fee < 0 || fee > 100000) {
+            throw new InvalidEventDataException("Competition fee must be between RM0 and RM100,000");
+        }
+        teamFee = fee;
     }
 
     public int getTeamMin() {

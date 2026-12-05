@@ -307,6 +307,21 @@ Automated in `Phase7LoginTest` (run `java -cp out campuspulse.server.Phase7Login
 
 ### 10m. Phase 8 Student UI (3 Dec 2026)
 
+Ask EVA rename regression run (5 Dec 2026): Java 25 compilation passed. Phases 3, 4, 5.5, 5C (simulated), 5D, 6A–6D, 7 and 8 passed with zero failures. Phase 5B returned HTTP 200 from ILMU.
+
+**Student Account v2 verification (5 Dec 2026)**
+
+| Check | Result |
+|---|---|
+| Java 25 and existing regression suites | PASS, 426 assertions including simulated AI |
+| Visual review in Edge at 1440 × 1024 | PASS, all ten pages compared with the rendered reference HTML. The supplied folder contained HTML only. |
+| Mobile viewport in Edge at 390 × 844 | PASS, all ten pages render without horizontal overflow |
+| Browser workflows against isolated text files | PASS, including navigation, discovery filters, free/paid/team registration, cancellation, reminders and ICS export, EVA reset, request review, inbox actions, profile, password and settings |
+| Access control | PASS, protected endpoints enforce student roles and session ownership |
+| Fresh server load after browser workflow | PASS, profile, password, preferences, requests, registrations, cancellation history, reminders, payment/team fields and inbox state recovered from text files |
+| Text round trip and calendar duration | PASS, competition fee and multiline description survive reload, and ICS export uses the stored event end time |
+| AI outage | PASS, the browser test simulated an outage for the weekly summary, translation and EVA fallback paths |
+
 Automated in `Phase8StudentTest` (run `java -cp out campuspulse.server.Phase8StudentTest`, isolated temp data, no AI):
 
 | ID | Steps | Expected | Result |
