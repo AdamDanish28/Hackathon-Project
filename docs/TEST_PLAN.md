@@ -353,3 +353,10 @@ Automated in `Phase8StudentTest` (run `java -cp out campuspulse.server.Phase8Stu
 - Visually compared all four Stage 1 references in Edge at 1440 × 1024 using the verified catalogue. Checked live filtering, selected icons, option counts, internal scrolling, clear and toggle controls, Escape, outside click, and keyboard selection.
 - Verified all stages at a compact 1024 × 600 desktop viewport, popup bounds at 1366 × 768 and 1280 × 720, and a bounded popup in a scrollable 360 × 480 viewport.
 - Verified required-field recovery, Back navigation, skip confirmation cancellation, completion, and durable catalogue and manual entries after a fresh Java server load. All 426 existing regression assertions passed.
+
+## Club Admin v1 verification
+
+- Java regression suites passed 426 checks. Phase 5B reached the live ILMU API successfully.
+- Compared all ten Club Admin pages with the rendered reference HTML in Edge at 1440 × 1024.
+- Tested immediate student visibility, same-club and cross-club permissions, manual enrollment, duplicate rejection, participant removal, CSV and ICS downloads, rescheduling and student conflicts, cancellation, hard deletion, moderation, analytics, EVA fallback, profile and settings.
+- Started a second server from the isolated files and verified shared club profile, theme, inbox read state, cancelled event history, student notices and calendar. Verified System Admin can reassign a Club Admin.

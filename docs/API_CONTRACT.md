@@ -282,11 +282,11 @@ profile — a club is never accepted from the browser).
 
 | | |
 |---|---|
-| Purpose | Create an event (always PENDING; club forced from the admin's profile) |
+| Purpose | Publish an event immediately; the club comes from the administrator account |
 | Role | CLUB_ADMIN |
 | Request | `{type,title,category,date,time,venue,capacity,deadline,description}` + `fee` (PAID) or `teamMin,teamMax,prize` (COMPETITION) |
 | Response data | the created event, HTTP 201 |
-| Backend | `EventManager.createEvent(user, event)` (validates, sets PENDING, forces own club), `FileManager.saveAll` |
+| Backend | `EventManager.createEvent(user, event)` (validates, sets APPROVED, forces own club), `FileManager.saveAll` |
 | Errors | 400 INVALID_INPUT (missing/malformed fields, no CSRF), 401, 403, 409 BUSINESS_RULE (Java validation: capacity, deadline, category) |
 
 ### GET/PUT/DELETE /api/club/events/{id}
@@ -296,7 +296,7 @@ profile — a club is never accepted from the browser).
 | Purpose | View / edit / delete one own-club event |
 | Role | CLUB_ADMIN; ownership checked in Java (`updateEvent`/`deleteEvent` throw UnauthorizedActionException for other clubs; GET returns 404 for other clubs' events) |
 | PUT request | same shape as create; the event ID is preserved |
-| PUT effect | status resets to PENDING (re-approval rule, in Java); registrations preserved |
+| PUT effect | Published edits take effect immediately and preserve registrations |
 | DELETE effect | event removed + its registrations removed (`RegistrationManager.removeByEvent`) so registrations.txt stays consistent |
 | Errors | 401, 403, 404 (unknown/other-club), 405, 409 (invalid edit data) |
 
@@ -375,7 +375,7 @@ role (403 otherwise). Statistics are computed in Java over the real arrays.
 | Purpose | GET: full event details for review. PUT: approve or reject |
 | Role | SYSTEM_ADMIN |
 | PUT request | `{"status":"APPROVED"}` or `{"status":"REJECTED"}` |
-| Rules | only PENDING events can be decided (Java guard -> 409 otherwise); permission via `EventManager.setStatus` (System Admin only); rejected events stay hidden from students; the owning club admin sees the new status and can edit+resubmit (edit resets to PENDING) |
+| Rules | Pending events can be approved or rejected. Published club events can be rejected. Permission via `EventManager.setStatus` (System Admin only); rejected events stay hidden from students; the owning club admin sees the moderation status |
 | Errors | 400 INVALID_INPUT (bad status / missing CSRF), 401, 403, 404, 409 |
 
 ### GET /api/admin/users, DELETE /api/admin/users/{id}
@@ -507,3 +507,13 @@ and `custom`. Event responses include `remainingSeats` and numeric
 `teamFee`. `POST /api/me/requests` accepts `organizer` and `contactEmail`;
 those contact fields are available to System Admin reviewers only.
 `GET /api/ai/weekly-summary?refresh=true` refreshes the cached summary.
+
+## Club Admin v1 endpoints
+
+- GET /api/club/workspace returns the assigned club, administrators, account preferences, events, Java-computed analytics and inbox.
+- PUT /api/club/workspace updates account preferences, password or permitted club profile fields.
+- GET /api/club/participants?eventId=...&q=... searches student names and IDs after verifying event ownership. POST adds an existing student. DELETE takes eventId, regId and reason.
+- GET/PUT /api/club/notifications reads the inbox or marks an ID (or all) as read.
+- GET/POST/DELETE /api/club/eva reads, sends or clears the session conversation. Context contains authorized events and aggregate club statistics.
+- GET /api/club/export accepts format=analytics, registrations or ics. Registration CSV requires the owned eventId.
+- PUT /api/admin/clubs updates a club identity or assigns an existing Club Admin. Student event requests retain the System Admin approval workflow.

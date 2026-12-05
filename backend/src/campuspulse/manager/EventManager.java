@@ -50,7 +50,7 @@ public class EventManager {
     /**
      * Adds an event created by a user. Enforces: only a Club Admin
      * can create events, only for their own club, the data must be
-     * valid, and new events always start PENDING (BUSINESS_RULES.md).
+     * valid, and events are published immediately.
      * Returns the event so the caller can show it.
      */
     public Event createEvent(User actingUser, Event e)
@@ -65,7 +65,7 @@ public class EventManager {
         // so an admin can never create an event for another club.
         e.setClub(admin.getClub());
         e.validateCommonData();
-        e.setStatus(Event.STATUS_PENDING);
+        e.setStatus(Event.STATUS_APPROVED);
         addEvent(e);
         return e;
     }
@@ -117,7 +117,7 @@ public class EventManager {
     /**
      * Edits (replaces) an event. Only the owning Club Admin can edit
      * their own club's event, and the new data must still be valid.
-     * Status resets to PENDING so a System Admin re-checks the change.
+     * Existing publication or moderation status is preserved.
      */
     public void updateEvent(User actingUser, Event updated)
             throws UnauthorizedActionException, InvalidEventDataException,
@@ -133,7 +133,10 @@ public class EventManager {
         }
         updated.setClub(existing.getClub());
         updated.validateCommonData();
-        updated.setStatus(Event.STATUS_PENDING);
+        if (Event.STATUS_CANCELLED.equals(existing.getStatus())) {
+            throw new InvalidEventDataException("Cancelled events cannot be edited");
+        }
+        updated.setStatus(existing.getStatus());
         // copy the edited event into the same array slot
         for (int i = 0; i < eventCount; i++) {
             if (events[i].getId().equals(updated.getId())) {

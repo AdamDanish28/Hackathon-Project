@@ -60,7 +60,7 @@ const AllEventsPage = (() => {
         const sel = UI.el("select", "select");
         sel.setAttribute("aria-label", "Filter by approval status");
         const pairs = [["", "All statuses"], ["PENDING", "Pending"],
-            ["APPROVED", "Approved"], ["REJECTED", "Rejected"]];
+            ["APPROVED", "Approved"], ["REJECTED", "Rejected"], ["CANCELLED", "Cancelled"]];
         for (const p of pairs) {
             const opt = UI.el("option", null, p[1]);
             opt.value = p[0];
@@ -192,6 +192,9 @@ const AllEventsPage = (() => {
             actions.appendChild(UI.button("Approve", "primary", () => {
                 decide(event, "APPROVED");
             }, "btn-sm"));
+        }
+        if (event.status === "PENDING"
+                || (event.status === "APPROVED" && !event.submitterId && event.club !== "INDEPENDENT")) {
             actions.appendChild(UI.button("Reject", "danger", () => {
                 decide(event, "REJECTED");
             }, "btn-sm"));
@@ -271,7 +274,7 @@ const AllEventsPage = (() => {
         if (status === "PENDING") {
             return UI.badge("Pending review", "warning");
         }
-        return UI.badge("Rejected", "error");
+        return UI.badge(status === "CANCELLED" ? "Cancelled" : "Rejected", "error");
     }
 
     function friendly(err) {

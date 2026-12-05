@@ -1,12 +1,7 @@
 /**
  * CampusPulse Club Management page (Phase 6D).
  *
- * Read-only club overview derived from the existing architecture
- * (clubs live in the ClubAdmin.club and Event.club fields - there is
- * no separate Club class, by design). Shows each club's admins,
- * event count and registration count. Creating clubs / reassigning
- * admins is NOT supported by the existing requirements, so this page
- * stays informational (documented limitation).
+ * Shows each club?s assignments and activity for System Admins.
  */
 
 /* global CampusPulseApi, CampusPulseUI, CampusPulseRouter */
@@ -54,7 +49,7 @@ const ClubManagementPage = (() => {
         const head = UI.el("thead");
         const headRow = UI.el("tr");
         for (const column of ["Club", "Admins", "Events",
-                "Registrations"]) {
+                "Registrations", "Actions"]) {
             headRow.appendChild(UI.el("th", null, column));
         }
         head.appendChild(headRow);
@@ -67,11 +62,52 @@ const ClubManagementPage = (() => {
             tr.appendChild(UI.el("td", null, club.admins));
             tr.appendChild(UI.el("td", null, String(club.events)));
             tr.appendChild(UI.el("td", null, String(club.registrations)));
+            const actions = UI.el("td");
+            if (club.club !== "INDEPENDENT") {
+                actions.appendChild(UI.button("Edit Club", "secondary", () => editClub(club, box), "btn-sm"));
+            }
+            tr.appendChild(actions);
             body.appendChild(tr);
         }
         table.appendChild(body);
         wrap.appendChild(table);
         box.appendChild(wrap);
+    }
+
+    function editClub(club, box) {
+        const status = UI.el("p", "text-muted", "");
+        status.setAttribute("role", "alert");
+        const content = UI.el("div");
+        const fields = {};
+        for (const [key, label, value] of [
+            ["name", "Club Name", club.club],
+            ["faculty", "Faculty", club.faculty || ""],
+            ["administratorId", "Assign Club Admin by ID (optional)", ""]
+        ]) {
+            const wrap = UI.el("label", "field");
+            wrap.appendChild(UI.el("span", "field-label", label));
+            const input = UI.el("input", "input");
+            input.value = value;
+            fields[key] = input;
+            wrap.appendChild(input);
+            content.appendChild(wrap);
+        }
+        content.appendChild(status);
+        let dialog;
+        const save = UI.button("Save Changes", "primary", async () => {
+            save.disabled = true;
+            try {
+                const values = Object.fromEntries(Object.entries(fields).map(([key, input]) => [key, input.value]));
+                await CampusPulseApi.request("PUT", "/api/admin/clubs", { club: club.club, ...values });
+                dialog.close();
+                await load(box);
+            } catch (error) {
+                status.textContent = friendly(error);
+            } finally {
+                save.disabled = false;
+            }
+        });
+        dialog = UI.modal("Edit Club", [content], [UI.button("Cancel", "secondary", () => dialog.close()), save]);
     }
 
     function friendly(err) {

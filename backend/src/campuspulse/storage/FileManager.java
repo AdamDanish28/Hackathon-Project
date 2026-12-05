@@ -36,6 +36,10 @@ import campuspulse.model.User;
 public class FileManager {
 
     private final String usersFile;
+
+    public Path noticeFile() {
+        return Path.of(usersFile).resolveSibling("notices.txt");
+    }
     private final String eventsFile;
     private final String registrationsFile;
 
@@ -121,7 +125,9 @@ public class FileManager {
                     student.getPreferences().load(f);
                     user = student;
                 } else if (type.equals("CLUB")) {
-                    user = new ClubAdmin(id, name, password, extra);
+                    ClubAdmin admin = new ClubAdmin(id, name, password, extra);
+                    admin.getPreferences().load(f);
+                    user = admin;
                 } else if (type.equals("SYS")) {
                     user = new SystemAdmin(id, name, password);
                 } else {
@@ -224,6 +230,7 @@ public class FileManager {
             if (event instanceof CompetitionEvent competition && f.length > 19 && !f[19].isBlank()) {
                 competition.setTeamFee(Double.parseDouble(f[19]));
             }
+            if (f.length > 21) event.setPaymentInstructions(f[21]);
             return event;
         } catch (java.time.format.DateTimeParseException e) {
             throw new InvalidFileFormatException("events.txt line " + lineNumber
@@ -318,6 +325,9 @@ public class FileManager {
                         throw new InvalidFileFormatException("Invalid cancellation date");
                     }
                 }
+                if (f.length > 6) r.setCancellationReason(f[6]);
+                if (f.length > 7) r.setManuallyAdded(Boolean.parseBoolean(f[7]));
+                if (f.length > 9) r.setConflict(f[8], f[9]);
                 rm.addLoadedRegistration(r, um, em);
             } catch (InvalidFileFormatException | InvalidEventDataException
                     | StorageFullException e) {
@@ -394,7 +404,8 @@ public class FileManager {
         return type + "|" + sanitize(u.getId()) + "|" + sanitize(u.getName()) + "|"
                 + sanitize(u.getPassword()) + "|" + sanitize(extra) + "|"
                 + sanitize(u.getEmail()) + (u instanceof Student student
-                        ? student.getPreferences().fileFields() : "");
+                        ? student.getPreferences().fileFields() : u instanceof ClubAdmin admin
+                                ? admin.getPreferences().fileFields() : "");
     }
 
     /** Builds one events.txt line for any Event subclass. */
@@ -417,7 +428,7 @@ public class FileManager {
                 + encodeDescription(e.getDescription()) + "|" + end + "|" + submitter
                 + "|" + sanitize(e.getRequestOrganizer()) + "|" + sanitize(e.getRequestEmail())
                 + "|" + e.getSubmittedOn() + "|" + e.getRevisedOn()
-                + "|" + (e instanceof CompetitionEvent ? e.getRegistrationPrice() : "") + "|escaped";
+                + "|" + (e instanceof CompetitionEvent ? e.getRegistrationPrice() : "") + "|escaped|" + e.getPaymentInstructions();
     }
 
     // =================================================================

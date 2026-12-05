@@ -26,6 +26,18 @@ public class Registration {
     private String paymentRef;  // paid events only, else "-"
     private String teamName;    // competitions only, else "-"
     private LocalDate cancelledOn;
+    private String cancellationReason = "";
+    private boolean manuallyAdded;
+    private String conflict = "";
+    private String conflictAt = "";
+
+    public String getCancellationReason() { return cancellationReason; }
+    public void setCancellationReason(String reason) { cancellationReason = reason; }
+    public boolean isManuallyAdded() { return manuallyAdded; }
+    public void setManuallyAdded(boolean value) { manuallyAdded = value; }
+    public String getConflict() { return conflict; }
+    public String getConflictAt() { return conflictAt; }
+    public void setConflict(String message, String timestamp) { conflict = message; conflictAt = timestamp; }
 
     public LocalDate getCancelledOn() { return cancelledOn; }
     public void setCancelledOn(LocalDate value) { cancelledOn = value; }
@@ -106,7 +118,12 @@ public class Registration {
     public String getFileLine() {
         return regId + "|" + studentId + "|" + eventId + "|" + date
                 + "|" + reminder + ";" + paymentRef + ";" + teamName + ";" + teamSize
-                + (cancelledOn == null ? "" : "|" + cancelledOn);
+                + "|" + (cancelledOn == null ? "" : cancelledOn) + "|" + clean(cancellationReason)
+                + "|" + manuallyAdded + "|" + clean(conflict) + "|" + conflictAt;
+    }
+
+    private String clean(String text) {
+        return text.replace('|', '/').replace('\n', ' ').replace('\r', ' ');
     }
 
     // ----- simple getters and setters -----

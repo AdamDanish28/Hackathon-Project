@@ -272,6 +272,9 @@ const StudentEvents = (() => {
         set(paymentLabel, "span", "Payment Reference *");
         payment.placeholder = "Enter your payment reference";
         fields[0].before(paymentLabel);
+        if (event.paymentInstructions) {
+            paymentLabel.append(S.node("span", event.paymentInstructions, "font-body text-body-sm text-light-on-surface-variant"));
+        }
         paymentLabel.hidden = event.type !== "PAID";
         fields[0].hidden = fields[1].hidden = event.type !== "COMPETITION";
         size.min = event.teamMin ?? 1;

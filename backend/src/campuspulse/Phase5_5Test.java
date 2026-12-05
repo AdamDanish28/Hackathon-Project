@@ -147,13 +147,10 @@ public class Phase5_5Test {
             User sys = um.login("A001", "admin789");
 
             // same-day event, deadline today -> registration OPEN
-            em.createEvent(admin, new FreeEvent(em.generateEventId(),
+            String todayId = em.createEvent(admin, new FreeEvent(em.generateEventId(),
                     "Same Day Event", null, "DK5", "Club Activity",
                     LocalDate.now(), LocalTime.of(23, 0), 20,
-                    LocalDate.now(), Event.STATUS_PENDING, "-"));
-            Event[] pending = em.getPendingEvents();
-            String todayId = pending[pending.length - 1].getId();
-            em.setStatus(sys, todayId, Event.STATUS_APPROVED);
+                    LocalDate.now(), Event.STATUS_PENDING, "-")).getId();
             // 1H reminder: event at 23:00 tonight is always >1h away
             rm.register(student, em, todayId, Registration.REMINDER_1H,
                     "-", "-", 0);
@@ -161,13 +158,10 @@ public class Phase5_5Test {
                     + "(1H reminder)", rm.getRegistrationCount() == 1);
 
             // same-day event with YESTERDAY deadline -> deadline rule fires
-            em.createEvent(admin, new FreeEvent(em.generateEventId(),
+            String closedId = em.createEvent(admin, new FreeEvent(em.generateEventId(),
                     "Closed Today Event", null, "DK5", "Club Activity",
                     LocalDate.now(), LocalTime.of(23, 0), 20,
-                    LocalDate.now().minusDays(1), Event.STATUS_PENDING, "-"));
-            Event[] pending2 = em.getPendingEvents();
-            String closedId = pending2[pending2.length - 1].getId();
-            em.setStatus(sys, closedId, Event.STATUS_APPROVED);
+                    LocalDate.now().minusDays(1), Event.STATUS_PENDING, "-")).getId();
             try {
                 rm.register(student, em, closedId, Registration.REMINDER_NONE,
                         "-", "-", 0);
@@ -221,8 +215,8 @@ public class Phase5_5Test {
             em.setStatus(sys, e.getId(), Event.STATUS_APPROVED);
         }
         // pending (must be invisible) and past (invisible in next-7-days)
-        em.createEvent(admin, new FreeEvent(em.generateEventId(),
-                "Pending Event", null, "DK1", "Workshop", t.plusDays(2),
+        em.addEvent(new FreeEvent(em.generateEventId(),
+                "Pending Event", "PEKOM", "DK1", "Workshop", t.plusDays(2),
                 LocalTime.of(10, 0), 50, t, Event.STATUS_PENDING, "-"));
         em.addEvent(new FreeEvent("E902", "Past Event", "PEKOM", "DK1",
                 "Workshop", t.minusDays(2), LocalTime.of(10, 0), 50,

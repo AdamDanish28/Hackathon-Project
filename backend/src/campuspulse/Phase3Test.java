@@ -79,9 +79,9 @@ public class Phase3Test {
                 null, "BK1", "Career", today.plusDays(15),
                 LocalTime.of(14, 0), 100, today.plusDays(13),
                 Event.STATUS_PENDING, "RM15 entry", 15.00));
-        // E003: competition, pending (never approved in these tests)
-        em.createEvent(admin, new CompetitionEvent(em.generateEventId(), "AI Hackathon",
-                null, "Makmal 1", "Competition", today.plusDays(20),
+        // E003: saved pending competition (never approved in these tests)
+        em.addEvent(new CompetitionEvent(em.generateEventId(), "AI Hackathon",
+                "PEKOM", "Makmal 1", "Competition", today.plusDays(20),
                 LocalTime.of(9, 0), 20, today.plusDays(15),
                 Event.STATUS_PENDING, "Team hackathon", 2, 4, "RM500"));
         // E004: small free event, approved, capacity 1 (for the full test)
@@ -171,14 +171,14 @@ public class Phase3Test {
                 check("T-P1 student cannot create events", true);
             }
 
-            // T-P2: club admin creates for own club -> PENDING
+            // T-P2: club admin publishes for own club immediately
             Event newEvent = em.createEvent(clubAdmin, new FreeEvent(
                     em.generateEventId(), "New Event", "WRONGCLUB", "DK3",
                     "Sports", LocalDate.now().plusDays(25), LocalTime.of(15, 0),
                     30, LocalDate.now().plusDays(20), Event.STATUS_APPROVED, "-"));
             check("T-P2/T-P3 club forced from profile",
                     newEvent.getClub().equals("PEKOM")
-                    && newEvent.getStatus().equals(Event.STATUS_PENDING));
+                    && newEvent.getStatus().equals(Event.STATUS_APPROVED));
 
             // T-P4: cannot delete another club's event (simulate: system admin
             // deletes the PEKOM event, then club admin tries a non-own event)
@@ -247,15 +247,15 @@ public class Phase3Test {
             }
             check("T-P8 past events listed automatically", found);
 
-            // edit resets to PENDING
+            // edit preserves publication
             Event toEdit = em.findById("E002");
             PaidEvent edited = new PaidEvent("E002", "Career Talk (edited)",
                     toEdit.getClub(), toEdit.getVenue(), toEdit.getCategory(),
                     toEdit.getDate(), toEdit.getTime(), toEdit.getCapacity(),
                     toEdit.getDeadline(), toEdit.getStatus(), "edited", 20.00);
             em.updateEvent(clubAdmin, edited);
-            check("T-P edit resets status to PENDING",
-                    em.findById("E002").getStatus().equals(Event.STATUS_PENDING));
+            check("T-P edit preserves publication",
+                    em.findById("E002").getStatus().equals(Event.STATUS_APPROVED));
         } catch (CampusPulseException e) {
             System.out.println("UNEXPECTED failure: " + e.getMessage());
             failed++;
@@ -405,14 +405,10 @@ public class Phase3Test {
             // T-R5: clash - E005 same date+time as E001
             User admin = um.login("C001", "club456");
             User sysAdmin = um.login("A001", "admin789");
-            em.createEvent(admin, new FreeEvent(em.generateEventId(), "Clash Event",
+            String clashId = em.createEvent(admin, new FreeEvent(em.generateEventId(), "Clash Event",
                     null, "DK9", "Workshop", LocalDate.now().plusDays(12),
                     LocalTime.of(20, 0), 50, LocalDate.now().plusDays(10),
-                    Event.STATUS_PENDING, "-"));
-            Event[] pending = em.getPendingEvents();
-            em.setStatus(sysAdmin, pending[pending.length - 1].getId(),
-                    Event.STATUS_APPROVED);
-            String clashId = pending[pending.length - 1].getId();
+                    Event.STATUS_PENDING, "-")).getId();
             try {
                 rm.register(student, em, clashId, Registration.REMINDER_NONE,
                         "-", "-", 0);
@@ -458,13 +454,10 @@ public class Phase3Test {
             }
 
             // T-R3: past deadline - event tomorrow, deadline today
-            em.createEvent(admin, new FreeEvent(em.generateEventId(), "Closed Event",
+            String closedId = em.createEvent(admin, new FreeEvent(em.generateEventId(), "Closed Event",
                     null, "DK7", "Sports", LocalDate.now().plusDays(2),
                     LocalTime.of(10, 0), 50, LocalDate.now().minusDays(3),
-                    Event.STATUS_PENDING, "-"));
-            Event[] pending2 = em.getPendingEvents();
-            String closedId = pending2[pending2.length - 1].getId();
-            em.setStatus(sysAdmin, closedId, Event.STATUS_APPROVED);
+                    Event.STATUS_PENDING, "-")).getId();
             try {
                 rm.register(student, em, closedId, Registration.REMINDER_NONE,
                         "-", "-", 0);
@@ -493,13 +486,10 @@ public class Phase3Test {
 
             // T-R16: invalid reminder value (fresh APPROVED event so the
             // reminder rule itself fires, not status/duplicate/clash)
-            em.createEvent(admin, new FreeEvent(em.generateEventId(),
+            String reminderTestId = em.createEvent(admin, new FreeEvent(em.generateEventId(),
                     "Reminder Test Event", null, "DK6", "Club Activity",
                     LocalDate.now().plusDays(9), LocalTime.of(18, 0), 30,
-                    LocalDate.now().plusDays(5), Event.STATUS_PENDING, "-"));
-            Event[] pending3 = em.getPendingEvents();
-            String reminderTestId = pending3[pending3.length - 1].getId();
-            em.setStatus(sysAdmin, reminderTestId, Event.STATUS_APPROVED);
+                    LocalDate.now().plusDays(5), Event.STATUS_PENDING, "-")).getId();
             try {
                 rm.register(student, em, reminderTestId, "BAD", "-", "-", 0);
                 check("T-R16 invalid reminder rejected", false);
@@ -557,13 +547,10 @@ public class Phase3Test {
             try {
                 User admin = um.login("C001", "club456");
                 User sysAdmin = um.login("A001", "admin789");
-                em.createEvent(admin, new FreeEvent(em.generateEventId(),
+                String soonId = em.createEvent(admin, new FreeEvent(em.generateEventId(),
                         "Soon Event", null, "DK8", "Career",
                         LocalDate.now().plusDays(2), LocalTime.of(23, 0), 50,
-                        LocalDate.now().plusDays(1), Event.STATUS_PENDING, "-"));
-                Event[] pending = em.getPendingEvents();
-                String soonId = pending[pending.length - 1].getId();
-                em.setStatus(sysAdmin, soonId, Event.STATUS_APPROVED);
+                        LocalDate.now().plusDays(1), Event.STATUS_PENDING, "-")).getId();
                 rm.register(student, em, soonId, Registration.REMINDER_3D,
                         "-", "-", 0);
                 check("T-R17 3-day reminder too late rejected", false);

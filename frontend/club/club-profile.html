@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>CampusPulse — Club Profile</title>
+
+
+
+
+<style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+<link href="/css/fonts.css" rel="stylesheet"/><link href="/css/club-v1-tailwind.css" rel="stylesheet"/><link href="/css/club-v1.css" rel="stylesheet"/><link href="/assets/icons/favicon.svg" rel="icon"/><script defer="True" src="/js/api.js"></script><script defer="True" src="/js/club-v1.js"></script><script defer="True" src="/js/club-events.js"></script><script defer="True" src="/js/club-tools.js"></script></head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased" data-page="club-profile">
+<div class="min-h-[1024px] w-full flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen" hidden="">
+<aside class="w-full lg:w-64 shrink-0 min-h-0 lg:min-h-[1024px] bg-navy-brand text-on-navy flex flex-col justify-between p-gutter-xl border-b lg:border-b-0 lg:border-r border-navy-deep" data-stitch-vh="lg:min-h-[1024px]===lg:min-h-screen">
+<div class="flex flex-col gap-gutter-lg">
+<div class="flex flex-col gap-gutter-sm">
+<a class="inline-flex items-center gap-gutter-sm font-headline text-headline-md rounded-sm" href="/club/dashboard.html"><span aria-hidden="true" class="material-symbols-outlined text-[22px] text-gold-accent">school</span><span><span class="text-on-navy">Campus</span><span class="text-gold-accent">Pulse</span></span></a>
+<div class="pl-8"><span class="rounded-full bg-navy-deep text-gold-accent border border-navy-hover px-2.5 py-0.5 font-label text-label-sm">Club Admin</span></div>
+</div>
+<nav aria-label="Club Admin navigation" class="flex flex-col gap-gutter-lg">
+<div class="flex flex-col gap-gutter-xs"><span class="font-label text-label-sm uppercase tracking-wider text-on-navy-muted px-3">Main</span><a class="flex items-center gap-gutter-md rounded-lg text-on-navy-muted px-3 py-2 font-label text-label-md hover:bg-navy-hover hover:text-on-navy" href="/club/dashboard.html"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">dashboard</span><span>Club Admin Dashboard</span></a></div>
+<div class="flex flex-col gap-gutter-xs"><span class="font-label text-label-sm uppercase tracking-wider text-on-navy-muted px-3">Event Management</span><a class="flex items-center gap-gutter-md rounded-lg text-on-navy-muted px-3 py-2 font-label text-label-md hover:bg-navy-hover hover:text-on-navy" href="/club/create-event.html"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">add_circle</span><span>Create Event</span></a><a class="flex items-center justify-between gap-gutter-md rounded-lg text-on-navy-muted px-3 py-2 font-label text-label-md hover:bg-navy-hover hover:text-on-navy" href="/club/my-events.html"><span class="flex items-center gap-gutter-md"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">event_note</span><span>My Events</span></span><span class="rounded-full bg-gold-accent text-on-gold px-2 py-0.5 font-label text-label-sm tabular-nums">2</span></a><a class="flex items-center gap-gutter-md rounded-lg text-on-navy-muted px-3 py-2 font-label text-label-md hover:bg-navy-hover hover:text-on-navy" href="/club/registrations.html"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">group</span><span>Registrations</span></a><a class="flex items-center gap-gutter-md rounded-lg text-on-navy-muted px-3 py-2 font-label text-label-md hover:bg-navy-hover hover:text-on-navy" href="/club/club-calendar.html"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">calendar_month</span><span>Club Calendar</span></a></div>
+<div class="flex flex-col gap-gutter-xs"><span class="font-label text-label-sm uppercase tracking-wider text-on-navy-muted px-3">Discover</span><a class="flex items-center gap-gutter-md rounded-lg text-on-navy-muted px-3 py-2 font-label text-label-md hover:bg-navy-hover hover:text-on-navy" href="/club/ask-eva.html"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">auto_awesome</span><span>Ask EVA</span></a></div>
+<div class="flex flex-col gap-gutter-xs">
+<span class="font-label text-label-sm uppercase tracking-wider text-on-navy-muted px-3">Administration</span>
+<a class="flex items-center gap-gutter-md rounded-lg text-on-navy-muted px-3 py-2 font-label text-label-md hover:bg-navy-hover hover:text-on-navy" href="/club/analytics.html"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">bar_chart</span><span>Analytics</span></a>
+<a class="flex items-center justify-between gap-gutter-md rounded-lg text-on-navy-muted px-3 py-2 font-label text-label-md hover:bg-navy-hover hover:text-on-navy" href="/club/notifications.html"><span class="flex items-center gap-gutter-md"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">notifications</span><span>Notifications</span></span><span class="rounded-full bg-gold-accent text-on-gold px-2 py-0.5 font-label text-label-sm tabular-nums">4</span></a>
+<a aria-current="page" class="flex items-center gap-gutter-md rounded-lg bg-navy-hover text-on-navy border-l-4 border-gold-accent px-3 py-2 font-label text-label-md" href="/club/club-profile.html"><span aria-hidden="true" class="material-symbols-outlined text-[18px] text-gold-accent">apartment</span><span>Club Profile</span></a>
+<a class="flex items-center gap-gutter-md rounded-lg text-on-navy-muted px-3 py-2 font-label text-label-md hover:bg-navy-hover hover:text-on-navy" href="/club/settings.html"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">settings</span><span>Settings</span></a>
+</div>
+</nav>
+</div>
+<div class="pt-gutter-lg border-t border-navy-hover flex flex-col gap-gutter-md mt-gutter-lg">
+<button class="w-full flex items-center gap-gutter-md rounded-lg text-on-navy-muted px-3 py-2 font-label text-label-md hover:bg-navy-hover hover:text-on-navy text-left" type="button"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">logout</span><span>Log Out</span></button>
+</div>
+</aside>
+<div class="flex-1 flex flex-col min-w-0">
+<header class="bg-light-surface-card border-b border-light-outline-variant px-gutter-lg sm:px-page-pad py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+<div class="flex flex-col gap-gutter-xs">
+<nav aria-label="Breadcrumb" class="flex items-center gap-1.5 font-label text-label-sm text-light-on-surface-variant"><span>Administration</span><span aria-hidden="true" class="material-symbols-outlined text-[14px]">chevron_right</span><span class="text-navy-brand">Club Profile</span></nav>
+<h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Club Profile</h1>
+</div>
+<div class="flex flex-wrap items-center gap-gutter-md"><button aria-label="Toggle dark mode" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-card text-light-on-surface border border-light-outline-variant hover:bg-light-surface-subtle" id="theme-toggle" type="button"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">bedtime</span></button>
+<button aria-label="Notifications" class="relative inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-card text-light-on-surface border border-light-outline-variant hover:bg-light-surface-subtle" type="button"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">notifications</span><span class="w-2 h-2 rounded-full bg-hibiscus-red absolute top-1.5 right-2"></span></button></div>
+</header>
+<main class="flex-1 p-gutter-lg sm:p-page-pad flex flex-col gap-gutter-xl max-w-5xl w-full mx-auto">
+<!-- A & B. Club Profile Header & Information -->
+<section class="rounded-xl bg-light-surface-card border border-light-outline-variant p-card-pad flex flex-col gap-gutter-lg">
+<div class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
+<div class="flex items-center gap-gutter-md">
+<span class="w-14 h-14 rounded-xl bg-navy-brand text-gold-accent inline-flex items-center justify-center shrink-0"><span aria-hidden="true" class="material-symbols-outlined text-[28px]">computer</span></span>
+<div>
+<div class="flex flex-wrap items-center gap-2"><h2 class="font-headline text-headline-md text-light-on-surface" id="club-name-display">Persatuan Komputer Universiti Malaya (PEKOM)</h2><span class="rounded-full bg-gold-soft text-on-gold px-2.5 py-0.5 font-label text-label-sm">Club Admin</span></div>
+<p class="font-body text-body-sm text-light-on-surface-variant" id="club-subtitle-display">Club ID: CLB-001 · Faculty of Computer Science &amp; Information Technology (FCSIT)</p>
+</div>
+</div>
+<button class="inline-flex items-center gap-1.5 rounded-lg bg-navy-brand text-on-navy px-4 py-2 font-label text-label-sm hover:bg-navy-hover shrink-0" id="edit-club-info-btn" type="button">
+<span aria-hidden="true" class="material-symbols-outlined text-[16px]">edit</span>
+<span>Edit Club Info</span>
+</button>
+</div>
+<div class="rounded-lg bg-light-surface-subtle p-gutter-md flex flex-col gap-1">
+<span class="font-label text-label-sm text-light-on-surface-variant">Description</span>
+<p class="font-body text-body-md text-light-on-surface" id="club-desc-display">Official computer science student society at Universiti Malaya organising hackathons, coding workshops, and industry networking events.</p>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md font-body text-body-sm">
+<div class="rounded-lg bg-light-surface-subtle p-gutter-md"><span class="block text-light-on-surface-variant">Assigned Club Admin</span><strong>Nurul Aina (CAD-104)</strong></div>
+<div class="rounded-lg bg-light-surface-subtle p-gutter-md"><span class="block text-light-on-surface-variant">Contact Email</span><strong id="club-email-display">pekom@um.edu.my</strong></div>
+<div class="rounded-lg bg-light-surface-subtle p-gutter-md"><span class="block text-light-on-surface-variant">Faculty</span><strong id="club-faculty-display">FCSIT, Universiti Malaya</strong></div>
+</div>
+</section>
+<!-- C. Club Statistics -->
+<section class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-lg tabular-nums">
+<article class="rounded-xl bg-light-surface-card border border-light-outline-variant p-card-pad"><span class="font-label text-label-sm text-light-on-surface-variant">Total Events</span><p class="font-headline text-headline-lg text-navy-brand mt-1">14</p></article>
+<article class="rounded-xl bg-light-surface-card border border-light-outline-variant p-card-pad"><span class="font-label text-label-sm text-light-on-surface-variant">Upcoming Events</span><p class="font-headline text-headline-lg text-navy-brand mt-1">4</p></article>
+</section>
+<!-- D & E. Club Events & Administrators -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+<section class="lg:col-span-8 rounded-xl bg-light-surface-card border border-light-outline-variant p-card-pad flex flex-col gap-gutter-md">
+<div class="flex items-center justify-between"><h2 class="font-headline text-headline-md text-light-on-surface">Club Events</h2><div class="flex gap-1.5"><button class="rounded-lg bg-navy-brand text-on-navy px-3 py-1 font-label text-label-sm" type="button">Upcoming</button><button class="rounded-lg border border-light-outline-variant px-3 py-1 font-label text-label-sm" type="button">Past</button></div></div>
+<div class="flex flex-col divide-y divide-light-outline-variant font-body text-body-sm tabular-nums">
+<div class="py-2.5 first:pt-0 flex items-center justify-between gap-2"><div><strong>Coding Night 2.0</strong> <span class="text-light-on-surface-variant">· Workshop · Dec 04, 2026 · 54/60 reg</span></div></div>
+<div class="py-2.5 last:pb-0 flex items-center justify-between gap-2"><div><strong>UM Hackathon 2026</strong> <span class="text-light-on-surface-variant">· Competition · Dec 08, 2026 · 240/250 reg</span></div></div>
+</div>
+</section>
+<section class="lg:col-span-4 rounded-xl bg-light-surface-card border border-light-outline-variant p-card-pad flex flex-col gap-gutter-md">
+<h2 class="font-headline text-headline-md text-light-on-surface">Club Administrators</h2>
+<div class="flex flex-col gap-gutter-sm font-body text-body-sm">
+<div class="rounded-lg bg-light-surface-subtle p-3"><strong>Nurul Aina</strong><span class="block text-light-on-surface-variant">CAD-104 · Primary Club Admin</span></div>
+<div class="rounded-lg bg-light-surface-subtle p-3"><strong>Amirul Hakim</strong><span class="block text-light-on-surface-variant">CAD-109 · Club Admin</span></div>
+</div>
+</section>
+</div>
+</main>
+</div>
+</div>
+<!-- Edit Club Info Modal -->
+<div aria-labelledby="edit-club-title" aria-modal="true" class="fixed inset-0 z-50 hidden items-center justify-center bg-navy-deep/50 p-gutter-lg" hidden="" id="edit-club-modal" role="dialog">
+<div class="w-full max-w-[520px] rounded-xl bg-light-surface-card border border-light-outline-variant p-card-pad shadow-[0_20px_50px_rgba(16,33,84,0.24)] flex flex-col gap-gutter-lg">
+<div class="flex items-center justify-between gap-gutter-md pb-gutter-sm border-b border-light-outline-variant">
+<div class="flex items-center gap-2.5">
+<span class="w-9 h-9 rounded-lg bg-navy-brand/10 text-navy-brand inline-flex items-center justify-center shrink-0">
+<span aria-hidden="true" class="material-symbols-outlined text-[20px]">edit</span>
+</span>
+<h2 class="font-headline text-headline-md text-light-on-surface" id="edit-club-title">Edit Club Info</h2>
+</div>
+<button aria-label="Close modal" class="w-8 h-8 rounded-full inline-flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-subtle" id="edit-club-close" type="button">
+<span aria-hidden="true" class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<form class="flex flex-col gap-gutter-md" id="edit-club-form">
+<div class="flex flex-col gap-1">
+<label class="font-label text-label-sm text-light-on-surface" for="edit-club-name">Club Name</label>
+<input class="w-full rounded-lg border border-light-outline-variant bg-light-surface-card px-3 py-2 font-body text-body-md text-light-on-surface focus:border-navy-brand focus:ring-2 focus:ring-gold-accent/40 focus:outline-none" id="edit-club-name" type="text" value="Persatuan Komputer Universiti Malaya (PEKOM)"/>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-label text-label-sm text-light-on-surface" for="edit-club-desc">Description</label>
+<textarea class="w-full rounded-lg border border-light-outline-variant bg-light-surface-card px-3 py-2 font-body text-body-md text-light-on-surface focus:border-navy-brand focus:ring-2 focus:ring-gold-accent/40 focus:outline-none" id="edit-club-desc" rows="3">Official computer science student society at Universiti Malaya organising hackathons, coding workshops, and industry networking events.</textarea>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+<div class="flex flex-col gap-1">
+<label class="font-label text-label-sm text-light-on-surface" for="edit-club-email">Contact Email</label>
+<input class="w-full rounded-lg border border-light-outline-variant bg-light-surface-card px-3 py-2 font-body text-body-md text-light-on-surface focus:border-navy-brand focus:ring-2 focus:ring-gold-accent/40 focus:outline-none" id="edit-club-email" type="email" value="pekom@um.edu.my"/>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-label text-label-sm text-light-on-surface" for="edit-club-faculty">Faculty</label>
+<input class="w-full rounded-lg border border-light-outline-variant bg-light-surface-card px-3 py-2 font-body text-body-md text-light-on-surface focus:border-navy-brand focus:ring-2 focus:ring-gold-accent/40 focus:outline-none" id="edit-club-faculty" type="text" value="FCSIT, Universiti Malaya"/>
+</div>
+</div>
+<div class="flex items-center justify-end gap-gutter-sm pt-gutter-sm">
+<button class="rounded-lg border border-light-outline-variant bg-light-surface-card px-4 py-2 font-label text-label-md text-light-on-surface hover:bg-light-surface-subtle" id="edit-club-cancel" type="button">Cancel</button>
+<button class="rounded-lg bg-navy-brand text-on-navy px-4 py-2 font-label text-label-md hover:bg-navy-hover" type="submit">Save Changes</button>
+</div>
+</form>
+</div>
+</div>
+
+</body></html>

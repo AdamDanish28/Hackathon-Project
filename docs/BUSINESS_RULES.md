@@ -43,8 +43,10 @@ it applies to, the check, and which exception is thrown when it fails.
    `INDEPENDENT` and their ID recorded as submitter. The request enters
    the normal PENDING queue; only the submitting student and System
    Admins can see it until it is approved.
-2. A new event starts with status `PENDING`.
-3. A System Admin approves (`APPROVED`) or rejects (`REJECTED`) it.
+2. A Club Admin publishes directly to `APPROVED`. Every administrator assigned to
+   that club can manage its events. Editing a published event preserves publication.
+3. System Admins approve or reject student requests and legacy pending items.
+   They can also reject a live club event as a moderation action.
 4. **Students only see APPROVED events** (feed, search, details, AI answers).
 5. Events whose date has passed move to **Past Events** automatically (status check on
    load and on display — no manual action).
@@ -174,3 +176,11 @@ required fields (9), login (10), clash (11), reminders (12).
 - The v2 proposal form requires a lead organizer, UM contact address,
   expected attendance of 5?500, a description, and a valid start/end range.
   The Java request endpoint retains compatibility with older callers.
+
+## Club Admin v1
+
+- Club event edits publish immediately when the event is live. New registrations and Club Admin-added participants use the same Java registration rules.
+- Deleting an event with no registration records removes it. An event with records moves to CANCELLED, archives active registrations, and is excluded from new registration and calendars.
+- Removing a participant requires a reason. The event and participant histories persist. Rescheduling can flag a conflict without cancelling either registration.
+- Fees and submitted references record external arrangements. CampusPulse shows the submitted reference and the club handles verification and refunds.
+- Club admins edit description and contact. System Admins manage name, faculty and administrator assignments.

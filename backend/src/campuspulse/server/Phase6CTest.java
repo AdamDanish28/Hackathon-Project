@@ -96,10 +96,10 @@ public class Phase6CTest {
             // ============ 3. event creation ============
             String eCreated = createEvent(base, pekom, "FREE",
                     "New Free Workshop", "Workshop", null);
-            test("free event created as PENDING (201)",
+            test("free event published (201)",
                     eCreated != null);
-            test("created event has PENDING status",
-                    eCreated != null && eCreated.contains("\"status\":\"PENDING\""));
+            test("created event has APPROVED status",
+                    eCreated != null && eCreated.contains("\"status\":\"APPROVED\""));
             test("created event club forced from admin profile",
                     eCreated != null && eCreated.contains("\"club\":\"PEKOM\""));
 
@@ -151,7 +151,7 @@ public class Phase6CTest {
                     myEventsHasCounts(base, pekom));
 
             // ============ 5. editing ============
-            test("edit own event succeeds and resets status to PENDING",
+            test("edit own live event preserves publication",
                     editWorks(base, pekom));
             test("edit with invalid data rejected (409)",
                     editInvalidRejected(base, pekom));
@@ -163,7 +163,7 @@ public class Phase6CTest {
                     deleteWorks(base, pekom));
             test("deleted event gone from my events",
                     deletedGone(base, pekom));
-            test("deleted event's registrations removed (file consistent)",
+            test("cancelling an event preserves registration history",
                     deletionCleanedRegistrations(base, pekom, dataDir));
 
             // ============ 7. registration management ============
@@ -587,7 +587,7 @@ public class Phase6CTest {
 
     private static boolean editWorks(String base, String cookie)
             throws Exception {
-        // edit E001 (approved) -> title change; status must reset to PENDING
+        // edit E001 (approved) -> title change; status stays APPROVED
         String json = validEventJson("Alpha Workshop v2");
         json = json.replace("\"date\":\""
                 + LocalDate.now().plusDays(30) + "\"",
@@ -599,7 +599,7 @@ public class Phase6CTest {
                 base + "/api/club/events/E001", json, cookie);
         return r.statusCode() == 200
                 && r.body().contains("Alpha Workshop v2")
-                && r.body().contains("\"status\":\"PENDING\"");
+                && r.body().contains("\"status\":\"APPROVED\"");
     }
 
     private static boolean editInvalidRejected(String base, String cookie)
@@ -636,12 +636,13 @@ public class Phase6CTest {
 
     private static boolean deletionCleanedRegistrations(String base,
             String cookie, Path dataDir) throws Exception {
-        // delete E001 (has 2 registrations) -> E001's registrations must
-        // vanish; E006's own registrations stay untouched
-        send("DELETE", base + "/api/club/events/E001", "", cookie);
+        HttpResponse<String> result = send("DELETE", base + "/api/club/events/E001", "", cookie);
         String saved = Files.readString(dataDir.resolve("registrations.txt"));
-        return !saved.contains("E001") && saved.contains("E006")
-                && saved.contains("S001") && saved.contains("S002");
+        HttpResponse<String> history = get(base + "/api/club/events/registrations?eventId=E001", cookie);
+        return result.statusCode() == 200 && saved.contains("E001") && saved.contains("E006")
+                && history.body().contains("\"status\":\"CANCELLED\"")
+                && history.body().contains("\"total\":0")
+                && history.body().contains("Event cancelled by the club");
     }
 
     // ---- registration management ----

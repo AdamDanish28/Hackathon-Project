@@ -232,7 +232,7 @@ public class CampusPulseApp {
                     LocalDate.of(2027, 1, 10), Event.STATUS_PENDING, "-");
             eventManager.createEvent(currentUser, e);
             saveAll();
-            System.out.println("Event created as PENDING (ID "
+            System.out.println("Event published (ID "
                     + e.getId() + ", data saved).");
         } catch (CampusPulseException e) {
             System.out.println("Could not create: " + e.getMessage());

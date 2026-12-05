@@ -7,6 +7,10 @@ package campuspulse.model;
  */
 public class ClubAdmin extends User {
 
+    private final ClubPreferences preferences = new ClubPreferences();
+
+    public ClubPreferences getPreferences() { return preferences; }
+
     private String club;   // e.g. "PEKOM" - the club this admin belongs to
 
     public ClubAdmin(String id, String name, String password, String club) {

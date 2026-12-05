@@ -297,3 +297,12 @@ Older rows default to `NOT_STARTED`.
 | `Registration` and `RegistrationManager` | Store cancellation dates and keep a separate archive array. The web cancellation flow calls `cancelKeepingHistory()`, and the student history endpoint uses `getCancelledByStudent()`. |
 | `SessionManager` | `clearChatHistory()` resets the bounded EVA conversation for the active session. |
 | `ApiRouter` | Validates student account writes, filters the approved feed, derives each student's inbox, and returns their account, registration and EVA data. |
+
+## Club Admin v1 additions
+
+ClubPreferences stores the administrator's settings, club profile fields and inbox
+read state. NoticeArchive persists deduplicated notices in notices.txt and stores
+entries in plain arrays with a counter. Registration stores optional cancellation
+reasons, the manual-add flag and a rescheduling-conflict notice. Event stores
+optional external payment instructions and supports CANCELLED. FileManager loads
+older records with defaults for the appended text fields.

@@ -28,6 +28,7 @@ public abstract class Event {
     // event statuses
     public static final String STATUS_PENDING = "PENDING";
     public static final String STATUS_APPROVED = "APPROVED";
+    public static final String STATUS_CANCELLED = "CANCELLED";
     public static final String STATUS_REJECTED = "REJECTED";
 
     private String requestOrganizer = "";
@@ -58,6 +59,11 @@ public abstract class Event {
     private LocalDate deadline; // registration deadline
     private String status;      // PENDING / APPROVED / REJECTED
     private String description;
+    private String paymentInstructions = "";
+
+    public String getPaymentInstructions() { return paymentInstructions; }
+    public void setPaymentInstructions(String value) { paymentInstructions = value; }
+
     private LocalTime endTime;  // optional end time (null = 2h default)
     private String submitterId; // student ID for independent requests ("" otherwise)
 

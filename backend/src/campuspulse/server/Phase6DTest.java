@@ -136,7 +136,7 @@ public class Phase6DTest {
 
             // ============ 10. full cross-role lifecycle (Task 12) ============
             String lifecycleResult = crossRoleLifecycle(base, dataDir);
-            test("cross-role lifecycle (create->pending->approve->"
+            test("cross-role lifecycle (publish->"
                     + "register->calendar->club sees->persist)",
                     lifecycleResult == null);
             if (lifecycleResult != null) {
@@ -496,38 +496,17 @@ public class Phase6DTest {
         HttpResponse<String> created = send("POST",
                 base + "/api/club/create-event", json, club);
         if (created.statusCode() != 201
-                || !created.body().contains("\"status\":\"PENDING\"")) {
+                || !created.body().contains("\"status\":\"APPROVED\"")) {
             return "create";
         }
         String id = extractId(created.body());
 
-        // 4-6: student cannot see it
         String student = login(base, "S001", "pass123");
-        HttpResponse<String> feedBefore = get(base + "/api/events", student);
-        if (feedBefore.body().contains(id)) {
-            return "pending-invisible";
-        }
-
-        // 8-11: system admin approves
+        HttpResponse<String> published = get(base + "/api/events", student);
+        if (!published.body().contains(id)) return "immediate-visibility";
         String admin = login(base, "A001", "admin123");
-        HttpResponse<String> approve = send("PUT",
-                base + "/api/admin/events/" + id,
-                "{\"status\":\"APPROVED\"}", admin);
-        if (approve.statusCode() != 200) {
-            return "approve";
-        }
-        // 12: gone from the pending queue
-        HttpResponse<String> pending = get(base + "/api/admin/pending",
-                admin);
-        if (pending.body().contains(id)) {
-            return "queue-cleared";
-        }
-
-        // 14-15: student sees it in the feed
-        HttpResponse<String> feedAfter = get(base + "/api/events", student);
-        if (!feedAfter.body().contains(id)) {
-            return "visible-after-approval";
-        }
+        HttpResponse<String> pending = get(base + "/api/admin/pending", admin);
+        if (pending.body().contains(id)) return "published-event-in-review-queue";
 
         // 16-18: student registers; calendar shows it; seats update
         HttpResponse<String> reg = send("POST",

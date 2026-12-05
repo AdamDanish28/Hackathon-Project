@@ -21,6 +21,8 @@ import campuspulse.model.Event;
 import campuspulse.model.PaidEvent;
 import campuspulse.model.Registration;
 import campuspulse.model.Student;
+import campuspulse.model.ClubAdmin;
+import campuspulse.model.ClubPreferences;
 import campuspulse.model.StudentPreferences;
 import campuspulse.model.User;
 import campuspulse.storage.FileManager;
@@ -89,6 +91,7 @@ public class ApiRouter {
     private final EventManager eventManager;
     private final RegistrationManager registrationManager;
     private final FileManager fileManager;
+    private final NoticeArchive noticeArchive;
     private final SessionManager sessionManager;
     private final AIAssistant aiAssistant;
 
@@ -101,6 +104,7 @@ public class ApiRouter {
         this.eventManager = eventManager;
         this.registrationManager = registrationManager;
         this.fileManager = fileManager;
+        this.noticeArchive = new NoticeArchive(fileManager.noticeFile());
         this.sessionManager = sessionManager;
         this.aiAssistant = aiAssistant;
     }
@@ -171,6 +175,10 @@ public class ApiRouter {
                 runOnAiThread(exchange, path, method);
 
             // ---- Phase 6C: club admin dashboard / events ----
+            } else if (path.equals("/api/club/workspace") || path.equals("/api/club/participants")
+                    || path.equals("/api/club/notifications") || path.equals("/api/club/eva")
+                    || path.equals("/api/club/export")) {
+                handleClubWorkspace(exchange, method, path);
             } else if (path.equals("/api/club/dashboard")) {
                 handleClubDashboard(exchange, method);
             } else if (path.equals("/api/club/events")) {
@@ -750,6 +758,7 @@ public class ApiRouter {
                 eventId.trim(), reminder, payment, team, event instanceof CompetitionEvent ? teamSize : 0);
 
         saveAll(exchange);
+        recordEventNotices(event);
 
         CampusPulseServer.sendJson(exchange, 201, JsonUtil.success(
                 "Registration successful", registrationJson(reg, null)));
@@ -781,6 +790,7 @@ public class ApiRouter {
         // the backend method only matches THIS student's registration
         registrationManager.cancelKeepingHistory(user, eventId.trim());
         saveAll(exchange);
+        recordEventNotices(eventManager.findById(eventId.trim()));
 
         CampusPulseServer.sendJson(exchange, 200,
                 JsonUtil.success("Registration cancelled", null));
@@ -1117,7 +1127,7 @@ public class ApiRouter {
         CampusPulseServer.sendJson(exchange, 200, JsonUtil.success("Student account request completed", data));
     }
 
-    private String studentAccountJson(Student student) {
+    private String studentAccountJson(Student student) throws IOException {
         StudentPreferences preferences = student.getPreferences();
         int unread = 0;
         for (StudentNotice notice : studentNotices(student)) {
@@ -1187,27 +1197,34 @@ public class ApiRouter {
                         ? "" : registration.getCancelledOn().toString()));
     }
 
-    private StudentNotice[] studentNotices(Student student) {
+    private StudentNotice[] studentNotices(Student student) throws IOException {
         StudentPreferences preferences = student.getPreferences();
         Registration[] active = registrationManager.getByStudent(student.getId());
         Registration[] cancelled = registrationManager.getCancelledByStudent(student.getId());
         Event[] requests = eventManager.getRequestsByStudent(student.getId());
-        StudentNotice[] notices = new StudentNotice[active.length * 3 + cancelled.length + requests.length];
+        StudentNotice[] notices = new StudentNotice[active.length * 4 + cancelled.length + requests.length];
         int count = 0;
         java.time.LocalDateTime now = java.time.LocalDateTime.now(java.time.ZoneId.of("Asia/Kuala_Lumpur"));
         for (Registration registration : active) {
             Event event = eventManager.findById(registration.getEventId());
             if (event == null) continue;
             String id = registration.getRegId();
-            if ("true".equals(preferences.get(7))) {
+            if ("true".equals(preferences.get(7)) || registration.isManuallyAdded()) {
                 notices[count++] = new StudentNotice("registration-" + id, "REGISTRATION",
-                        "Registration successful", "Your registration for " + event.getTitle() + " is confirmed.",
+                        registration.isManuallyAdded() ? "Registered by a Club Admin" : "Registration successful",
+                        "Your registration for " + event.getTitle() + " is confirmed.",
                         registration.getDate().toString(), event.getId());
             }
             if ("true".equals(preferences.get(8)) && !event.getRevisedOn().isEmpty()) {
                 notices[count++] = new StudentNotice("update-" + id + "-" + event.getRevisedOn(), "EVENT",
                         "Event updated", event.getTitle() + " was updated. Current venue: " + event.getVenue()
+                                + ". " + event.getDate() + " at " + event.getTime()
+                                + ". " + event.getFeeDisplay() + ". Deadline " + event.getDeadline()
                                 + ". Status: " + event.getStatus() + ".", event.getRevisedOn(), event.getId());
+            }
+            if (!registration.getConflict().isEmpty()) {
+                notices[count++] = new StudentNotice("conflict-" + id + "-" + registration.getConflictAt(), "EVENT",
+                        "Schedule conflict", registration.getConflict(), registration.getConflictAt(), event.getId());
             }
             java.time.LocalDateTime start = event.getDate().atTime(event.getTime());
             java.time.LocalDateTime due = switch (registration.getReminder()) {
@@ -1223,12 +1240,15 @@ public class ApiRouter {
                                 + " in " + event.getVenue() + ".", due.toString(), event.getId());
             }
         }
-        if ("true".equals(preferences.get(7))) {
-            for (Registration registration : cancelled) {
+        for (Registration registration : cancelled) {
+            if ("true".equals(preferences.get(7)) || !registration.getCancellationReason().isEmpty()) {
                 Event event = eventManager.findById(registration.getEventId());
                 String title = event == null ? registration.getEventId() : event.getTitle();
                 notices[count++] = new StudentNotice("cancelled-" + registration.getRegId(), "REGISTRATION",
-                        "Registration cancelled", "Your registration for " + title + " was cancelled.",
+                        event != null && Event.STATUS_CANCELLED.equals(event.getStatus())
+                                ? "Event cancelled" : "Registration cancelled",
+                        "Your registration for " + title + " was cancelled."
+                                + (registration.getCancellationReason().isEmpty() ? "" : " " + registration.getCancellationReason()),
                         registration.getCancelledOn().toString(), event == null ? "" : event.getId());
             }
         }
@@ -1239,11 +1259,26 @@ public class ApiRouter {
                     "Requested event " + status, "Your proposed event " + request.getTitle() + " was " + status + ".",
                     request.getRevisedOn(), request.getId());
         }
+        StudentNotice[] stored = noticeArchive.merge("student:" + student.getId(), java.util.Arrays.copyOf(notices, count));
         int visible = 0;
-        for (int i = 0; i < count; i++) {
-            if (!preferences.isDismissed(notices[i].id())) notices[visible++] = notices[i];
+        for (StudentNotice notice : stored) {
+            if (!preferences.isDismissed(notice.id())) stored[visible++] = notice;
         }
-        return java.util.Arrays.copyOf(notices, visible);
+        return java.util.Arrays.copyOf(stored, visible);
+    }
+
+    private void recordEventNotices(Event event) throws IOException {
+        if (event == null) return;
+        for (Registration registration : registrationManager.getHistoryByEvent(event.getId())) {
+            if (userManager.findById(registration.getStudentId()) instanceof Student student) {
+                studentNotices(student);
+            }
+        }
+        for (int i = 0; i < userManager.getUserCount(); i++) {
+            if (userManager.getUsers()[i] instanceof ClubAdmin admin && admin.getClub().equals(event.getClub())) {
+                clubNotices(admin);
+            }
+        }
     }
 
 
@@ -1807,6 +1842,439 @@ public class ApiRouter {
      * arrays: the club's events by status/date, total registrations
      * for those events, and events with upcoming deadlines.
      */
+    private Event ownedClubEvent(ClubAdmin admin, String id) throws EventNotFoundException {
+        Event event = id == null ? null : eventManager.findById(id);
+        if (event == null || !admin.ownsEvent(event)) {
+            throw new EventNotFoundException("Event not found for your club");
+        }
+        return event;
+    }
+
+    private void setClubEndTime(Event event, String value, java.time.LocalTime fallback)
+            throws InvalidEventDataException {
+        java.time.LocalTime end = value == null ? fallback : parseTime(value);
+        if (value != null && !value.isBlank() && end == null) {
+            throw new InvalidEventDataException("Enter a valid end time");
+        }
+        if (end != null && !end.isAfter(event.getTime())) {
+            throw new InvalidEventDataException("End time must be after the start");
+        }
+        event.setEndTime(end);
+    }
+
+    private void flagScheduleClashes(Event updated) {
+        for (Registration registration : registrationManager.getByEvent(updated.getId())) {
+            StringBuilder clashes = new StringBuilder();
+            for (Registration other : registrationManager.getByStudent(registration.getStudentId())) {
+                Event event = eventManager.findById(other.getEventId());
+                if (event != null && !event.getId().equals(updated.getId()) && event.overlaps(updated)) {
+                    if (clashes.length() > 0) clashes.append(", ");
+                    clashes.append(event.getTitle());
+                }
+            }
+            if (clashes.length() > 0) {
+                registration.setConflict(updated.getTitle() + " was rescheduled and now overlaps with "
+                        + clashes + ". Both registrations remain active.", updated.getRevisedOn());
+            }
+        }
+    }
+
+    private void handleClubWorkspace(HttpExchange exchange, String method, String path)
+            throws IOException, CampusPulseException {
+        User user = requireUser(exchange);
+        if (user == null) return;
+        ClubAdmin admin = requireClubAdmin(exchange, user);
+        if (admin == null) return;
+        if (!method.equals("GET")) requireXhr(exchange);
+
+        String query = exchange.getRequestURI().getRawQuery();
+        String data;
+        if (path.endsWith("/workspace") && method.equals("GET")) {
+            data = clubWorkspaceJson(admin);
+        } else if (path.endsWith("/workspace") && method.equals("PUT")) {
+            updateClubAccount(admin, JsonUtil.parseObject(CampusPulseServer.readBody(exchange)));
+            fileManager.saveUsers(userManager);
+            data = clubWorkspaceJson(admin);
+        } else if (path.endsWith("/participants") && method.equals("GET")) {
+            ownedClubEvent(admin, getQueryParam(query, "eventId"));
+            String term = orDefault(getQueryParam(query, "q"), "").trim().toLowerCase(java.util.Locale.ROOT);
+            String[] hits = new String[20];
+            int count = 0;
+            for (int i = 0; !term.isEmpty() && i < userManager.getUserCount() && count < hits.length; i++) {
+                if (userManager.getUsers()[i] instanceof Student student
+                        && (student.getName().toLowerCase(java.util.Locale.ROOT).contains(term)
+                        || student.getId().toLowerCase(java.util.Locale.ROOT).contains(term))) {
+                    hits[count++] = JsonUtil.object(new String[] { "id", "name", "faculty" },
+                            new String[] { JsonUtil.quoted(student.getId()), JsonUtil.quoted(student.getName()),
+                                JsonUtil.quoted(student.getPreferences().get(1)) });
+                }
+            }
+            data = jsonArray(java.util.Arrays.copyOf(hits, count));
+        } else if (path.endsWith("/participants") && (method.equals("POST") || method.equals("DELETE"))) {
+            String[][] fields = JsonUtil.parseObject(CampusPulseServer.readBody(exchange));
+            Event event = ownedClubEvent(admin, JsonUtil.getValue(fields, "eventId"));
+            if (method.equals("POST")) {
+                String studentId = JsonUtil.getValue(fields, "studentId");
+                User student = studentId == null ? null : userManager.findById(studentId);
+                if (!(student instanceof Student)) throw new InvalidEventDataException("Choose an existing student");
+                Integer teamSize = parseInt(JsonUtil.getValue(fields, "teamSize"));
+                Registration registration = registrationManager.register(student, eventManager, event.getId(),
+                        orDefault(JsonUtil.getValue(fields, "reminder"), "NONE"),
+                        registrationField(orDefault(JsonUtil.getValue(fields, "paymentRef"), "-")),
+                        registrationField(orDefault(JsonUtil.getValue(fields, "teamName"), "-")),
+                        teamSize == null ? 0 : teamSize);
+                registration.setManuallyAdded(true);
+            } else {
+                String reason = cleanClubText(JsonUtil.getValue(fields, "reason"), 500);
+                if (reason.isEmpty()) throw new InvalidEventDataException("Enter a cancellation reason");
+                registrationManager.removeParticipant(event.getId(), JsonUtil.getValue(fields, "regId"), reason);
+            }
+            saveAll(exchange);
+            recordEventNotices(event);
+            data = clubRegistrationsJson(event);
+        } else if (path.endsWith("/notifications") && (method.equals("GET") || method.equals("PUT"))) {
+            StudentNotice[] notices = clubNotices(admin);
+            if (method.equals("PUT")) {
+                String[][] fields = JsonUtil.parseObject(CampusPulseServer.readBody(exchange));
+                String id = JsonUtil.getValue(fields, "id");
+                boolean found = false;
+                for (StudentNotice notice : notices) {
+                    if ("all".equals(id) || notice.id().equals(id)) {
+                        admin.getPreferences().read(notice.id());
+                        found = true;
+                    }
+                }
+                if (!found && !"all".equals(id)) throw new EventNotFoundException("Notification not found");
+                fileManager.saveUsers(userManager);
+            }
+            data = clubNoticeJson(admin, notices);
+        } else if (path.endsWith("/eva") && (method.equals("GET") || method.equals("POST") || method.equals("DELETE"))) {
+            data = clubEva(exchange, method, admin);
+        } else if (path.endsWith("/export") && method.equals("GET")) {
+            String format = getQueryParam(query, "format");
+            String id = getQueryParam(query, "eventId");
+            data = JsonUtil.quoted(clubExport(admin, format, id));
+        } else {
+            CampusPulseServer.sendJson(exchange, 405, JsonUtil.error("METHOD_NOT_ALLOWED", "Unsupported club operation"));
+            return;
+        }
+        CampusPulseServer.sendJson(exchange, 200, JsonUtil.success("Club workspace updated", data));
+    }
+
+    private String cleanClubText(String value, int max) throws InvalidEventDataException {
+        if (value == null) return "";
+        if (value.length() > max) throw new InvalidEventDataException("Text must be at most " + max + " characters");
+        return value.trim().replace('|', '/').replace('\n', ' ').replace('\r', ' ');
+    }
+
+    private void updateClubAccount(ClubAdmin admin, String[][] fields) throws InvalidEventDataException {
+        ClubPreferences preferences = admin.getPreferences();
+        if (JsonUtil.getValue(fields, "club") != null || JsonUtil.getValue(fields, "faculty") != null
+                || JsonUtil.getValue(fields, "administratorId") != null) {
+            throw new InvalidEventDataException("Club identity and assignments are managed by System Admin");
+        }
+        String description = JsonUtil.getValue(fields, "description");
+        String contact = JsonUtil.getValue(fields, "contact");
+        String name = JsonUtil.getValue(fields, "name");
+        String email = JsonUtil.getValue(fields, "email");
+        String password = JsonUtil.getValue(fields, "newPassword");
+        String language = orDefault(JsonUtil.getValue(fields, "language"), preferences.getLanguage());
+        String theme = orDefault(JsonUtil.getValue(fields, "theme"), preferences.getTheme());
+        String registration = orDefault(JsonUtil.getValue(fields, "registrations"), String.valueOf(preferences.hasRegistrations()));
+        String reminders = orDefault(JsonUtil.getValue(fields, "reminders"), String.valueOf(preferences.hasReminders()));
+        if (!(language.equals("en") || language.equals("ms")) || !(theme.equals("light") || theme.equals("dark"))
+                || !(registration.equals("true") || registration.equals("false"))
+                || !(reminders.equals("true") || reminders.equals("false"))) {
+            throw new InvalidEventDataException("Invalid account preference");
+        }
+        String safeName = cleanClubText(name, 120);
+        String safeDescription = description == null ? preferences.getDescription() : cleanClubText(description, 1200);
+        String safeContact = contact == null ? preferences.getContact() : cleanClubText(contact, 150);
+        if (name != null && safeName.isBlank()) throw new InvalidEventDataException("Enter a name");
+        if (!safeContact.isEmpty() && !safeContact.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")) {
+            throw new InvalidEventDataException("Enter a valid club contact email");
+        }
+        if (email != null) {
+            email = email.trim();
+            if (!email.matches("(?i)[a-z0-9._%+\\-]+@(?:[a-z0-9-]+\\.)*um\\.edu\\.my")) {
+                throw new InvalidEventDataException("Enter an official UM email");
+            }
+            for (int i = 0; i < userManager.getUserCount(); i++) {
+                User other = userManager.getUsers()[i];
+                if (other != admin && email.equalsIgnoreCase(other.getEmail())) {
+                    throw new InvalidEventDataException("That email is already in use");
+                }
+            }
+        }
+        if (password != null && (!admin.getPassword().equals(JsonUtil.getValue(fields, "currentPassword"))
+                || password.length() < 6 || password.length() > 128 || password.matches("(?s).*[|\\r\\n].*"))) {
+            throw new InvalidEventDataException("Check your current password and use 6 to 128 characters for the new password");
+        }
+        for (int i = 0; i < userManager.getUserCount(); i++) {
+            if (userManager.getUsers()[i] instanceof ClubAdmin colleague && colleague.getClub().equals(admin.getClub())) {
+                if (description != null || contact != null) colleague.getPreferences().setProfile(safeDescription, safeContact);
+            }
+        }
+        preferences.setSettings(language, theme, Boolean.parseBoolean(registration), Boolean.parseBoolean(reminders));
+        if (name != null) admin.setName(safeName);
+        if (email != null) admin.setEmail(email);
+        if (password != null) admin.setPassword(password);
+    }
+
+    private String clubRegistrationsJson(Event event) {
+        Registration[] records = registrationManager.getHistoryByEvent(event.getId());
+        String[] items = new String[records.length];
+        for (int i = 0; i < records.length; i++) {
+            Registration r = records[i];
+            User user = userManager.findById(r.getStudentId());
+            String faculty = user instanceof Student student ? student.getPreferences().get(1) : "";
+            String extra = "\"studentName\":" + JsonUtil.quoted(user == null ? r.getStudentId() : user.getName())
+                    + ",\"faculty\":" + JsonUtil.quoted(faculty) + ",\"paymentRef\":" + JsonUtil.quoted(r.getPaymentRef())
+                    + ",\"teamName\":" + JsonUtil.quoted(r.getTeamName()) + ",\"teamSize\":" + r.getTeamSize()
+                    + ",\"cancelledOn\":" + JsonUtil.quoted(r.getCancelledOn() == null ? "" : r.getCancelledOn().toString())
+                    + ",\"reason\":" + JsonUtil.quoted(r.getCancellationReason());
+            items[i] = rebuildEntryWith(registrationJson(r, event), extra);
+        }
+        int active = registrationManager.getByEvent(event.getId()).length;
+        return "{\"event\":" + eventJson(event, false, true) + ",\"registrations\":" + jsonArray(items)
+                + ",\"total\":" + active + ",\"capacity\":" + event.getCapacity()
+                + ",\"seatsLeft\":" + (event.getCapacity() - active) + "}";
+    }
+
+    private String clubWorkspaceJson(ClubAdmin admin) throws IOException {
+        Event[] events = clubEvents(admin);
+        String[] items = new String[events.length];
+        String[] colleagues = new String[userManager.getUserCount()];
+        int colleagueCount = 0;
+        for (int i = 0; i < userManager.getUserCount(); i++) {
+            if (userManager.getUsers()[i] instanceof ClubAdmin colleague && colleague.getClub().equals(admin.getClub())) {
+                colleagues[colleagueCount++] = safeProfile(colleague);
+            }
+        }
+        for (int i = 0; i < events.length; i++) {
+            Event event = events[i];
+            items[i] = rebuildEntryWith(eventJson(event, false, true),
+                    "\"registrations\":" + registrationManager.getByEvent(event.getId()).length
+                    + ",\"registrationHistory\":" + registrationManager.getHistoryByEvent(event.getId()).length);
+        }
+        ClubPreferences pref = admin.getPreferences();
+        String profile = JsonUtil.object(
+                new String[] { "club", "description", "contact", "faculty", "language", "theme", "registrationNotices", "eventReminders" },
+                new String[] { JsonUtil.quoted(admin.getClub()), JsonUtil.quoted(pref.getDescription()),
+                    JsonUtil.quoted(pref.getContact()), JsonUtil.quoted(pref.getFaculty()), JsonUtil.quoted(pref.getLanguage()),
+                    JsonUtil.quoted(pref.getTheme()), String.valueOf(pref.hasRegistrations()), String.valueOf(pref.hasReminders()) });
+        return "{\"account\":" + safeProfile(admin) + ",\"profile\":" + profile
+                + ",\"administrators\":" + jsonArray(java.util.Arrays.copyOf(colleagues, colleagueCount))
+                + ",\"events\":" + jsonArray(items) + ",\"stats\":" + clubStats(events)
+                + ",\"notifications\":" + clubNoticeJson(admin, clubNotices(admin)) + "}";
+    }
+
+    private String clubStats(Event[] events) {
+        String[] students = new String[registrationManager.getRegistrationCount()];
+        int unique = 0;
+        int total = 0;
+        int upcoming = 0;
+        int upcomingRegistrations = 0;
+        int capacity = 0;
+        int[] categories = new int[Event.CATEGORIES.length];
+        int[] types = new int[3];
+        int[] trend = new int[30];
+        LocalDate today = LocalDate.now();
+        for (Event event : events) {
+            if (!Event.STATUS_CANCELLED.equals(event.getStatus())) capacity += event.getCapacity();
+            boolean upcomingEvent = Event.STATUS_APPROVED.equals(event.getStatus()) && !event.isPast(today);
+            if (upcomingEvent) upcoming++;
+            for (int i = 0; i < categories.length; i++) {
+                if (Event.CATEGORIES[i].equals(event.getCategory())) categories[i]++;
+            }
+            types[event instanceof CompetitionEvent ? 2 : event instanceof PaidEvent ? 1 : 0]++;
+            for (Registration registration : registrationManager.getByEvent(event.getId())) {
+                total++;
+                if (upcomingEvent) upcomingRegistrations++;
+                boolean known = false;
+                for (int i = 0; i < unique; i++) {
+                    if (students[i].equals(registration.getStudentId())) known = true;
+                }
+                if (!known) students[unique++] = registration.getStudentId();
+            }
+            for (Registration registration : registrationManager.getHistoryByEvent(event.getId())) {
+                long day = java.time.temporal.ChronoUnit.DAYS.between(today.minusDays(29), registration.getDate());
+                if (day >= 0 && day < trend.length) trend[(int) day]++;
+            }
+        }
+        String[] categoryRows = new String[categories.length];
+        for (int i = 0; i < categories.length; i++) {
+            categoryRows[i] = JsonUtil.object(new String[] { "category", "count" },
+                    new String[] { JsonUtil.quoted(Event.CATEGORIES[i]), String.valueOf(categories[i]) });
+        }
+        String[] trendRows = new String[trend.length];
+        for (int i = 0; i < trend.length; i++) {
+            trendRows[i] = JsonUtil.object(new String[] { "date", "count" },
+                    new String[] { JsonUtil.quoted(today.minusDays(trend.length - 1 - i).toString()), String.valueOf(trend[i]) });
+        }
+        return "{\"total\":" + events.length + ",\"registrations\":" + total + ",\"upcoming\":" + upcoming
+                + ",\"upcomingRegistrations\":" + upcomingRegistrations + ",\"unique\":" + unique
+                + ",\"utilisation\":" + (capacity == 0 ? 0 : Math.round(total * 100.0 / capacity))
+                + ",\"categories\":" + jsonArray(categoryRows) + ",\"types\":" + java.util.Arrays.toString(types)
+                + ",\"trend\":" + jsonArray(trendRows) + "}";
+    }
+
+    private StudentNotice[] clubNotices(ClubAdmin admin) throws IOException {
+        Event[] events = clubEvents(admin);
+        StudentNotice[] notices = new StudentNotice[events.length * 3 + registrationManager.getRegistrationCount()
+                + registrationManager.getCancelledRegistrations().length];
+        ClubPreferences preferences = admin.getPreferences();
+        int count = 0;
+        LocalDate today = LocalDate.now();
+        for (Event event : events) {
+            int active = registrationManager.getByEvent(event.getId()).length;
+            if (preferences.hasRegistrations()) {
+                for (Registration r : registrationManager.getHistoryByEvent(event.getId())) {
+                    boolean cancelled = r.getCancelledOn() != null;
+                    notices[count++] = new StudentNotice((cancelled ? "cancel-" : "register-") + r.getRegId(),
+                            "REGISTRATION", cancelled ? "Registration cancelled" : "New registration",
+                            event.getTitle() + " · " + r.getRegId(),
+                            (cancelled ? r.getCancelledOn() : r.getDate()).toString(), event.getId());
+                }
+                if (Event.STATUS_APPROVED.equals(event.getStatus()) && active * 100 >= event.getCapacity() * 90
+                        && !event.isPast(today)) {
+                    boolean full = active >= event.getCapacity();
+                    notices[count++] = new StudentNotice((full ? "full-" : "capacity-") + event.getId(),
+                            "REGISTRATION", full ? "Your event is full" : "Your event is approaching maximum capacity",
+                            event.getTitle() + " · " + active + " / " + event.getCapacity() + " registered",
+                            event.getDate().toString(), event.getId());
+                }
+            }
+            if (preferences.hasReminders() && Event.STATUS_APPROVED.equals(event.getStatus()) && !event.isPast(today)) {
+                if (!event.getDeadline().isBefore(today) && !event.getDeadline().isAfter(today.plusDays(3))) {
+                    notices[count++] = new StudentNotice("deadline-" + event.getId() + "-" + event.getDeadline(),
+                            "REMINDER", "Registration deadline approaching", event.getTitle() + " closes " + event.getDeadline(),
+                            event.getDeadline().toString(), event.getId());
+                }
+                if (!event.getDate().isAfter(today.plusDays(1))) {
+                    notices[count++] = new StudentNotice("event-" + event.getId() + "-" + event.getDate() + "-" + event.getTime(),
+                            "REMINDER", "Upcoming event", event.getTitle() + " starts " + event.getDate() + " at " + event.getTime(),
+                            event.getDate().toString(), event.getId());
+                }
+            }
+        }
+        StudentNotice[] stored = noticeArchive.merge("club:" + admin.getClub(), java.util.Arrays.copyOf(notices, count));
+        int visible = 0;
+        for (StudentNotice notice : stored) {
+            if (notice.type().equals("REMINDER") ? preferences.hasReminders() : preferences.hasRegistrations()) {
+                stored[visible++] = notice;
+            }
+        }
+        return java.util.Arrays.copyOf(stored, visible);
+    }
+
+    private String clubNoticeJson(ClubAdmin admin, StudentNotice[] notices) {
+        String[] rows = new String[notices.length];
+        for (int i = 0; i < notices.length; i++) {
+            StudentNotice n = notices[i];
+            rows[i] = JsonUtil.object(new String[] { "id", "type", "title", "message", "date", "eventId", "read" },
+                    new String[] { JsonUtil.quoted(n.id()), JsonUtil.quoted(n.type()), JsonUtil.quoted(n.title()),
+                        JsonUtil.quoted(n.message()), JsonUtil.quoted(n.date()), JsonUtil.quoted(n.eventId()),
+                        String.valueOf(admin.getPreferences().isRead(n.id())) });
+        }
+        return jsonArray(rows);
+    }
+
+    private String clubEva(HttpExchange exchange, String method, ClubAdmin admin)
+            throws IOException, CampusPulseException {
+        String token = getSessionToken(exchange);
+        if (method.equals("DELETE")) {
+            sessionManager.clearChatHistory(token);
+            return "[]";
+        }
+        String[] questions = sessionManager.getChatHistoryUser(token);
+        String[] answers = sessionManager.getChatHistoryAssistant(token);
+        if (method.equals("GET")) {
+            String[] rows = new String[questions.length];
+            for (int i = 0; i < rows.length; i++) {
+                rows[i] = JsonUtil.object(new String[] { "question", "answer" },
+                        new String[] { JsonUtil.quoted(questions[i]), JsonUtil.quoted(answers[i]) });
+            }
+            return jsonArray(rows);
+        }
+        String[][] fields = JsonUtil.parseObject(CampusPulseServer.readBody(exchange));
+        String question = cleanClubText(JsonUtil.getValue(fields, "question"), 500);
+        if (question.isEmpty()) throw new InvalidEventDataException("Enter a question for EVA");
+        Event[] own = clubEvents(admin);
+        Event[] campus = eventManager.getChatbotContext(question, LocalDate.now());
+        Event[] context = new Event[own.length + campus.length];
+        int count = 0;
+        for (Event event : own) context[count++] = event;
+        for (Event event : campus) if (!admin.ownsEvent(event)) context[count++] = event;
+        StringBuilder aggregate = new StringBuilder(clubStats(own)).append("\nOwn club events and totals:\n");
+        for (int i = 0; i < own.length && i < 20; i++) {
+            Event event = own[i];
+            aggregate.append(event.getId()).append(": ").append(event.getTitle()).append(", ")
+                    .append(event.getStatus()).append(", ").append(registrationManager.getByEvent(event.getId()).length)
+                    .append(" registrations\n");
+        }
+        String answer = aiAssistant.askClubWithFallback(question, java.util.Arrays.copyOf(context, count),
+                questions, answers, aggregate.toString());
+        sessionManager.appendChatHistory(token, question, answer);
+        return "{\"answer\":" + JsonUtil.quoted(answer)
+                + ",\"events\":" + evaRecommendations(java.util.Arrays.copyOf(context, count), answer) + "}";
+    }
+
+    private String clubExport(ClubAdmin admin, String format, String id) throws CampusPulseException {
+        StringBuilder text = new StringBuilder();
+        if ("ics".equals(format)) {
+            text.append("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//CampusPulse//Club Calendar//EN\r\n");
+            java.time.format.DateTimeFormatter stamp = java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss");
+            for (Event event : clubEvents(admin)) {
+                if (!Event.STATUS_APPROVED.equals(event.getStatus())) continue;
+                java.time.LocalDateTime start = event.getDate().atTime(event.getTime());
+                text.append("BEGIN:VEVENT\r\nUID:").append(event.getId()).append("@campuspulse\r\n")
+                        .append("DTSTAMP:").append(java.time.ZonedDateTime.now(java.time.ZoneOffset.UTC).format(stamp)).append("Z\r\n")
+                        .append("DTSTART:").append(start.minusHours(8).format(stamp)).append("Z\r\n")
+                        .append("DTEND:").append(start.plusMinutes(event.durationMinutes()).minusHours(8).format(stamp)).append("Z\r\n")
+                        .append("SUMMARY:").append(clubIcsText(event.getTitle())).append("\r\nLOCATION:")
+                        .append(clubIcsText(event.getVenue())).append("\r\nEND:VEVENT\r\n");
+            }
+            return text.append("END:VCALENDAR\r\n").toString();
+        }
+        if ("registrations".equals(format)) {
+            Event event = ownedClubEvent(admin, id);
+            text.append("Registration ID,Student ID,Student name,Registered on,Cancelled on,Reason\r\n");
+            for (Registration r : registrationManager.getHistoryByEvent(event.getId())) {
+                User student = userManager.findById(r.getStudentId());
+                csvRow(text, r.getRegId(), r.getStudentId(), student == null ? "" : student.getName(),
+                        r.getDate().toString(), r.getCancelledOn() == null ? "" : r.getCancelledOn().toString(),
+                        r.getCancellationReason());
+            }
+        } else if ("analytics".equals(format)) {
+            text.append("Event ID,Title,Category,Type,Date,Registration count,Capacity,Status\r\n");
+            for (Event event : clubEvents(admin)) {
+                csvRow(text, event.getId(), event.getTitle(), event.getCategory(), eventTypeOf(event),
+                        event.getDate().toString(), String.valueOf(registrationManager.getByEvent(event.getId()).length),
+                        String.valueOf(event.getCapacity()), event.getStatus());
+            }
+        } else {
+            throw new InvalidEventDataException("Unknown export format");
+        }
+        return text.toString();
+    }
+
+    private String clubIcsText(String value) {
+        return value.replace("\\", "\\\\").replace("\r", "").replace("\n", "\\n")
+                .replace(",", "\\,").replace(";", "\\;");
+    }
+
+    private void csvRow(StringBuilder out, String... fields) {
+        for (int i = 0; i < fields.length; i++) {
+            if (i > 0) out.append(',');
+            String field = fields[i];
+            if (!field.isEmpty() && "=+-@\t\r\n".indexOf(field.charAt(0)) >= 0) field = "'" + field;
+            out.append('"').append(field.replace("\"", "\"\"")).append('"');
+        }
+        out.append("\r\n");
+    }
+
+
     private void handleClubDashboard(HttpExchange exchange, String method)
             throws IOException {
         if (!method.equals("GET")) {
@@ -2075,14 +2543,16 @@ public class ApiRouter {
         }
 
         applyTeamFee(event, JsonUtil.getValue(fields, "teamFee"), 0);
-        // Java enforces every rule: valid data, PENDING status, own club
+        setClubEndTime(event, JsonUtil.getValue(fields, "endTime"), null);
+        event.setPaymentInstructions(cleanClubText(JsonUtil.getValue(fields, "paymentInstructions"), 300));
+        // Java validates the details and publishes under the administrator's assigned club.
         eventManager.createEvent(user, event);
         saveAll(exchange);
 
         String data = rebuildObject(eventJson(event, false, true),
                 registrationManager.seatsLeft(eventManager, event), "null");
         CampusPulseServer.sendJson(exchange, 201, JsonUtil.success(
-                "Event created as PENDING", data));
+                "Event published", data));
     }
 
     // =================================================================
@@ -2216,9 +2686,28 @@ public class ApiRouter {
 
             applyTeamFee(updated, JsonUtil.getValue(fields, "teamFee"),
                     existing instanceof CompetitionEvent ? existing.getRegistrationPrice() : 0);
-            updated.setRevisedOn(java.time.LocalDateTime.now().toString());
+            String end = JsonUtil.getValue(fields, "endTime");
+            setClubEndTime(updated, end, existing.getEndTime());
+            String instructions = JsonUtil.getValue(fields, "paymentInstructions");
+            updated.setPaymentInstructions(instructions == null ? existing.getPaymentInstructions()
+                    : cleanClubText(instructions, 300));
+            boolean rescheduled = !existing.getDate().equals(updated.getDate())
+                    || !existing.getTime().equals(updated.getTime())
+                    || !java.util.Objects.equals(existing.getEndTime(), updated.getEndTime());
+            boolean important = rescheduled || !existing.getVenue().equals(updated.getVenue())
+                    || !existing.getDeadline().equals(updated.getDeadline())
+                    || existing.getRegistrationPrice() != updated.getRegistrationPrice()
+                    || !existing.getExtraFileField().equals(updated.getExtraFileField())
+                    || !existing.getDescription().equals(updated.getDescription())
+                    || !existing.getPaymentInstructions().equals(updated.getPaymentInstructions());
+            updated.setRevisedOn(important ? java.time.LocalDateTime.now().toString() : existing.getRevisedOn());
+            if (updated.getCapacity() < registrationManager.getByEvent(id).length) {
+                throw new InvalidEventDataException("Capacity cannot be lower than active registrations");
+            }
             eventManager.updateEvent(user, updated);
+            if (rescheduled) flagScheduleClashes(updated);
             saveAll(exchange);
+            if (important) recordEventNotices(updated);
 
             Event saved = eventManager.findById(id);
             int regs = registrationManager.getByEvent(id).length;
@@ -2226,7 +2715,7 @@ public class ApiRouter {
                     saved.getCapacity() - regs, "null")
                     .replaceFirst("\\}$", ",\"registrations\":" + regs + "}");
             CampusPulseServer.sendJson(exchange, 200, JsonUtil.success(
-                    "Event updated (status reset to PENDING for re-approval)",
+                    "Event updated",
                     data));
             return;
         }
@@ -2234,16 +2723,20 @@ public class ApiRouter {
         if (method.equals("DELETE")) {
             requireXhr(exchange);
 
-            // ownership check is inside deleteEvent (Java)
-            eventManager.deleteEvent(user, id);
-
-            // remove the event's registrations so registrations.txt
-            // never references a deleted event (consistency)
-            registrationManager.removeByEvent(id);
+            Event event = ownedClubEvent(admin, id);
+            boolean preserve = registrationManager.getHistoryByEvent(id).length > 0;
+            if (preserve) {
+                event.setStatus(Event.STATUS_CANCELLED);
+                event.setRevisedOn(java.time.LocalDateTime.now().toString());
+                registrationManager.cancelEvent(id);
+            } else {
+                eventManager.deleteEvent(user, id);
+            }
             saveAll(exchange);
-
+            if (preserve) recordEventNotices(event);
             CampusPulseServer.sendJson(exchange, 200, JsonUtil.success(
-                    "Event deleted", null));
+                    preserve ? "Event cancelled" : "Event deleted",
+                    JsonUtil.object(new String[] { "cancelled" }, new String[] { String.valueOf(preserve) })));
             return;
         }
 
@@ -2291,43 +2784,8 @@ public class ApiRouter {
                     + " for your club");
         }
 
-        Registration[] regs = registrationManager.getByEvent(eventId.trim());
-        String[] items = new String[regs.length];
-        for (int i = 0; i < regs.length; i++) {
-            Registration r = regs[i];
-            User student = userManager.findById(r.getStudentId());
-            String studentName = student == null ? r.getStudentId()
-                    : student.getName();
-            String[] keys = { "regId", "studentId", "studentName",
-                    "registeredOn", "reminder" };
-            String[] values = {
-                    JsonUtil.quoted(r.getRegId()),
-                    JsonUtil.quoted(r.getStudentId()),
-                    JsonUtil.quoted(studentName),
-                    JsonUtil.quoted(String.valueOf(r.getDate())),
-                    JsonUtil.quoted(r.getReminder()) };
-            String json = JsonUtil.object(keys, values);
-            // competition/paid extras (the owning admin may see them)
-            String extra = "";
-            if (event instanceof campuspulse.model.CompetitionEvent) {
-                extra = ",\"teamName\":" + JsonUtil.quoted(r.getTeamName())
-                        + ",\"teamSize\":" + r.getTeamSize();
-            } else if (event instanceof campuspulse.model.PaidEvent) {
-                extra = ",\"paymentRef\":" + JsonUtil.quoted(r.getPaymentRef());
-            }
-            json = json.substring(0, json.length() - 1) + extra + "}";
-            items[i] = json;
-        }
-
-        int seats = event.getCapacity() - regs.length;
-        String data = "{"
-                + "\"event\":" + eventJson(event, false, true) + ","
-                + "\"registrations\":" + jsonArray(items) + ","
-                + "\"total\":" + regs.length + ","
-                + "\"capacity\":" + event.getCapacity() + ","
-                + "\"seatsLeft\":" + seats + "}";
         CampusPulseServer.sendJson(exchange, 200, JsonUtil.success(
-                "Registrations loaded", data));
+                "Registrations loaded", clubRegistrationsJson(event)));
     }
 
     // =================================================================
@@ -2804,7 +3262,9 @@ public class ApiRouter {
             if (event == null) {
                 throw new EventNotFoundException("No event with ID " + id);
             }
-            if (!event.getStatus().equals(Event.STATUS_PENDING)) {
+            boolean moderateLive = !event.isIndependentRequest() && Event.STATUS_APPROVED.equals(event.getStatus())
+                    && Event.STATUS_REJECTED.equals(newStatus);
+            if (!event.getStatus().equals(Event.STATUS_PENDING) && !moderateLive) {
                 throw new InvalidEventDataException(
                         "Event " + id + " is already " + event.getStatus()
                         + " - only PENDING events can be approved or "
@@ -2815,6 +3275,10 @@ public class ApiRouter {
             eventManager.setStatus(user, id, newStatus);
             event.setRevisedOn(java.time.LocalDateTime.now().toString());
             saveAll(exchange);
+            recordEventNotices(event);
+            if (event.isIndependentRequest() && userManager.findById(event.getSubmitterId()) instanceof Student student) {
+                studentNotices(student);
+            }
 
             String message = newStatus.equals(Event.STATUS_APPROVED)
                     ? "Event approved" : "Event rejected";
@@ -2964,18 +3428,15 @@ public class ApiRouter {
      * count, all computed in Java.
      */
     private void handleAdminClubs(HttpExchange exchange, String method)
-            throws IOException {
-        if (!method.equals("GET")) {
-            CampusPulseServer.sendJson(exchange, 405, JsonUtil.error(
-                    "METHOD_NOT_ALLOWED", "Use GET for /api/admin/clubs"));
-            return;
-        }
+            throws IOException, CampusPulseException {
         User user = requireUser(exchange);
-        if (user == null) {
-            return;
-        }
-        campuspulse.model.SystemAdmin admin = requireSystemAdmin(exchange, user);
-        if (admin == null) {
+        if (user == null || requireSystemAdmin(exchange, user) == null) return;
+        if (method.equals("PUT")) {
+            requireXhr(exchange);
+            updateClubAssignment(JsonUtil.parseObject(CampusPulseServer.readBody(exchange)));
+            saveAll(exchange);
+        } else if (!method.equals("GET")) {
+            CampusPulseServer.sendJson(exchange, 405, JsonUtil.error("METHOD_NOT_ALLOWED", "Use GET or PUT"));
             return;
         }
 
@@ -2989,6 +3450,7 @@ public class ApiRouter {
             int count = userManager.getUserCount();
             int adminCount = 0;
             String adminList = "";
+            String faculty = "";
             for (int j = 0; j < count; j++) {
                 if (all[j] instanceof campuspulse.model.ClubAdmin
                         && ((campuspulse.model.ClubAdmin) all[j]).getClub()
@@ -2998,6 +3460,7 @@ public class ApiRouter {
                     }
                     adminList = adminList + all[j].getName() + " ("
                             + all[j].getId() + ")";
+                    faculty = ((ClubAdmin) all[j]).getPreferences().getFaculty();
                     adminCount++;
                 }
             }
@@ -3013,16 +3476,65 @@ public class ApiRouter {
                             .getByEvent(allEvents[j].getId()).length;
                 }
             }
-            String[] keys = { "club", "admins", "events", "registrations" };
+            String[] keys = { "club", "admins", "events", "registrations", "faculty" };
             String[] values = {
                     JsonUtil.quoted(club),
                     adminCount == 0 ? JsonUtil.quoted("(no admin)")
                             : JsonUtil.quoted(adminList),
-                    String.valueOf(events), String.valueOf(regs) };
+                    String.valueOf(events), String.valueOf(regs), JsonUtil.quoted(faculty) };
             items[i] = JsonUtil.object(keys, values);
         }
         CampusPulseServer.sendJson(exchange, 200, JsonUtil.success(
                 "Clubs loaded", jsonArray(items)));
+    }
+
+    private void updateClubAssignment(String[][] fields) throws InvalidEventDataException, IOException {
+        String requestedClub = JsonUtil.getValue(fields, "club");
+        String[] clubs = collectClubNames();
+        String club = null;
+        for (String candidate : clubs) {
+            if (candidate.equalsIgnoreCase(requestedClub)) {
+                club = candidate;
+                break;
+            }
+        }
+        if (club == null || Event.INDEPENDENT.equalsIgnoreCase(club)) {
+            throw new InvalidEventDataException("Choose an existing club");
+        }
+        String rename = JsonUtil.getValue(fields, "name");
+        String name = rename == null ? club : cleanClubText(rename, 100);
+        if (name.isBlank() || Event.INDEPENDENT.equalsIgnoreCase(name)
+                || (!name.equalsIgnoreCase(club) && clubSeen(clubs, clubs.length, name))) {
+            throw new InvalidEventDataException("Enter a unique club name");
+        }
+        String faculty = JsonUtil.getValue(fields, "faculty");
+        if (faculty != null) faculty = cleanClubText(faculty, 120);
+        String assignment = JsonUtil.getValue(fields, "administratorId");
+        ClubAdmin reassigned = null;
+        if (assignment != null && !assignment.isBlank()) {
+            User target = userManager.findById(assignment.trim());
+            if (!(target instanceof ClubAdmin)) throw new InvalidEventDataException("Enter an existing Club Admin ID");
+            reassigned = (ClubAdmin) target;
+        }
+        if (!name.equals(club)) noticeArchive.renameClub(club, name);
+        ClubPreferences source = null;
+        for (int i = 0; i < userManager.getUserCount(); i++) {
+            if (userManager.getUsers()[i] instanceof ClubAdmin member && member.getClub().equals(club)) {
+                source = member.getPreferences();
+                member.setClub(name);
+                if (faculty != null) source.setFaculty(faculty);
+            }
+        }
+        for (int i = 0; i < eventManager.getEventCount(); i++) {
+            Event event = eventManager.getEvents()[i];
+            if (event.getClub().equals(club)) event.setClub(name);
+        }
+        if (reassigned != null) {
+            reassigned.setClub(name);
+            ClubPreferences dest = reassigned.getPreferences();
+            dest.setProfile(source == null ? "" : source.getDescription(), source == null ? "" : source.getContact());
+            dest.setFaculty(faculty != null ? faculty : source == null ? "" : source.getFaculty());
+        }
     }
 
     /** Distinct club names (from admins, then from events), no Collections. */
@@ -3162,7 +3674,7 @@ public class ApiRouter {
     /** Serialises an event for the browser (safe fields only). */
     private String eventJson(Event e, boolean highlight, boolean withDescription) {
         // count the final fields first (plain counting, no Collections)
-        int n = 16 + (withDescription ? 1 : 0);
+        int n = 16 + (withDescription ? 2 : 0);
         if (e instanceof CompetitionEvent) {
             n += 4;   // type, teamMin, teamMax, prize
         } else if (e instanceof PaidEvent) {
@@ -3192,6 +3704,7 @@ public class ApiRouter {
         keys[i] = "submitterId";   values[i] = JsonUtil.quoted(e.getSubmitterId());   i++;
         if (withDescription) {
             keys[i] = "description"; values[i] = JsonUtil.quoted(e.getDescription()); i++;
+            keys[i] = "paymentInstructions"; values[i] = JsonUtil.quoted(e.getPaymentInstructions()); i++;
         }
         // type-specific extras (help the register dialog)
         if (e instanceof CompetitionEvent) {

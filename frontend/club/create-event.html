@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>CampusPulse — Create Event &amp; AI Extractor</title>
+
+
+
+
+<style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+<link href="/css/fonts.css" rel="stylesheet"/><link href="/css/club-v1-tailwind.css" rel="stylesheet"/><link href="/css/club-v1.css" rel="stylesheet"/><link href="/assets/icons/favicon.svg" rel="icon"/><script defer="True" src="/js/api.js"></script><script defer="True" src="/js/club-v1.js"></script><script defer="True" src="/js/club-events.js"></script><script defer="True" src="/js/club-tools.js"></script></head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased" data-page="create-event">
+<div class="min-h-[1024px] w-full flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen" hidden="">
+<!-- Persistent Club Admin Sidebar -->
+<aside class="w-full lg:w-64 shrink-0 min-h-0 lg:min-h-[1024px] bg-navy-brand text-on-navy flex flex-col justify-between p-gutter-xl border-b lg:border-b-0 lg:border-r border-navy-deep" data-stitch-vh="lg:min-h-[1024px]===lg:min-h-screen">
+<div class="flex flex-col gap-gutter-lg">
+<div class="flex flex-col gap-gutter-sm">
+<a class="inline-flex items-center gap-gutter-sm font-headline text-headline-md rounded-sm" href="/club/dashboard.html">
+<span aria-hidden="true" class="material-symbols-outlined text-[22px] text-gold-accent">school</span>
+<span><span class="text-on-navy">Campus</span><span class="text-gold-accent">Pulse</span></span>
+</a>
+<div class="pl-8"><span class="rounded-full bg-navy-deep text-gold-accent border border-navy-hover px-2.5 py-0.5 font-label text-label-sm">Club Admin</span></div>
+</div>
+<nav aria-label="Club Admin navigation" class="flex flex-col gap-gutter-lg">
+<div class="flex flex-col gap-gutter-xs">
+<span class="font-label text-label-sm uppercase tracking-wider text-on-navy-muted px-3">Main</span>
+<a class="flex items-center gap-gutter-md rounded-lg text-on-navy-muted px-3 py-2 font-label text-label-md hover:bg-navy-hover hover:text-on-navy" href="/club/dashboard.html"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">dashboard</span><span>Club Admin Dashboard</span></a>
+</div>
+<div class="flex flex-col gap-gutter-xs">
+<span class="font-label text-label-sm uppercase tracking-wider text-on-navy-muted px-3">Event Management</span>
+<a aria-current="page" class="flex items-center gap-gutter-md rounded-lg bg-navy-hover text-on-navy border-l-4 border-gold-accent px-3 py-2 font-label text-label-md" href="/club/create-event.html"><span aria-hidden="true" class="material-symbols-outlined text-[18px] text-gold-accent">add_circle</span><span>Create Event</span></a>
+<a class="flex items-center justify-between gap-gutter-md rounded-lg text-on-navy-muted px-3 py-2 font-label text-label-md hover:bg-navy-hover hover:text-on-navy" href="/club/my-events.html"><span class="flex items-center gap-gutter-md"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">event_note</span><span>My Events</span></span><span class="rounded-full bg-gold-accent text-on-gold px-2 py-0.5 font-label text-label-sm tabular-nums">2</span></a>
+<a class="flex items-center gap-gutter-md rounded-lg text-on-navy-muted px-3 py-2 font-label text-label-md hover:bg-navy-hover hover:text-on-navy" href="/club/registrations.html"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">group</span><span>Registrations</span></a>
+<a class="flex items-center gap-gutter-md rounded-lg text-on-navy-muted px-3 py-2 font-label text-label-md hover:bg-navy-hover hover:text-on-navy" href="/club/club-calendar.html"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">calendar_month</span><span>Club Calendar</span></a>
+</div>
+<div class="flex flex-col gap-gutter-xs">
+<span class="font-label text-label-sm uppercase tracking-wider text-on-navy-muted px-3">Discover</span>
+<a class="flex items-center gap-gutter-md rounded-lg text-on-navy-muted px-3 py-2 font-label text-label-md hover:bg-navy-hover hover:text-on-navy" href="/club/ask-eva.html"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">auto_awesome</span><span>Ask EVA</span></a>
+</div>
+<div class="flex flex-col gap-gutter-xs">
+<span class="font-label text-label-sm uppercase tracking-wider text-on-navy-muted px-3">Administration</span>
+<a class="flex items-center gap-gutter-md rounded-lg text-on-navy-muted px-3 py-2 font-label text-label-md hover:bg-navy-hover hover:text-on-navy" href="/club/analytics.html"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">bar_chart</span><span>Analytics</span></a>
+<a class="flex items-center justify-between gap-gutter-md rounded-lg text-on-navy-muted px-3 py-2 font-label text-label-md hover:bg-navy-hover hover:text-on-navy" href="/club/notifications.html"><span class="flex items-center gap-gutter-md"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">notifications</span><span>Notifications</span></span><span class="rounded-full bg-gold-accent text-on-gold px-2 py-0.5 font-label text-label-sm tabular-nums">4</span></a>
+<a class="flex items-center gap-gutter-md rounded-lg text-on-navy-muted px-3 py-2 font-label text-label-md hover:bg-navy-hover hover:text-on-navy" href="/club/club-profile.html"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">apartment</span><span>Club Profile</span></a>
+<a class="flex items-center gap-gutter-md rounded-lg text-on-navy-muted px-3 py-2 font-label text-label-md hover:bg-navy-hover hover:text-on-navy" href="/club/settings.html"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">settings</span><span>Settings</span></a>
+</div>
+</nav>
+</div>
+<div class="pt-gutter-lg border-t border-navy-hover flex flex-col gap-gutter-md mt-gutter-lg">
+<button class="w-full flex items-center gap-gutter-md rounded-lg text-on-navy-muted px-3 py-2 font-label text-label-md hover:bg-navy-hover hover:text-on-navy text-left" type="button"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">logout</span><span>Log Out</span></button>
+</div>
+</aside>
+<div class="flex-1 flex flex-col min-w-0">
+<!-- Top Navigation Bar -->
+<header class="bg-light-surface-card border-b border-light-outline-variant px-gutter-lg sm:px-page-pad py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+<div class="flex flex-col gap-gutter-xs">
+<nav aria-label="Breadcrumb" class="flex items-center gap-1.5 font-label text-label-sm text-light-on-surface-variant"><span>Event Management</span><span aria-hidden="true" class="material-symbols-outlined text-[14px]">chevron_right</span><span class="text-navy-brand">Create Event</span></nav>
+<div class="flex items-center gap-3">
+<h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Create Event</h1>
+<span class="rounded-full bg-light-surface-subtle border border-light-outline-variant px-3 py-0.5 font-label text-label-sm text-navy-brand">PEKOM (Assigned Club)</span>
+</div>
+</div>
+<div class="flex items-center gap-gutter-md">
+<a class="inline-flex items-center gap-1.5 rounded-lg border border-light-outline-variant px-3 py-1.5 font-label text-label-sm text-navy-brand hover:bg-light-surface-subtle" href="/club/dashboard.html"><span aria-hidden="true" class="material-symbols-outlined text-[16px]">arrow_back</span>Back</a>
+<button aria-label="Toggle dark mode" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-card text-light-on-surface border border-light-outline-variant hover:bg-light-surface-subtle" id="theme-toggle" type="button"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">bedtime</span></button>
+<button aria-label="Notifications" class="relative inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-card text-light-on-surface border border-light-outline-variant hover:bg-light-surface-subtle" type="button"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">notifications</span><span class="w-2 h-2 rounded-full bg-hibiscus-red absolute top-1.5 right-2"></span></button>
+<div class="inline-flex items-center gap-gutter-sm rounded-full bg-light-surface-subtle border border-light-outline-variant pl-1.5 pr-3 py-1"><span class="w-7 h-7 rounded-full bg-navy-brand text-on-navy inline-flex items-center justify-center font-label text-label-sm">NA</span><span class="font-label text-label-md">Nurul Aina</span></div>
+</div>
+</header>
+<main class="flex-1 p-gutter-lg sm:p-page-pad flex flex-col gap-gutter-xl max-w-6xl w-full mx-auto">
+<!-- C. AI Announcement Extractor -->
+<section class="rounded-xl bg-light-surface-card border border-light-outline-variant p-card-pad shadow-[0_4px_16px_rgba(24,49,120,0.04)] flex flex-col gap-gutter-lg" id="ai-extractor">
+<div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+<div>
+<h2 class="font-headline text-headline-md text-light-on-surface">AI Announcement Extractor</h2>
+<p class="font-body text-body-sm text-light-on-surface-variant">Paste WhatsApp or Telegram announcements to populate the form. Review all fields before submitting.</p>
+</div>
+<div class="flex gap-2">
+
+
+</div>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-xl">
+<!-- Left Panel: Original Announcement -->
+<div class="flex flex-col gap-gutter-md">
+<div class="flex items-center justify-between">
+<label class="font-label text-label-md text-light-on-surface" for="raw-announcement">Original Announcement</label>
+<span class="font-label text-label-sm text-light-on-surface-variant tabular-nums">126 characters</span>
+</div>
+<textarea class="w-full rounded-xl border border-light-outline-variant bg-light-surface p-gutter-md font-body text-body-sm text-light-on-surface" id="raw-announcement" placeholder="Paste your WhatsApp, Telegram or other event announcement here..." rows="6"></textarea>
+<div class="flex flex-wrap items-center justify-between gap-2">
+<button class="rounded-lg border border-light-outline-variant px-3 py-1.5 font-label text-label-sm hover:bg-light-surface-subtle" type="button">Clear Text</button>
+<button class="inline-flex items-center gap-1.5 rounded-lg bg-navy-brand text-on-navy px-4 py-2 font-label text-label-sm hover:bg-navy-hover" type="button">
+<span aria-hidden="true" class="material-symbols-outlined text-[16px] text-gold-accent">auto_awesome</span>
+<span>Extract with AI</span>
+</button>
+</div>
+</div>
+<!-- Right Panel: Extraction Results -->
+<div class="rounded-xl bg-light-surface-subtle border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+<div class="flex items-center justify-between">
+<h3 class="font-label text-label-md text-light-on-surface">Extraction Results</h3>
+<span class="rounded-full bg-success-bg text-success-green px-2.5 py-0.5 font-label text-label-sm">Ready to Review</span>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm font-body text-body-sm">
+<div class="rounded-lg bg-light-surface-card p-2.5"><span class="block text-light-on-surface-variant">Event Title</span><strong>Coding Night 2.0</strong></div>
+<div class="rounded-lg bg-light-surface-card p-2.5"><span class="block text-light-on-surface-variant">Category &amp; Type</span><strong>Workshop · Free Event</strong></div>
+<div class="rounded-lg bg-light-surface-card p-2.5"><span class="block text-light-on-surface-variant">Date &amp; Time</span><strong>Dec 12, 2026 · 8:00 PM</strong></div>
+<div class="rounded-lg bg-light-surface-card p-2.5"><span class="block text-light-on-surface-variant">Venue</span><strong>DK1, FSKTM</strong></div>
+<div class="rounded-lg bg-light-surface-card p-2.5"><span class="block text-light-on-surface-variant">Capacity &amp; Fee</span><strong>60 pax · Free</strong></div>
+<div class="rounded-lg bg-light-surface-card border border-gold-accent p-2.5"><span class="block text-on-gold font-label">Deadline (Needs Review)</span><strong>Dec 10, 2026 (Inferred Wed)</strong></div>
+</div>
+<div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+<button class="rounded-lg border border-light-outline-variant bg-light-surface-card px-3 py-1.5 font-label text-label-sm" type="button">Extract Again</button>
+<button class="rounded-lg bg-gold-accent text-on-gold px-3.5 py-1.5 font-label text-label-sm hover:bg-gold-hover" type="button">Use Extracted Details</button>
+</div>
+</div>
+</div>
+</section>
+<!-- D. Event Creation Form -->
+<section class="rounded-xl bg-light-surface-card border border-light-outline-variant p-card-pad shadow-[0_4px_16px_rgba(24,49,120,0.04)] flex flex-col gap-gutter-xl" id="event-form">
+<div class="flex flex-wrap items-center justify-between gap-2 pb-gutter-md border-b border-light-outline-variant">
+<h2 class="font-headline text-headline-md text-light-on-surface">Event Details Form</h2>
+</div>
+<!-- Section 1: General Information -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md font-body text-body-sm">
+<label class="flex flex-col gap-1"><span class="font-label text-label-sm">Event Title *</span><input class="rounded-lg border border-light-outline-variant px-3 py-2" type="text"/></label>
+<label class="flex flex-col gap-1"><span class="font-label text-label-sm">Organising Club (Read-only)</span><input class="rounded-lg border border-light-outline-variant bg-light-surface-subtle px-3 py-2 text-light-on-surface-variant" readonly="" type="text"/></label>
+<label class="md:col-span-2 flex flex-col gap-1"><span class="font-label text-label-sm">Event Description *</span><textarea class="rounded-lg border border-light-outline-variant px-3 py-2" rows="3"></textarea></label>
+<label class="flex flex-col gap-1"><span class="font-label text-label-sm">Event Category *</span>
+<select class="rounded-lg border border-light-outline-variant px-3 py-2"><option>Workshop</option><option>Academic Talk</option><option>Competition</option><option>Sports</option><option>Club Activity</option><option>Career</option><option>Volunteering</option></select>
+</label>
+<label class="flex flex-col gap-1"><span class="font-label text-label-sm">Venue *</span><input class="rounded-lg border border-light-outline-variant px-3 py-2" type="text"/></label>
+</div>
+<!-- Section 2: Event Type -->
+<div class="flex flex-col gap-gutter-sm">
+<span class="font-label text-label-md text-light-on-surface">Event Type *</span>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+<button class="type-card text-left rounded-xl border-2 border-navy-brand bg-light-surface-subtle p-gutter-md" data-type="free" type="button">
+<strong class="font-label text-label-md text-navy-brand block">Free Event</strong>
+<span class="font-body text-body-sm text-light-on-surface-variant">No registration fee · Standard registration</span>
+</button>
+<button class="type-card text-left rounded-xl border border-light-outline-variant bg-light-surface-card p-gutter-md hover:border-navy-brand" data-type="paid" type="button">
+<strong class="font-label text-label-md text-light-on-surface block">Paid Event</strong>
+<span class="font-body text-body-sm text-light-on-surface-variant">Fee in RM · Payment reference required</span>
+</button>
+<button class="type-card text-left rounded-xl border border-light-outline-variant bg-light-surface-card p-gutter-md hover:border-navy-brand" data-type="comp" type="button">
+<strong class="font-label text-label-md text-light-on-surface block">Competition Event</strong>
+<span class="font-body text-body-sm text-light-on-surface-variant">Team name, size limits &amp; prize info</span>
+</button>
+</div>
+</div>
+<!-- Section 3 & 5: Date, Time & Registration Settings -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md font-body text-body-sm">
+<label class="flex flex-col gap-1"><span class="font-label text-label-sm">Event Date *</span><input class="rounded-lg border border-light-outline-variant px-3 py-2" type="date"/></label>
+<label class="flex flex-col gap-1"><span class="font-label text-label-sm">Start Time *</span><input class="rounded-lg border border-light-outline-variant px-3 py-2" type="time"/></label>
+<label class="flex flex-col gap-1"><span class="font-label text-label-sm">Registration Deadline *</span><input class="rounded-lg border border-light-outline-variant px-3 py-2" type="date"/></label>
+<label class="flex flex-col gap-1"><span class="font-label text-label-sm">Maximum Capacity *</span><input class="rounded-lg border border-light-outline-variant px-3 py-2" type="number"/><span class="text-label-sm text-light-on-surface-variant">Determines max accepted registrations.</span></label>
+</div>
+<!-- Dynamic Section 6: Paid Event Info (Hidden by default) -->
+<div class="hidden rounded-xl bg-light-surface-subtle border border-light-outline-variant p-gutter-lg grid grid-cols-1 md:grid-cols-2 gap-gutter-md font-body text-body-sm" id="paid-section">
+<label class="flex flex-col gap-1"><span class="font-label text-label-sm">Registration Fee (RM) *</span><input class="rounded-lg border border-light-outline-variant bg-light-surface-card px-3 py-2" type="number"/></label>
+<label class="flex flex-col gap-1"><span class="font-label text-label-sm">Payment Instructions</span><input class="rounded-lg border border-light-outline-variant bg-light-surface-card px-3 py-2" placeholder="Transfer to PEKOM Maybank &amp; upload ref" type="text"/></label>
+</div>
+<!-- Dynamic Section 7: Competition Info (Hidden by default) -->
+<div class="hidden rounded-xl bg-light-surface-subtle border border-light-outline-variant p-gutter-lg grid grid-cols-1 md:grid-cols-3 gap-gutter-md font-body text-body-sm" id="comp-section">
+<label class="flex flex-col gap-1"><span class="font-label text-label-sm">Min Team Size *</span><input class="rounded-lg border border-light-outline-variant bg-light-surface-card px-3 py-2" min="1" type="number"/></label>
+<label class="flex flex-col gap-1"><span class="font-label text-label-sm">Max Team Size *</span><input class="rounded-lg border border-light-outline-variant bg-light-surface-card px-3 py-2" min="1" type="number"/></label>
+<label class="flex flex-col gap-1"><span class="font-label text-label-sm">Competition Prize</span><input class="rounded-lg border border-light-outline-variant bg-light-surface-card px-3 py-2" type="text"/></label>
+</div>
+<!-- F. Event Submission Actions -->
+<div class="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-md border-t border-light-outline-variant">
+<button class="rounded-lg border border-light-outline-variant px-4 py-2 font-label text-label-sm" type="button">Cancel</button>
+<div class="flex flex-wrap gap-2">
+<button class="rounded-lg border border-light-outline-variant px-4 py-2 font-label text-label-sm text-navy-brand hover:bg-light-surface-subtle" id="open-preview-btn" type="button">Preview Event</button>
+<button class="rounded-lg bg-gold-accent text-on-gold px-5 py-2 font-label text-label-md hover:bg-gold-hover" id="open-submit-btn" type="button">Publish Event</button>
+</div>
+</div>
+</section>
+</main>
+</div>
+</div>
+<!-- Student View Preview Modal -->
+<div aria-modal="true" class="hidden fixed inset-0 z-50 bg-navy-deep/60 items-center justify-center p-4" hidden="" id="preview-modal" role="dialog">
+<div class="w-full max-w-lg rounded-xl bg-light-surface-card border border-light-outline-variant p-card-pad flex flex-col gap-gutter-md">
+<div class="flex items-center justify-between"><span class="rounded-full bg-gold-soft text-on-gold px-3 py-0.5 font-label text-label-sm">Student View Preview</span><button class="text-light-on-surface-variant" data-close-modal="" type="button">✕</button></div>
+<h2 class="font-headline text-headline-md text-light-on-surface">Coding Night 2.0</h2>
+<p class="font-body text-body-sm text-light-on-surface-variant">PEKOM · Workshop · Dec 12, 2026 · 8:00 PM · DK1, FSKTM · Free · 60 seats</p>
+<p class="font-body text-body-sm text-light-on-surface">Evening peer coding session with mentors, live debugging clinics, and free refreshments for UM students.</p>
+<div class="flex justify-end"><button class="rounded-lg bg-navy-brand text-on-navy px-4 py-2 font-label text-label-sm" data-close-modal="" type="button">Close Preview</button></div>
+</div>
+</div>
+<!-- Publish Confirmation & Success Modals -->
+<div aria-modal="true" class="hidden fixed inset-0 z-50 bg-navy-deep/60 items-center justify-center p-4" hidden="" id="confirm-modal" role="dialog">
+<div class="w-full max-w-md rounded-xl bg-light-surface-card border border-light-outline-variant p-card-pad flex flex-col gap-gutter-md">
+<h2 class="font-headline text-headline-md text-light-on-surface">Publish Event?</h2>
+<p class="font-body text-body-sm text-light-on-surface-variant">Your event will be published immediately and visible to Universiti Malaya students.</p>
+<div class="flex justify-end gap-2"><button class="rounded-lg border border-light-outline-variant px-4 py-2 font-label text-label-sm" data-close-modal="" type="button">Keep Editing</button><button class="rounded-lg bg-gold-accent text-on-gold px-4 py-2 font-label text-label-sm" id="confirm-submit-btn" type="button">Confirm &amp; Publish</button></div>
+</div>
+</div>
+<div aria-modal="true" class="hidden fixed inset-0 z-50 bg-navy-deep/60 items-center justify-center p-4" hidden="" id="success-modal" role="dialog">
+<div class="w-full max-w-md rounded-xl bg-light-surface-card border border-light-outline-variant p-card-pad flex flex-col items-center text-center gap-gutter-md">
+<span class="w-12 h-12 rounded-full bg-success-bg text-success-green inline-flex items-center justify-center"><span aria-hidden="true" class="material-symbols-outlined text-[28px]">check_circle</span></span>
+<h2 class="font-headline text-headline-md text-light-on-surface">Event Published Successfully!</h2>
+<p class="font-body text-body-sm text-light-on-surface-variant">Coding Night 2.0 (EVT-2026-041) is now <strong>Live</strong> for UM students.</p>
+<div class="flex flex-wrap justify-center gap-2"><a class="rounded-lg bg-navy-brand text-on-navy px-4 py-2 font-label text-label-sm" href="/club/my-events.html">View My Events</a><button class="rounded-lg border border-light-outline-variant px-4 py-2 font-label text-label-sm" data-close-modal="" type="button">Create Another Event</button></div>
+</div>
+</div>
+
+</body></html>

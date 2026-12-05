@@ -26,7 +26,7 @@ public class RegistrationManager {
 
     private Registration[] registrations = new Registration[MAX_REGISTRATIONS];
     private int registrationCount = 0;
-    private final Registration[] cancelled = new Registration[MAX_REGISTRATIONS];
+    private Registration[] cancelled = new Registration[MAX_REGISTRATIONS];
     private int cancelledCount = 0;
 
     public Registration[] getCancelledByStudent(String studentId) {
@@ -48,10 +48,51 @@ public class RegistrationManager {
         return result;
     }
 
+    public Registration[] getHistoryByEvent(String eventId) {
+        Registration[] active = getByEvent(eventId);
+        Registration[] history = new Registration[active.length + cancelledCount];
+        int count = 0;
+        for (Registration registration : active) history[count++] = registration;
+        for (int i = 0; i < cancelledCount; i++) {
+            if (cancelled[i].getEventId().equals(eventId)) history[count++] = cancelled[i];
+        }
+        return java.util.Arrays.copyOf(history, count);
+    }
+
+    public void removeParticipant(String eventId, String registrationId, String reason)
+            throws EventNotFoundException {
+        for (int i = 0; i < registrationCount; i++) {
+            Registration registration = registrations[i];
+            if (registration.getEventId().equals(eventId) && registration.getRegId().equals(registrationId)) {
+                registration.setCancellationReason(reason);
+                removeAt(i, true);
+                return;
+            }
+        }
+        throw new EventNotFoundException("Active registration not found");
+    }
+
+    public void cancelEvent(String eventId) {
+        for (int i = registrationCount - 1; i >= 0; i--) {
+            if (registrations[i].getEventId().equals(eventId)) {
+                registrations[i].setCancellationReason("Event cancelled by the club");
+                removeAt(i, true);
+            }
+        }
+    }
+
+    private void removeAt(int index, boolean keepHistory) {
+        if (keepHistory) {
+            registrations[index].setCancelledOn(LocalDate.now());
+            archive(registrations[index]);
+        }
+        for (int i = index; i < registrationCount - 1; i++) registrations[i] = registrations[i + 1];
+        registrations[--registrationCount] = null;
+    }
+
     private void archive(Registration registration) {
         if (cancelledCount == cancelled.length) {
-            for (int i = 1; i < cancelledCount; i++) cancelled[i - 1] = cancelled[i];
-            cancelledCount--;
+            cancelled = java.util.Arrays.copyOf(cancelled, cancelled.length * 2);
         }
         cancelled[cancelledCount++] = registration;
     }
@@ -184,15 +225,7 @@ public class RegistrationManager {
         for (int i = 0; i < registrationCount; i++) {
             if (registrations[i].getStudentId().equals(studentId)
                     && registrations[i].getEventId().equals(eventId)) {
-                if (keepHistory) {
-                    registrations[i].setCancelledOn(LocalDate.now());
-                    archive(registrations[i]);
-                }
-                for (int j = i; j < registrationCount - 1; j++) {
-                    registrations[j] = registrations[j + 1];   // shift left
-                }
-                registrations[registrationCount - 1] = null;
-                registrationCount--;
+                removeAt(i, keepHistory);
                 return;
             }
         }

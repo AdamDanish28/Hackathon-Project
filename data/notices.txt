@@ -1,0 +1,8 @@
+student:S001|registration-R006|REGISTRATION|Registration successful|Your registration for Career Talk: Tech Jobs is confirmed.|2026-12-03|E002
+student:S001|registration-R007|REGISTRATION|Registration successful|Your registration for AI Hackathon is confirmed.|2026-12-03|E003
+student:S001|registration-R008|REGISTRATION|Registration successful|Your registration for Beach Clean-Up is confirmed.|2026-12-04|E008
+club:PEKOM|register-R002|REGISTRATION|New registration|Career Talk: Tech Jobs · R002|2026-12-01|E002
+club:PEKOM|register-R006|REGISTRATION|New registration|Career Talk: Tech Jobs · R006|2026-12-03|E002
+club:PEKOM|register-R007|REGISTRATION|New registration|AI Hackathon · R007|2026-12-03|E003
+club:PEKOM|register-R003|REGISTRATION|New registration|Tiny Talk · R003|2026-12-01|E004
+club:PEKOM|full-E004|REGISTRATION|Your event is full|Tiny Talk · 1 / 1 registered|2026-12-17|E004

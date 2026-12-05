@@ -330,6 +330,16 @@
             + (eventId ? "?id=" + encodeURIComponent(eventId) : ""));
     }
 
+    function openClubPage() {
+        const route = CampusPulseRouter.currentPath();
+        const routes = { "/my-events": "my-events", "/create-event": "create-event",
+            "/registrations": "registrations", "/profile": "club-profile", "/events": "my-events",
+            "/calendar": "club-calendar", "/ask": "ask-eva", "/settings": "settings" };
+        const page = route.startsWith("/edit-event/") ? "create-event" : routes[route] || "dashboard";
+        location.replace("/club/" + page + ".html"
+            + (route.startsWith("/edit-event/") ? "?id=" + encodeURIComponent(route.slice(12)) : ""));
+    }
+
     /** Landing page per role (from the backend-confirmed role). */
     function homePathFor(role) {
         if (role === "CLUB_ADMIN") {
@@ -370,6 +380,10 @@
                 currentUser = user;
                 if (user.role === "STUDENT") {
                     openStudentPage();
+                    return;
+                }
+                if (user.role === "CLUB_ADMIN") {
+                    openClubPage();
                     return;
                 }
                 document.body.classList.remove("login-dark");
@@ -602,6 +616,10 @@
 
         if (currentUser && currentUser.role === "STUDENT") {
             openStudentPage();
+            return;
+        }
+        if (currentUser && currentUser.role === "CLUB_ADMIN") {
+            openClubPage();
             return;
         }
         if (currentUser) {

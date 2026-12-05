@@ -282,3 +282,10 @@ the student scope is complete).
 
 - [x] Apply the four Stage 1 references and connect the searchable faculty and programme controls to the existing UM catalogue and validation flow.
 - [x] Verify keyboard navigation, manual entry, clear and dismissal controls, viewport fit, and persistence.
+
+### Club Admin v1
+
+- [x] Replace the Club Admin interface with the ten supplied reference pages and open Dashboard after login.
+- [x] Connect immediate publishing, club-owned event and participant management, registration history, and student notices.
+- [x] Connect Club Calendar, Ask EVA, analytics, notifications, profile, settings, and exports to Java.
+- [x] Compare the ten pages in Edge and verify club ownership, student visibility, moderation, and persisted data using isolated fixtures.
